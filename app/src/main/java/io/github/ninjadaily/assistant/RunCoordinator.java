@@ -1,0 +1,191 @@
+package io.github.ninjadaily.assistant;
+
+import android.content.Context;
+import android.content.res.AssetManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.system.Os;
+import android.system.OsConstants;
+import com.chaquo.python.PyObject;
+import com.chaquo.python.Python;
+import com.chaquo.python.android.AndroidPlatform;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** Process-owned worker survives Activity recreation; no Activity retained by background work. */
+final class RunCoordinator {
+    interface Listener { void updated(); }
+    private static RunCoordinator instance;
+    static synchronized RunCoordinator get(Context context) {
+        if (instance==null) instance=new RunCoordinator(context.getApplicationContext());
+        return instance;
+    }
+    private final Context context;
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final ExecutorService cancellation=Executors.newSingleThreadExecutor();
+    final AtomicBoolean stopped=new AtomicBoolean(true);
+    private final AtomicBoolean busy=new AtomicBoolean();
+    private final java.util.concurrent.atomic.AtomicInteger pendingStops=new java.util.concurrent.atomic.AtomicInteger();
+    volatile ControlBridge bridge;
+    volatile Listener listener;
+    volatile String catalog="{\"tasks\":[]}";
+    volatile String status="正在准备离线资源…";
+    volatile String report="";
+    volatile String dataRoot;
+    private volatile PyObject api;
+    private RunCoordinator(Context c) {
+        context=c;
+        report=c.getSharedPreferences("assistant",0).getString("lastReport","");
+        worker.execute(() -> {
+            try {
+                dataRoot=prepareAssets();
+                if (!Python.isStarted()) Python.start(new AndroidPlatform(context));
+                api=Python.getInstance().getModule("ninja_daily.api");
+                catalog=api.callAttr("catalog",dataRoot).toString();
+                status="就绪，请先授权并检查运行环境";
+            } catch (Exception e) { status="准备失败："+e.getMessage(); }
+            notifyUi();
+        });
+    }
+    boolean busy() { return busy.get(); }
+    private String prepareAssets() throws Exception {
+        String old=context.getSharedPreferences("assistant",0).getString("payload","");
+        if (!old.isEmpty() && new File(old,".ready").isFile()) return old;
+        File dir=new File(context.getFilesDir(),"payload-1-"+System.currentTimeMillis());
+        if (!dir.mkdirs()) throw new IllegalStateException("无法创建资源目录");
+        copyAssets(context.getAssets(),"mr3a",dir);
+        new File(dir,".ready").createNewFile();
+        context.getSharedPreferences("assistant",0).edit().putString("payload",dir.getAbsolutePath()).apply();
+        return dir.getAbsolutePath();
+    }
+    private void copyAssets(AssetManager assets,String source,File destination) throws Exception {
+        String[] children=assets.list(source);
+        if (children!=null && children.length>0) {
+            if (!destination.isDirectory() && !destination.mkdirs()) throw new IllegalStateException("资源目录不可写");
+            for (String name:children) copyAssets(assets,source+"/"+name,new File(destination,name));
+        } else {
+            try (InputStream in=assets.open(source); FileOutputStream out=new FileOutputStream(destination)) {
+                byte[] buffer=new byte[32768]; int count;
+                while ((count=in.read(buffer))!=-1) out.write(buffer,0,count);
+            }
+        }
+    }
+    void publish(String json) {
+        try {
+            JSONObject value=new JSONObject(json);
+            // Upstream node names are diagnostic evidence, not normal UI copy.
+            status=value.optString("state").equals("running")?"正在检查与处理所选日常…":value.optString("message","运行结束");
+        } catch (Exception e) { status="正在运行…"; }
+        notifyUi();
+    }
+    private void notifyUi() { main.post(() -> { Listener l=listener; if (l!=null) l.updated(); }); }
+    boolean start(String request,boolean diagnosis) {
+        if (api==null || pendingStops.get()!=0 || !busy.compareAndSet(false,true)) return false;
+        AssistantAccessibilityService s=AssistantAccessibilityService.current;
+        if (s==null || !s.ready()) { busy.set(false); status="请先开启无障碍服务"; notifyUi(); return false; }
+        stopped.set(false);
+        ControlBridge b=new ControlBridge(s,s.gate.begin(),diagnosis?ControlBridge.Mode.DIAGNOSIS:ControlBridge.Mode.GAME,this);
+        // Game transition is done before publishing the guarded active bridge.
+        if (!diagnosis && !s.launchGame()) { stopped.set(true); s.gate.stop(); busy.set(false); status="无法打开游戏，请确认已安装"; notifyUi(); return false; }
+        status=diagnosis?"正在检查离线环境…":"正在进入游戏…"; notifyUi();
+        worker.execute(() -> {
+            String result;
+            try {
+                if (!diagnosis) {
+                    long deadline=SystemClock.uptimeMillis()+5000;
+                    while (!stopped.get() && !s.gameForeground() && SystemClock.uptimeMillis()<deadline) Thread.sleep(100);
+                    if (stopped.get() || !s.gameForeground()) throw new IllegalStateException("游戏未进入前台");
+                }
+                bridge=b;
+                if (b.isStopped()) throw new IllegalStateException("已停止");
+                if (!s.showOverlay(b)) throw new IllegalStateException("无法显示停止按钮");
+                result=api.callAttr(diagnosis?"diagnose":"run",diagnosis?
+                    new Object[]{dataRoot,context.getApplicationInfo().nativeLibraryDir,b}:
+                    new Object[]{dataRoot,context.getApplicationInfo().nativeLibraryDir,b,request}).toString();
+                JSONObject info=new JSONObject(result);
+                info.put("device",device(s)); result=info.toString(2);
+            } catch (Exception e) { result=error(e); }
+            finish(result,s);
+        });
+        return true;
+    }
+    private JSONObject device(AssistantAccessibilityService s) throws Exception {
+        return new JSONObject().put("android",Build.VERSION.RELEASE).put("sdk",Build.VERSION.SDK_INT)
+            .put("abi",Build.SUPPORTED_ABIS[0]).put("page_size",Os.sysconf(OsConstants._SC_PAGESIZE))
+            .put("physical_size",new org.json.JSONArray(new int[]{s.frameWidth,s.frameHeight}))
+            .put("native_library_dir",context.getApplicationInfo().nativeLibraryDir);
+    }
+    private String error(Exception e) {
+        try { return new JSONObject().put("state",stopped.get()?"stopped":"failed").put("message",String.valueOf(e.getMessage())).toString(2); }
+        catch (Exception ignored) { return "{}"; }
+    }
+    void stop(String reason) {
+        stopped.set(true); // First, on caller thread: never queued behind Python's blocking run.
+        AssistantAccessibilityService s=AssistantAccessibilityService.current;
+        if (s!=null) { s.gate.stop(); s.hideOverlay(); }
+        status=reason; notifyUi();
+        if (api!=null && busy.get()) {
+            pendingStops.incrementAndGet();
+            cancellation.execute(() -> { try { api.callAttr("stop"); } catch (Exception ignored) {}
+                finally { pendingStops.decrementAndGet(); } });
+        }
+    }
+    private void finish(String result,AssistantAccessibilityService s) {
+        stopped.set(true); s.gate.stop(); s.hideOverlay(); bridge=null;
+        report=result;
+        try {
+            File reports=new File(context.getFilesDir(),"reports"); reports.mkdirs();
+            File file=new File(reports,"report-"+System.currentTimeMillis()+"-"+System.nanoTime()+".json");
+            try (FileOutputStream out=new FileOutputStream(file)) { out.write(result.getBytes(StandardCharsets.UTF_8)); }
+            context.getSharedPreferences("assistant",0).edit().putString("lastReport",result).apply();
+            JSONObject value=new JSONObject(result);
+            status=value.optString("state").equals("failed")?"检查或运行失败，请查看本机报告":"已结束，请查看各项结果";
+        } catch (Exception e) { status="运行已结束，报告保存失败："+e.getMessage(); }
+        finally { busy.set(false); notifyUi(); }
+    }
+    boolean selfTest(MainActivity.TestSurface surface) {
+        if (api==null || pendingStops.get()!=0 || !busy.compareAndSet(false,true)) return false;
+        AssistantAccessibilityService s=AssistantAccessibilityService.current;
+        if (s==null || !s.ready()) { busy.set(false); status="请先开启无障碍服务"; notifyUi(); return false; }
+        stopped.set(false);
+        ControlBridge b=new ControlBridge(s,s.gate.begin(),ControlBridge.Mode.SELF_TEST,this);
+        surface.clear(); bridge=b; status="正在测试本应用的截图、点击、滑动和停止…"; notifyUi();
+        worker.execute(() -> {
+            String result;
+            try {
+                if (!s.showOverlay(b)) throw new IllegalStateException("无法显示停止按钮");
+                Thread.sleep(400);
+                int[] points=surface.testPoints();
+                byte[] capture=b.capture();
+                if (capture==null) throw new IllegalStateException("自检截图失败："+s.failure);
+                File evidence=new File(context.getFilesDir(),"self-test-"+System.currentTimeMillis()+".png");
+                try (FileOutputStream out=new FileOutputStream(evidence)) { out.write(capture); }
+                boolean first=b.tap(points[0],points[1]); Thread.sleep(150);
+                boolean second=b.capture()!=null && b.tap(points[2],points[3]); Thread.sleep(150);
+                boolean swipe=b.capture()!=null && b.swipe(points[0],points[1],points[2],points[3],350); Thread.sleep(150);
+                if (stopped.get()) throw new InterruptedException("自检已停止");
+                boolean coordinates=surface.matches(points);
+                int count=surface.count(); long stopAt=SystemClock.uptimeMillis();
+                stop("正在检查停止效果…"); boolean blocked=!b.tap(points[0],points[1]);
+                long elapsed=SystemClock.uptimeMillis()-stopAt; Thread.sleep(200);
+                boolean passed=first && second && swipe && coordinates && blocked && count==surface.count() && elapsed<2000;
+                result=new JSONObject().put("state",passed?"self_test_passed":"failed")
+                    .put("message",passed?"本应用截图、物理坐标点击、滑动与停止检查通过；这不是游戏任务验证。":"应用内自检未通过")
+                    .put("first_tap",first).put("second_tap",second).put("swipe",swipe)
+                    .put("physical_coordinates_match",coordinates).put("stopped_gesture_blocked",blocked)
+                    .put("stop_ms",elapsed).put("touches",surface.events()).put("device",device(s)).toString(2);
+            } catch (Exception e) { result=error(e); }
+            finish(result,s);
+        });
+        return true;
+    }
+}

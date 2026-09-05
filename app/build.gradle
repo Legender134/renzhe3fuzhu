@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+android {
+    namespace 'io.github.ninjadaily.assistant'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.ninjadaily.assistant'
+        minSdk 30
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    signingConfigs { debug { storeFile rootProject.file('.local/signing/debug.keystore') } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    flavorDimensions 'architecture'
+    productFlavors {
+        arm64 { dimension 'architecture'; ndk { abiFilters 'arm64-v8a' } }
+        x86_64 { dimension 'architecture'; ndk { abiFilters 'x86_64' } }
+    }
+    androidResources { ignoreAssetsPattern 'logs' }
+    packaging {
+        jniLibs { useLegacyPackaging = true; keepDebugSymbols += ['**/*.so'] }
+        resources { excludes += ['META-INF/DEPENDENCIES'] }
+    }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+chaquopy {
+    defaultConfig {
+        version = '3.10'
+        if (System.getenv('NINJA_BUILD_PYTHON')) buildPython(System.getenv('NINJA_BUILD_PYTHON'))
+        pip {
+            install 'numpy==1.26.2'
+            install 'opencv-python==4.5.1.48'
+            install 'strenum==0.4.15'
+        }
+    }
+}
+dependencies { testImplementation 'junit:junit:4.13.2' }
+
+// Prepared artifacts are ignored, but a build must never silently omit the runtime.
+tasks.register('verifyOfflineInputs') {
+    doLast {
+        ['app/src/main/assets/mr3a/daily.json', 'app/src/main/python/maa/library.py',
+         'app/src/main/assets/native-provenance.json'].each { path ->
+            if (!rootProject.file(path).isFile()) throw new GradleException('Run scripts/prepare_vendor.py and scripts/prepare_android_native.py first: ' + path)
+        }
+        def manifest = new groovy.json.JsonSlurper().parse(rootProject.file('app/src/main/assets/native-provenance.json'))
+        manifest.releases.each { abi, release ->
+            release.libraries.each { name, expected ->
+                def file = rootProject.file('app/src/main/jniLibs/' + abi + '/' + name)
+                if (!file.isFile() || java.security.MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString() != expected)
+                    throw new GradleException('Missing or changed native input: ' + abi + '/' + name)
+            }
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'verifyOfflineInputs' }
