@@ -1,0 +1,415 @@
+{
+    "check好友页面": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    87,
+                    7,
+                    202,
+                    96
+                ],
+                "expected": [
+                    "好友"
+                ]
+            }
+        },
+        "next": [
+            "饭团点击返回"
+        ]
+    },
+    "全部回赠": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    176,
+                    519,
+                    479,
+                    197
+                ],
+                "expected": [
+                    "全部回赠"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_wait_freezes": 300,
+        "next": [
+            "check好友页面",
+            "[JumpBack]点击空白退出收取饭团页面"
+        ]
+    },
+    "全部收取": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    722,
+                    455,
+                    374,
+                    263
+                ],
+                "expected": [
+                    "全部收取"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 2000,
+        "next": [
+            "确定"
+        ],
+        "on_error": [
+            "全部回赠"
+        ]
+    },
+    "收取包子图片": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": "识别好友名字",
+                "roi_offset": [
+                    710,
+                    -27,
+                    92,
+                    58
+                ],
+                "template": [
+                    "包子收取图片.png"
+                ],
+                "threshold": [
+                    0.85
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "特定好友饭团确定"
+        ]
+    },
+    "检测好友红点": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": "识别好友",
+                "roi_offset": [
+                    21,
+                    -69,
+                    22,
+                    41
+                ],
+                "template": [
+                    "红点.png",
+                    "红点1.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": "识别好友"
+            }
+        },
+        "next": [
+            "识别收取饭团"
+        ]
+    },
+    "检测收取饭团红点": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": "识别收取饭团",
+                "roi_offset": [
+                    42,
+                    -72,
+                    -35,
+                    29
+                ],
+                "template": [
+                    "红点.png",
+                    "红点1.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": "识别收取饭团"
+            }
+        },
+        "next": [
+            "[JumpBack]给特定好友送饭团",
+            "全部收取"
+        ]
+    },
+    "没有好友红点": {
+        "next": [
+            "领取饭团回到了主页面"
+        ]
+    },
+    "没有收取饭团红点": {
+        "next": [
+            "饭团点击返回"
+        ]
+    },
+    "点击空白退出收取饭团页面": {
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    86,
+                    625,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_wait_freezes": 300
+    },
+    "特定好友饭团确定": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    508,
+                    573,
+                    287,
+                    124
+                ],
+                "expected": [
+                    "确定"
+                ]
+            }
+        },
+        "pre_wait_freezes": 300,
+        "action": {
+            "type": "Click"
+        }
+    },
+    "特定赠送结束": {},
+    "确定": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    395,
+                    496,
+                    476,
+                    222
+                ],
+                "expected": [
+                    "确定"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "全部回赠"
+        ]
+    },
+    "给特定好友送饭团": {
+        "enabled": false,
+        "max_hit": 1,
+        "next": [
+            "[JumpBack]识别好友名字",
+            "[JumpBack]赠送好友饭团下滑",
+            "特定赠送结束"
+        ]
+    },
+    "识别好友": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    600,
+                    700
+                ],
+                "expected": [
+                    "好友"
+                ]
+            }
+        },
+        "timeout": 500,
+        "next": [
+            "检测好友红点"
+        ],
+        "on_error": [
+            "没有好友红点"
+        ]
+    },
+    "识别好友名字": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    275,
+                    75,
+                    235,
+                    538
+                ],
+                "expected": [
+                    "lls"
+                ]
+            }
+        },
+        "timeout": 2000,
+        "next": [
+            "赠送包子图片",
+            "收取包子图片"
+        ]
+    },
+    "识别收取饭团": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1141,
+                    16,
+                    140,
+                    90
+                ],
+                "expected": [
+                    "收取饭团"
+                ]
+            }
+        },
+        "post_delay": 400,
+        "timeout": 500,
+        "next": [
+            "检测收取饭团红点"
+        ],
+        "on_error": [
+            "没有收取饭团红点"
+        ]
+    },
+    "赠送包子图片": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": "识别好友名字",
+                "roi_offset": [
+                    587,
+                    -28,
+                    76,
+                    52
+                ],
+                "template": [
+                    "包子赠送图片.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "赠送好友饭团下滑": {
+        "max_hit": 3,
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    666,
+                    514,
+                    1,
+                    1
+                ],
+                "end": [
+                    [
+                        666,
+                        147,
+                        1,
+                        1
+                    ]
+                ],
+                "end_hold": [
+                    500
+                ]
+            }
+        }
+    },
+    "重置领取饭团内部节点计数器": {
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount"
+            }
+        },
+        "next": [
+            "识别好友",
+            "[JumpBack]back"
+        ]
+    },
+    "领取饭团entry": {
+        "next": [
+            "[JumpBack]领取饭团入口",
+            "领取饭团任务出错"
+        ]
+    },
+    "领取饭团任务出错": {
+        "focus": "任务出错：领取饭团❌"
+    },
+    "领取饭团入口": {
+        "max_hit": 3,
+        "next": [
+            "重置领取饭团内部节点计数器"
+        ]
+    },
+    "领取饭团回到了主页面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    4,
+                    136,
+                    434,
+                    459
+                ],
+                "template": [
+                    "主页面.png"
+                ],
+                "green_mask": true
+            }
+        },
+        "action": {
+            "type": "StopTask"
+        },
+        "focus": "任务完成：领取饭团✅"
+    },
+    "饭团点击返回": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    162,
+                    113
+                ],
+                "template": [
+                    "返回按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 400,
+        "next": [
+            "领取饭团回到了主页面"
+        ]
+    }
+}

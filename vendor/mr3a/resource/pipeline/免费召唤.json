@@ -1,0 +1,566 @@
+{
+    "使用钥匙召唤": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    628,
+                    614,
+                    314,
+                    75
+                ],
+                "template": [
+                    "白银钥匙.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 500
+    },
+    "免费召唤entry": {
+        "next": [
+            "[JumpBack]免费召唤入口",
+            "免费召唤任务出错"
+        ]
+    },
+    "免费召唤任务出错": {
+        "focus": "任务出错：免费召唤❌"
+    },
+    "免费召唤入口": {
+        "max_hit": 3,
+        "next": [
+            "重置免费召唤内部节点计数器"
+        ]
+    },
+    "免费召唤回到主页面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    4,
+                    136,
+                    434,
+                    459
+                ],
+                "template": [
+                    "主页面.png"
+                ],
+                "green_mask": true
+            }
+        },
+        "action": {
+            "type": "StopTask"
+        },
+        "focus": "任务完成：免费召唤✅"
+    },
+    "免费召唤检查主页面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    9,
+                    143,
+                    411,
+                    459
+                ],
+                "template": [
+                    "主页面.png"
+                ],
+                "green_mask": true
+            }
+        },
+        "next": [
+            "点击进入召唤页面"
+        ]
+    },
+    "免费召唤确定": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    330,
+                    585,
+                    471,
+                    130
+                ],
+                "expected": [
+                    "确定"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "免费炼化": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    294,
+                    573,
+                    292,
+                    81
+                ],
+                "template": [
+                    "咒印炼化免费.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "炼化确定"
+        ]
+    },
+    "召唤上滑": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Count",
+                "custom_recognition_param": {
+                    "target": 2
+                }
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    140,
+                    500,
+                    1,
+                    1
+                ],
+                "end": [
+                    [
+                        140,
+                        200,
+                        1,
+                        1
+                    ]
+                ],
+                "end_hold": [
+                    200
+                ]
+            }
+        }
+    },
+    "召唤主页面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    232,
+                    101
+                ],
+                "template": [
+                    "召唤.png"
+                ]
+            }
+        },
+        "next": [
+            "[JumpBack]金钥宝库任务",
+            "[JumpBack]白钥武库任务",
+            "退出召唤"
+        ]
+    },
+    "召唤主页面再次check": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    232,
+                    101
+                ],
+                "template": [
+                    "召唤.png"
+                ]
+            }
+        }
+    },
+    "忍币召唤结束标志": {
+        "enabled": true,
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    643,
+                    617,
+                    147,
+                    76
+                ],
+                "expected": [
+                    "4000|8000"
+                ]
+            }
+        }
+    },
+    "每日首次免费": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    552,
+                    525,
+                    398,
+                    193
+                ],
+                "expected": [
+                    "每日首次免费"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "点击咒印炼化": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1096,
+                    285,
+                    183,
+                    204
+                ],
+                "expected": [
+                    "咒印炼化"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_offset": [
+                    23,
+                    -50,
+                    -48,
+                    12
+                ]
+            }
+        },
+        "next": [
+            "炼化页面"
+        ]
+    },
+    "点击进入召唤页面": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    6,
+                    574,
+                    765,
+                    141
+                ],
+                "expected": [
+                    "召唤"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_offset": [
+                    -25,
+                    -42,
+                    -4,
+                    11
+                ]
+            }
+        },
+        "next": [
+            "召唤主页面"
+        ]
+    },
+    "炼化确定": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    294,
+                    558,
+                    335,
+                    154
+                ],
+                "expected": [
+                    "确定"
+                ]
+            }
+        },
+        "pre_wait_freezes": {
+            "time": 300,
+            "threshold": 0.85
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "退出炼化页面"
+        ]
+    },
+    "炼化页面": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1004,
+                    68,
+                    273,
+                    127
+                ],
+                "expected": [
+                    "本周勾玉炼化次数"
+                ]
+            }
+        },
+        "next": [
+            "免费炼化",
+            "退出炼化页面"
+        ]
+    },
+    "白钥武库": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    11,
+                    17,
+                    290,
+                    622
+                ],
+                "template": [
+                    "白银武库.png"
+                ],
+                "threshold": [
+                    0.85
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "白银武库主页面"
+        ]
+    },
+    "白钥武库任务": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Count",
+                "custom_recognition_param": {
+                    "target": 1
+                }
+            }
+        },
+        "next": [
+            "白钥武库",
+            "[JumpBack]召唤上滑"
+        ]
+    },
+    "白银武库主页面": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    819,
+                    216,
+                    239,
+                    144
+                ],
+                "expected": [
+                    "每次召唤必得"
+                ]
+            }
+        },
+        "post_wait_freezes": {
+            "time": 500,
+            "target": [
+                950,
+                22,
+                324,
+                684
+            ],
+            "threshold": 0.8
+        },
+        "next": [
+            "[JumpBack]免费召唤确定",
+            "[JumpBack]每日首次免费",
+            "免费召唤不使用钥匙召唤",
+            "银钥匙不足或忍币不足",
+            "忍币召唤结束标志",
+            "[JumpBack]使用钥匙召唤",
+            "[JumpBack]花费忍币召唤"
+        ]
+    },
+    "花费忍币召唤": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    643,
+                    617,
+                    147,
+                    76
+                ],
+                "expected": [
+                    "4000|8000"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "退出召唤": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    201,
+                    117
+                ],
+                "template": [
+                    "退出召唤按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "免费召唤回到主页面"
+        ]
+    },
+    "退出炼化页面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    125,
+                    100
+                ],
+                "template": [
+                    "返回按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "召唤主页面再次check"
+        ]
+    },
+    "重置免费召唤内部节点计数器": {
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount"
+            }
+        },
+        "next": [
+            "免费召唤检查主页面",
+            "[JumpBack]back"
+        ]
+    },
+    "金钥宝库": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    11,
+                    17,
+                    290,
+                    622
+                ],
+                "template": [
+                    "金钥宝库.png"
+                ],
+                "threshold": [
+                    0.85
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 5000,
+        "next": [
+            "点击咒印炼化"
+        ]
+    },
+    "金钥宝库任务": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Count",
+                "custom_recognition_param": {
+                    "target": 1
+                }
+            }
+        },
+        "next": [
+            "金钥宝库",
+            "[JumpBack]召唤上滑"
+        ]
+    },
+    "银钥匙不足或忍币不足": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    475,
+                    36,
+                    324,
+                    297
+                ],
+                "expected": [
+                    "银钥匙不足|忍币数量不足"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    941,
+                    501,
+                    1,
+                    1
+                ]
+            }
+        }
+    },
+    "免费召唤不使用钥匙召唤": {
+        "enabled": false,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    628,
+                    614,
+                    314,
+                    75
+                ],
+                "template": [
+                    "白银钥匙.png"
+                ]
+            }
+        }
+    }
+}

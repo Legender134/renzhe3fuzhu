@@ -1,0 +1,2 @@
+# Vendor provenance hashes cover exact upstream bytes, including line endings.
+vendor/** -text

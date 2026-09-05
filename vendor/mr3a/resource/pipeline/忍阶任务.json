@@ -1,0 +1,310 @@
+{
+    "回到主页面任务结束": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    15,
+                    138,
+                    420,
+                    469
+                ],
+                "template": [
+                    "主页面.png"
+                ],
+                "green_mask": true
+            }
+        },
+        "next": [
+            "忍阶任务回到了主页面"
+        ]
+    },
+    "忍阶任务entry": {
+        "next": [
+            "[JumpBack]忍阶任务入口",
+            "忍阶任务任务出错",
+            "忍阶任务完成"
+        ]
+    },
+    "忍阶任务任务出错": {
+        "focus": "任务出错：忍阶任务❌"
+    },
+    "忍阶任务入口": {
+        "max_hit": 3,
+        "next": [
+            "重置忍阶任务内部节点计数器"
+        ]
+    },
+    "忍阶任务退出": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    125,
+                    100
+                ],
+                "template": [
+                    "返回按钮.png"
+                ],
+                "threshold": [
+                    0.8
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_wait_freezes": {
+            "time": 400,
+            "threshold": 0.8
+        }
+    },
+    "忍阶任务页面": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1061,
+                    6,
+                    209,
+                    113
+                ],
+                "expected": [
+                    "忍阶预览"
+                ]
+            }
+        },
+        "post_wait_freezes": 1000,
+        "timeout": 1500,
+        "next": [
+            "[JumpBack]点击点击领取",
+            "[JumpBack]忍阶宝箱继续",
+            "[JumpBack]点击下一忍阶2_忍阶任务",
+            "[JumpBack]忍阶任务退出",
+            "回到主页面任务结束"
+        ]
+    },
+    "忍阶宝箱继续": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    517,
+                    626,
+                    265,
+                    92
+                ],
+                "expected": [
+                    "继续"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    379,
+                    517,
+                    1,
+                    1
+                ]
+            }
+        }
+    },
+    "每周随机道具确定": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    497,
+                    590,
+                    293,
+                    116
+                ],
+                "expected": [
+                    "确定"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "没有每周随机道具": {
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": "点击下一忍阶_忍阶任务"
+            }
+        }
+    },
+    "点击下一忍阶2_忍阶任务": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1005,
+                    623,
+                    251,
+                    90
+                ],
+                "expected": [
+                    "下一忍阶"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_wait_freezes": 400,
+        "timeout": 400
+    },
+    "点击下一忍阶_忍阶任务": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1005,
+                    623,
+                    251,
+                    90
+                ],
+                "expected": [
+                    "下一忍阶"
+                ]
+            }
+        },
+        "post_wait_freezes": 400,
+        "timeout": 400,
+        "next": [
+            "领取每周随机道具"
+        ],
+        "on_error": [
+            "没有每周随机道具"
+        ]
+    },
+    "点击点击领取": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1058,
+                    246,
+                    174,
+                    422
+                ],
+                "expected": [
+                    "点击领取"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "确认在主页面则点击忍阶_忍阶任务": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    21,
+                    133,
+                    379,
+                    468
+                ],
+                "template": [
+                    "主页面.png"
+                ],
+                "green_mask": true
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    54,
+                    71,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_wait_freezes": 400,
+        "next": [
+            "[JumpBack]点击下一忍阶_忍阶任务",
+            "忍阶任务页面"
+        ]
+    },
+    "重置忍阶任务内部节点计数器": {
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount"
+            }
+        },
+        "next": [
+            "确认在主页面则点击忍阶_忍阶任务",
+            "[JumpBack]back"
+        ]
+    },
+    "领取每周随机道具": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "expected": [
+                    "点击领取每周随机道具"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "每周随机道具确定"
+        ]
+    },
+    "忍阶任务完成": {},
+    "忍阶任务回到了主页面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    4,
+                    136,
+                    434,
+                    459
+                ],
+                "template": [
+                    "主页面.png"
+                ],
+                "green_mask": true
+            }
+        },
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DisableNode",
+                "custom_action_param": {
+                    "node_name": "忍阶任务任务出错"
+                }
+            }
+        },
+        "next": [
+            "忍阶任务任务完成"
+        ]
+    },
+    "忍阶任务任务完成": {
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "DisableNode",
+                "custom_action_param": {
+                    "node_name": "忍阶任务入口"
+                }
+            }
+        },
+        "focus": "任务完成：忍阶任务✅"
+    }
+}

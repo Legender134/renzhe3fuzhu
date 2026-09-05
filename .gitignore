@@ -8,3 +8,7 @@ local.properties
 __pycache__/
 .pytest_cache/
 dist/
+app/src/main/assets/logs/
+app/src/main/assets/mr3a/
+app/src/main/python/maa/
+app/src/main/python/ninja_daily/upstream_callbacks.py

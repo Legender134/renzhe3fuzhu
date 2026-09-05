@@ -1,0 +1,24 @@
+{
+  "version": "5.12.2",
+  "source": "https://pypi.org/project/maafw/5.12.2/",
+  "files": {
+    "maa/__init__.py": "bf6dfd3b1ac8473e404d950fb5c635ca69d7b5da919e7726f059d14bf5604bca",
+    "maa/agent/__init__.py": "4ce3cc885a6f8159c7cd13f961be3342735433734e5ae6e76f4d9655ac7922ed",
+    "maa/agent/agent_server.py": "38e5aa855410b40d632611ebfff425c9024ef9c1d6f5f86cf6a47258e7dd9b0e",
+    "maa/agent_client.py": "6d3e889e630907f4c4c4fc913cee02a0726482f65c10c9fd6da8930cc2be8ca4",
+    "maa/buffer.py": "6422ae42099c303eb150962ca1f7d8279a3bdd6552718e0f0e896ceb23d62666",
+    "maa/context.py": "19f33e2a4fd6336f8336f4d1d9219efe2ca796d52c7923a7a1b96569578be797",
+    "maa/controller.py": "225463438bfdc664a9333976efd5bec623bd89e31b52de6efe517b2db0a3134c",
+    "maa/custom_action.py": "1ecfad45960a64321327aad07f0de4d799c47ad2246ece3a794d2c43f903d13b",
+    "maa/custom_recognition.py": "6f2a44f5a37dcad45b39a67f17223ada2475ce688ab3c848e4f259aa459f0b21",
+    "maa/define.py": "2977adb16c698cec14dabfbd379d7c0662a7aa888d7fe9879426c279cbc87cbb",
+    "maa/event_sink.py": "b3f1f7a354ffcfdb3aca8b023ffd062f00c09d64bafc182670dfd66df9ed75d8",
+    "maa/job.py": "d66ca735632a0b09c7b5927f5c8836d47f5259c9187dec25ef435d51d97bc9ea",
+    "maa/library.py": "689878803df9dad05fc8fd36bce1705219d79b8476d0c20ce489d686b88ca458",
+    "maa/pipeline.py": "4931adbcaafb3db920b3f3482b45b6ef388637526186802377140e41f25c5791",
+    "maa/resource.py": "e61edc477d12748492eadc7e891cb8f39edbc68507e9fde3b533cd45f295d1a9",
+    "maa/tasker.py": "d061e7423a5d1b16866af940d9a3ff4196706ab86dfc4ac425cf0811fb8eaf74",
+    "maa/toolkit.py": "63167582185fc260e1d14793388bf52679585fdce35e52336427e540a8831b46",
+    "MaaFramework-LICENSE.md": "446e755fae55ff034bbb21be44670b5f116c2b2667947e7036f2bfe6632539a8"
+  }
+}

@@ -1,0 +1,718 @@
+{
+    "巡逻上滑": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Count",
+                "custom_recognition_param": {
+                    "target": 1
+                }
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    666,
+                    222,
+                    1,
+                    1
+                ],
+                "end": [
+                    [
+                        666,
+                        555,
+                        1,
+                        1
+                    ]
+                ]
+            }
+        }
+    },
+    "巡逻下滑": {
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "Count",
+                "custom_recognition_param": {
+                    "target": 1
+                }
+            }
+        },
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    666,
+                    555,
+                    1,
+                    1
+                ],
+                "end": [
+                    [
+                        666,
+                        222,
+                        1,
+                        1
+                    ]
+                ]
+            }
+        }
+    },
+    "巡逻奖励确定": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    489,
+                    579,
+                    306,
+                    130
+                ],
+                "expected": [
+                    "确定"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "退出巡逻页面再次运行"
+        ]
+    },
+    "巡逻饭团不足": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    963,
+                    577,
+                    314,
+                    136
+                ],
+                "expected": [
+                    "饭团不足"
+                ]
+            }
+        },
+        "next": [
+            "饭团不足退出巡逻"
+        ]
+    },
+    "忍阶任务有才巡逻": {
+        "enabled": true,
+        "next": [
+            "确认在主页面则点击忍阶_巡逻"
+        ]
+    },
+    "忍阶任务页面_巡逻": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1061,
+                    6,
+                    209,
+                    113
+                ],
+                "expected": [
+                    "忍阶预览"
+                ]
+            }
+        },
+        "post_wait_freezes": 500,
+        "timeout": 1500,
+        "next": [
+            "识别到巡逻任务"
+        ],
+        "on_error": [
+            "没有巡逻任务"
+        ]
+    },
+    "忍阶巡逻完成退出": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    125,
+                    100
+                ],
+                "template": [
+                    "返回按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "通灵巡逻完成回到主页面"
+        ]
+    },
+    "检查到任务没完成": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": "识别到巡逻任务",
+                "roi_offset": [
+                    410,
+                    -24,
+                    10,
+                    67
+                ],
+                "expected": [
+                    "点击前往"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": "识别到巡逻任务"
+            }
+        },
+        "next": [
+            "通灵兽巡逻页面",
+            "进入了巡逻详细页面"
+        ]
+    },
+    "检测到任务已完成": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": "识别到巡逻任务",
+                "roi_offset": [
+                    410,
+                    -24,
+                    10,
+                    67
+                ],
+                "expected": [
+                    "点击领取"
+                ]
+            }
+        },
+        "next": [
+            "忍阶巡逻完成退出"
+        ]
+    },
+    "没有巡逻任务": {
+        "next": [
+            "忍阶巡逻完成退出"
+        ]
+    },
+    "没有通灵兽说明还在巡逻": {},
+    "没有食物则关闭食物页面": {
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": "选择额外食物"
+            }
+        },
+        "next": [
+            "点击开始巡逻",
+            "巡逻饭团不足"
+        ]
+    },
+    "点击下一忍阶_巡逻": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1005,
+                    623,
+                    251,
+                    90
+                ],
+                "expected": [
+                    "下一忍阶"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        }
+    },
+    "点击巡逻按钮": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    871,
+                    614,
+                    330,
+                    105
+                ],
+                "template": [
+                    "巡逻.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "进入了巡逻详细页面"
+        ]
+    },
+    "点击开始巡逻": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    963,
+                    577,
+                    314,
+                    136
+                ],
+                "expected": [
+                    "开始巡逻"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "退出巡逻并任务结束"
+        ]
+    },
+    "点击通灵兽": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    10,
+                    152,
+                    301,
+                    450
+                ],
+                "expected": [
+                    "通灵兽"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "通灵兽巡逻页面"
+        ]
+    },
+    "直接去巡逻": {
+        "timeout": 500,
+        "next": [
+            "点击通灵兽"
+        ],
+        "on_error": [
+            "没有通灵兽说明还在巡逻"
+        ]
+    },
+    "确认在主页面则点击忍阶_巡逻": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    21,
+                    133,
+                    379,
+                    468
+                ],
+                "template": [
+                    "主页面.png"
+                ],
+                "green_mask": true
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    54,
+                    71,
+                    1,
+                    1
+                ]
+            }
+        },
+        "next": [
+            "[JumpBack]点击下一忍阶_巡逻",
+            "忍阶任务页面_巡逻"
+        ]
+    },
+    "识别到巡逻任务": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    611,
+                    276,
+                    466,
+                    306
+                ],
+                "expected": [
+                    "通灵兽巡逻"
+                ]
+            }
+        },
+        "next": [
+            "检查到任务没完成",
+            "检测到任务已完成"
+        ]
+    },
+    "还在巡逻": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1045,
+                    628,
+                    232,
+                    90
+                ],
+                "expected": [
+                    "取消"
+                ]
+            }
+        },
+        "next": [
+            "忍阶巡逻完成退出"
+        ]
+    },
+    "进入了巡逻详细页面": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    53,
+                    3,
+                    382,
+                    140
+                ],
+                "expected": [
+                    "通灵兽巡逻"
+                ]
+            }
+        },
+        "next": [
+            "选择巡逻关卡",
+            "[JumpBack]巡逻下滑",
+            "[JumpBack]巡逻上滑"
+        ]
+    },
+    "退出巡逻并任务结束": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    125,
+                    100
+                ],
+                "template": [
+                    "返回按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "通灵巡逻完成回到主页面"
+        ]
+    },
+    "退出巡逻页面再次运行": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    125,
+                    100
+                ],
+                "template": [
+                    "返回按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "通灵巡逻任务"
+        ]
+    },
+    "选择巡逻关卡": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    4,
+                    113,
+                    197,
+                    473
+                ],
+                "expected": [
+                    "雾之湖"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "选择额外食物"
+        ]
+    },
+    "选择炭烧牛排": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    852,
+                    86,
+                    422,
+                    560
+                ],
+                "template": [
+                    "炭烧牛排.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "点击开始巡逻",
+            "巡逻饭团不足"
+        ]
+    },
+    "选择牛奶": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    852,
+                    86,
+                    422,
+                    560
+                ],
+                "template": [
+                    "牛奶.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "点击开始巡逻",
+            "巡逻饭团不足"
+        ]
+    },
+    "选择肥美羊腿": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    852,
+                    86,
+                    422,
+                    560
+                ],
+                "template": [
+                    "肥美羊腿.png"
+                ],
+                "threshold": [
+                    0.9
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "点击开始巡逻",
+            "巡逻饭团不足"
+        ]
+    },
+    "选择额外食物": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    942,
+                    103,
+                    336,
+                    517
+                ],
+                "template": [
+                    "额外食物.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "timeout": 1000,
+        "next": [
+            "选择炭烧牛排",
+            "选择肥美羊腿",
+            "选择牛奶"
+        ],
+        "on_error": [
+            "没有食物则关闭食物页面"
+        ]
+    },
+    "通灵兽巡逻页面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    4,
+                    3,
+                    427,
+                    144
+                ],
+                "template": [
+                    "通灵兽.png"
+                ]
+            }
+        },
+        "next": [
+            "点击巡逻按钮",
+            "领取巡逻奖励",
+            "还在巡逻"
+        ]
+    },
+    "通灵巡逻entry": {
+        "next": [
+            "[JumpBack]通灵巡逻入口",
+            "通灵巡逻任务出错"
+        ]
+    },
+    "通灵巡逻任务": {
+        "next": [
+            "忍阶任务有才巡逻",
+            "直接去巡逻"
+        ]
+    },
+    "通灵巡逻任务出错": {
+        "focus": "任务出错：通灵巡逻❌"
+    },
+    "通灵巡逻入口": {
+        "max_hit": 3,
+        "next": [
+            "重置通灵巡逻内部节点计数器"
+        ]
+    },
+    "通灵巡逻完成回到主页面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    4,
+                    136,
+                    434,
+                    459
+                ],
+                "template": [
+                    "主页面.png"
+                ],
+                "green_mask": true
+            }
+        },
+        "action": {
+            "type": "StopTask"
+        },
+        "focus": "任务完成：通灵巡逻✅"
+    },
+    "通灵巡逻检查主页面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    9,
+                    143,
+                    411,
+                    459
+                ],
+                "template": [
+                    "主页面.png"
+                ],
+                "green_mask": true
+            }
+        },
+        "next": [
+            "通灵巡逻任务"
+        ]
+    },
+    "重置通灵巡逻内部节点计数器": {
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ResetCount"
+            }
+        },
+        "next": [
+            "通灵巡逻检查主页面",
+            "[JumpBack]back"
+        ]
+    },
+    "领取巡逻奖励": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    874,
+                    619,
+                    339,
+                    95
+                ],
+                "expected": [
+                    "领取巡逻奖励"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "巡逻奖励确定"
+        ]
+    },
+    "饭团不足退出巡逻": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    0,
+                    0,
+                    125,
+                    100
+                ],
+                "template": [
+                    "返回按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 500,
+        "next": [
+            "退出巡逻并任务结束"
+        ]
+    }
+}
