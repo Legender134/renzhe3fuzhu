@@ -4,8 +4,13 @@ from .catalog import load_catalog
 
 DENIED = ('使用钥匙召唤', '花费忍币召唤', '给特定好友送饭团', '全部回赠', '赠送包子图片',
           '赠送好友饭团下滑', '确定继续修炼', '点击开始巡逻', '选择额外食物', '选择炭烧牛排',
-          '选择肥美羊腿', '选择牛奶', '点击试炼勾玉')
+          '选择肥美羊腿', '选择牛奶', '点击试炼勾玉', '点击一些返回按钮')
 FIXED = {
+    # Unknown dialogs must never be acknowledged by generic affirmative OCR.
+    'back': {'next':['[JumpBack]处理叉叉弹窗','点击左上角退出',
+                     '[JumpBack]关闭地区聊天','主页面检测_back']},
+    '点击左上角退出': {'next':['再次点击左上角退出','主页面检测_back','back']},
+    '再次点击左上角退出': {'next':['主页面检测_back','back']},
     '免费召唤不使用钥匙召唤': {'enabled':True},
     '忍币召唤结束标志': {'enabled':True},
     '确定': {'next':['check好友页面', '[JumpBack]点击空白退出收取饭团页面']},

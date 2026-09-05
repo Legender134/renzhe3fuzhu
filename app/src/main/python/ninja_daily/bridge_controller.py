@@ -1,16 +1,25 @@
 """Maa receives a normalized 1280x720 crop; Accessibility uses physical pixels."""
 import time
+import threading
 from .viewport import Viewport
 
 class BridgeSession:
     def __init__(self,bridge,viewport=None,stop_event=None):
         self.bridge=bridge; self.rect=viewport; self.stop_event=stop_event
         self.viewport=None; self.frame_at=0; self.clock=time.monotonic; self.failure=''
+        self._gesture_blocked=threading.Event()
+        self._cancellation_reason='引擎已停止'
+
+    def block_gestures(self,reason='引擎已停止'):
+        # Irreversible for this session, independent of the resettable user event.
+        if not self._gesture_blocked.is_set(): self._cancellation_reason=reason
+        self._gesture_blocked.set()
 
     def stopped(self):
         return bool((self.stop_event and self.stop_event.is_set()) or self.bridge.isStopped())
 
     def ready(self,gesture=False):
+        if self._gesture_blocked.is_set(): raise RuntimeError(self._cancellation_reason)
         if self.stopped(): raise RuntimeError('已停止')
         if not self.bridge.isReady(): raise RuntimeError('无障碍权限不可用')
         if not self.bridge.isGameForeground(): raise RuntimeError('游戏不在前台')

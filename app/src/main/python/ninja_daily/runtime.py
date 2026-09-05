@@ -54,7 +54,11 @@ class Engine:
                     notify(detail.name)
             self.sink=Sink(); self.tasker.add_context_sink(self.sink)
 
-    def stop(self): self.tasker.post_stop()
+    def stop(self,reason='引擎已停止'):
+        # Close the Python gate BEFORE invoking native cancellation, even if the
+        # native call raises, hangs, or subsequently invokes a retained callback.
+        self.session.block_gestures(reason)
+        self.tasker.post_stop()
 
     def execute(self,item):
         job=self.tasker.post_task(item['entry'],item['overrides'])
@@ -63,7 +67,7 @@ class Engine:
         while not job.done:
             if self.session.stopped() or self.session.failure or time.monotonic()>deadline:
                 timed_out=time.monotonic()>deadline
-                self.stop()
+                self.stop('单项任务超时' if timed_out else (self.session.failure or '已停止'))
                 # Native callbacks remain alive until job drains; no gestures can pass.
                 drain=time.monotonic()+5
                 while not job.done and time.monotonic()<drain: time.sleep(.05)

@@ -41,6 +41,8 @@ def test_actual_native_load_resource_home_recognition_and_custom_click(tmp_path)
     assert second.succeeded
     assert engine.resource.get_node_data('使用钥匙召唤')['enabled'] is False
     assert engine.resource.get_node_data('给特定好友送饭团')['enabled'] is False
+    assert engine.resource.get_node_data('点击一些返回按钮')['enabled'] is False
+    assert '点击一些返回按钮' not in str(engine.resource.get_node_data('back')['next'])
     stopped.set()
     failed=engine.controller.post_click(640,360)
     bounded(failed,5,require_success=False)

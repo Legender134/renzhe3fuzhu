@@ -83,6 +83,10 @@ def diagnose(data_root,library_dir,bridge):
         result=_engine.diagnose()
         return _json(dict(state='diagnosed',message='离线资源与截图已检查；主页识别不代表领奖完成。',**result))
     except Exception as exc:
+        if _engine:
+            try: _engine.stop('诊断失败')
+            except Exception: pass
+            _quarantined.append(_engine)
         return _json(dict(state='failed',message=str(exc),resource_loaded=False,screenshot=False,home_recognized=False))
     finally:
         _engine=None; _operation.release()
