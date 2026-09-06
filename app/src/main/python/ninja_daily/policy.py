@@ -8,10 +8,15 @@ DENIED = ('使用钥匙召唤', '花费忍币召唤', '给特定好友送饭团'
           '选择肥美羊腿', '选择牛奶', '点击试炼勾玉', '点击一些返回按钮')
 FIXED = {
     # Unknown dialogs must never be acknowledged by generic affirmative OCR.
-    'back': {'next':['[JumpBack]收起悬赏邀请','[JumpBack]处理叉叉弹窗','点击左上角退出',
+    'back': {'timeout':15000,'max_hit':12,'on_error':[],
+            'next':['[JumpBack]收起悬赏邀请','[JumpBack]处理叉叉弹窗','点击左上角退出',
                      '[JumpBack]关闭地区聊天','主页面检测_back']},
-    '点击左上角退出': {'next':['再次点击左上角退出','主页面检测_back','back']},
-    '再次点击左上角退出': {'next':['主页面检测_back','back']},
+    # Slow negative invitation/popup checks can age this routing frame beyond
+    # the gesture deadline. Route only; Maa captures again for the next list.
+    # The existing second node re-recognizes the exit instead of reusing its box.
+    '点击左上角退出': {'action':{'type':'DoNothing'},'post_wait_freezes':{'time':0},
+                      'post_delay':0,'next':['再次点击左上角退出','back'],'on_error':[]},
+    '再次点击左上角退出': {'next':['back'],'max_hit':12,'on_error':[]},
     '免费召唤不使用钥匙召唤': {'enabled':True},
     '忍币召唤结束标志': {'enabled':True},
     '确定': {'next':['check好友页面', '[JumpBack]点击空白退出收取饭团页面']},
