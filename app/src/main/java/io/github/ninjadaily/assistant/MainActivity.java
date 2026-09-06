@@ -71,7 +71,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         button(body,"免费日常预设",v -> selectFreePreset());
         button(body,"清空选择",v -> clearSelections());
         tasks=new LinearLayout(this); tasks.setOrientation(LinearLayout.VERTICAL); body.addView(tasks);
-        text(body,"普通资源预算",19);
+        text(body,"本次运行用量上限",19);
         text(body,"默认均为 0，资源任务默认不选。饭团由修炼和扫荡共享；巡逻使用特制兵粮丸。修炼最多 1 次×5饭团，扫荡最多 2 次×5饭团，巡逻仅忍村 2小时、1次×2兵粮丸且不加食物。失败也保留预留额度，重试只用剩余预算；实际消费尚未验证。",14);
         String[][] names={{"rice","饭团（修炼和扫荡共用）"},{"patrol_rations","特制兵粮丸（巡逻）"},{"buns","包子（未开放消费）"},{"coins","忍币（未开放消费）"}};
         for (String[] item:names) {
@@ -169,8 +169,8 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
             JSONObject r=new JSONObject(coordinator.report); StringBuilder out=new StringBuilder(r.optString("message","运行结束"));
             JSONObject device=r.optJSONObject("device"); if (device!=null) out.append("\n物理截图尺寸：").append(device.optJSONArray("physical_size")).append("；页大小：").append(device.optLong("page_size"));
             JSONObject ledger=r.optJSONObject("budget");
-            if (ledger!=null) out.append("\n授权预算预留（不代表游戏实际扣款）：").append(ledger.optJSONObject("reserved"))
-                .append("\n剩余预算：").append(ledger.optJSONObject("remaining"));
+            if (ledger!=null) out.append("\n授权预算预留（不代表游戏实际扣款）：").append(budgetSummary(ledger.optJSONObject("reserved")))
+                .append("\n剩余预算：").append(budgetSummary(ledger.optJSONObject("remaining")));
             JSONArray rows=r.optJSONArray("results"); if (rows!=null) for (int i=0;i<rows.length();i++) {
                 JSONObject row=rows.getJSONObject(i); String code=row.optString("state");
                 String label=switch(code) { case "completed" -> "已确认完成"; case "checked_unverified" -> "已检查，未确认完成"; case "failed" -> "失败"; case "stopped" -> "已停止"; case "skipped" -> "已跳过"; default -> "未执行"; };
@@ -178,6 +178,11 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
             }
             return out.toString();
         } catch (Exception e) { return "报告格式异常，请查看诊断详情"; }
+    }
+    private String budgetSummary(JSONObject values) {
+        if (values==null) return "无预算记录";
+        return "饭团 " + values.optLong("rice") + "，特制兵粮丸 " + values.optLong("patrol_rations")
+            + "，包子 " + values.optLong("buns") + "，忍币 " + values.optLong("coins");
     }
     @Override public void updated() {
         if (state==null) return; state.setText(coordinator.status);

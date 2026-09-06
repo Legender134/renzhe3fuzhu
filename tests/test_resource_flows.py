@@ -255,3 +255,72 @@ def test_recorded_resource_navigation(native_probe,file,names):
     image=cv2.imdecode(np.frombuffer((FRAMES/file).read_bytes(),np.uint8),cv2.IMREAD_COLOR)
     image=cv2.resize(image,(1280,720),interpolation=cv2.INTER_AREA)
     for name in names: assert native_probe(name,image),name
+
+def test_one_remaining_challenge_with_budget10_completes_and_allows_later_task(monkeypatch):
+    from ninja_daily import api,runtime
+    # Starting count1 permits one sweep, then a known count0 trial frame follows
+    # its stable reward. The loop must not spend the remaining five-rice allowance.
+    session=Session(); frames=[{'village_sweep'},{'village_receipt'},
+        {'village_exhausted','village_back'},{'hall_back'},{'home'}]; index=[0]; executed=[]
+    session.capture=lambda:frames[index[0]]
+    def click(*args): session.calls.append(args); index[0]+=1; return True
+    session.click=click
+    class Engine:
+        def __init__(self,*args,ledger=None,**kwargs): self.ledger=ledger
+        def execute(self,item):
+            executed.append(item['id'])
+            result=flow(session,self.ledger,lambda name,image:hit() if name.removeprefix('预算_') in image else None).run('village') if item['id']=='village' else dict(state='checked_unverified',reason='later task ran',evidence=[])
+            return dict(id=item['id'],name=item['name'],**result)
+    bridge=SimpleNamespace(isStopped=lambda:False,onStatus=lambda value:None)
+    monkeypatch.setattr(runtime,'Engine',Engine)
+    result=json.loads(api.run(str(ROOT/'vendor/mr3a'),'unused',bridge,json.dumps({'tasks':['village','mail'],'budgets':{'rice':10}})))
+    assert result['state']=='finished' and executed==['village','mail']
+    assert result['results'][0]['state']=='completed'
+    assert '耗尽' in result['results'][0]['reason']
+    assert result['budget']['reserved']['rice']==5 and result['budget']['remaining']['rice']==5
+    assert index[0]==4 and len(session.calls)==4  # One sweep, one receipt dismissal, two safe returns.
+
+
+def test_initial_zero_challenges_is_checked_without_consumption_or_false_receipt():
+    session=Session(); frames=[{'village_exhausted','village_back'},{'hall_back'},{'home'}]; index=[0]
+    session.capture=lambda:frames[index[0]]
+    def click(*args): session.calls.append(args); index[0]+=1; return True
+    session.click=click
+    ledger=BudgetLedger({'rice':10})
+    result=flow(session,ledger,lambda name,image:hit() if name.removeprefix('预算_') in image else None).run('village')
+    assert result['state']=='checked_unverified' and '未扫荡' in result['reason']
+    assert ledger.snapshot()['reserved']['rice']==0 and len(session.calls)==2
+    assert not any(row.get('kind')=='candidate_receipt' for row in result['evidence'])
+
+
+def test_unknown_trial_after_receipt_still_stops_without_a_second_consumption():
+    session=Session(); frames=[{'village_sweep'},{'village_receipt'},{'village_page','village_back'}]; index=[0]
+    session.capture=lambda:frames[index[0]]
+    def click(*args): session.calls.append(args); index[0]+=1; return True
+    session.click=click
+    ledger=BudgetLedger({'rice':10})
+    with pytest.raises(RuntimeError,match='未知'):
+        flow(session,ledger,lambda name,image:hit() if name.removeprefix('预算_') in image else None).run('village')
+    assert len(session.calls)==2 and ledger.snapshot()['reserved']['rice']==5
+
+
+def test_native_exhaustion_predicate_distinguishes_zero_from_available_and_missing_count(native_probe):
+    if not (FRAMES/'expansion-009-village.png').exists(): pytest.skip('private controller frame not shipped')
+    import cv2,numpy as np
+    image=cv2.imdecode(np.frombuffer((FRAMES/'expansion-009-village.png').read_bytes(),np.uint8),cv2.IMREAD_COLOR)
+    image=cv2.resize(image,(1280,720),interpolation=cv2.INTER_AREA)
+    assert not native_probe('village_exhausted',image)  # Recorded real count2.
+    one=image.copy(); one[583:616,1195:1228]=0
+    cv2.putText(one,'1',(1200,609),cv2.FONT_HERSHEY_SIMPLEX,.75,(255,255,255),2)
+    assert native_probe('village_sweep',one)  # Synthetic count1 before the single sweep.
+    assert not native_probe('village_exhausted',one)
+    # Synthetic zero inserted only into the already inspected count ROI. This
+    # tests recognition arithmetic; it is NOT an observed post-spend screenshot.
+    zero=image.copy(); zero[583:616,1195:1228]=0
+    cv2.putText(zero,'0',(1200,609),cv2.FONT_HERSHEY_SIMPLEX,.75,(255,255,255),2)
+    assert native_probe('village_exhausted',zero)
+    assert not native_probe('village_sweep',zero)
+    missing=image.copy(); missing[583:616,1195:1228]=0
+    assert not native_probe('village_exhausted',missing)
+    unrelated=zero.copy(); unrelated[:110,:380]=0
+    assert not native_probe('village_exhausted',unrelated)

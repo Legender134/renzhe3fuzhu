@@ -896,6 +896,78 @@
     "pre_delay": 0,
     "post_delay": 0
   },
+  "预算_sweep_exhausted_digit": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1199,
+          585,
+          23,
+          28
+        ],
+        "expected": [
+          "^0$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_sweep_exhausted_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1050,
+          581,
+          165,
+          40
+        ],
+        "expected": [
+          "^剩余挑战次数[:：]\\s*0?$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_exhausted": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_page",
+          "预算_sweep_exhausted_label",
+          "预算_sweep_exhausted_digit"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
   "预算_village_sweep": {
     "recognition": {
       "type": "And",

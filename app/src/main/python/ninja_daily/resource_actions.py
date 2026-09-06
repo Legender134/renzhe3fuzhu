@@ -94,6 +94,14 @@ class ResourceFlow:
         consumed=0; claimed=False; scrolled=False; selected=False
         for _ in range(12):
             image=self._capture()
+            if task=='village' and self._match('village_exhausted',image):
+                if self._stable('village_exhausted') is None:
+                    self._fail('剩余挑战次数耗尽状态不稳定，已停止。')
+                self.evidence.append(dict(name='预算_village_exhausted',success=True,kind='exhaustion_check'))
+                self._return_home()
+                if consumed:
+                    return dict(state='completed',reason='已确认扫荡回执，剩余挑战次数耗尽，已返回主页；实际消费尚未设备验证。',evidence=self.evidence)
+                return dict(state='checked_unverified',reason='剩余挑战次数已为0，本次未扫荡、未预留消费预算。',evidence=self.evidence)
             active=RECEIPTS[task] if task!='village' else None
             if active and self._match(active,image):
                 if self._stable(active) is None: self._fail('已运行状态不稳定，已停止。')

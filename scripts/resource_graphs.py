@@ -60,6 +60,10 @@ def resource_graphs(source):
     ocr('sweep_remaining_digit',[1199,585,23,28],r'^[12]$')
     nodes['预算_sweep_remaining_digit']['recognition']['param']['only_rec']=True
     both('sweep_remaining','sweep_remaining_label','sweep_remaining_digit')
+    ocr('sweep_exhausted_digit',[1199,585,23,28],r'^0$')
+    nodes['预算_sweep_exhausted_digit']['recognition']['param']['only_rec']=True
+    ocr('sweep_exhausted_label',[1050,581,165,40],r'^剩余挑战次数[:：]\s*0?$')
+    both('village_exhausted','village_page','sweep_exhausted_label','sweep_exhausted_digit')
     both('village_sweep','village_page','sweep_enabled','sweep_rice','sweep_cost','sweep_remaining','sweep_text',target=5)
     ocr('spirit_icon',[10,152,301,450],r'^通灵兽$')
     both('enter_spirit','home','spirit_icon',target=1)

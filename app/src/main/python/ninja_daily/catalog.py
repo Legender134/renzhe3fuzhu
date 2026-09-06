@@ -38,7 +38,7 @@ def load_catalog(root):
         if id_=='village': result[-1].update(name='忍村扫荡',entry='预算扫荡entry')
         if id_=='house':
             result[-1]['name']='小屋修炼（仅领取已完成奖励）'
-            result[-1]['reason']='仅领取已完成修炼奖励；自动开始和继续修炼不可用。'
+            result[-1]['reason']='本项目仅领取已完成修炼奖励；如需开始或继续，请另选“小屋继续修炼”并设置饭团上限。'
     for id_, name, entry in [('mail','领取邮件','领取邮件entry'), ('rank','忍阶奖励','忍阶任务entry'),
                              ('battle_pass','战令免费奖励','领取战令entry'),
                              ('patrol_rewards','领取已完成巡逻奖励','通灵巡逻entry'),
