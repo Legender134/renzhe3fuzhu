@@ -239,7 +239,7 @@
           105
         ],
         "expected": [
-          "^每日悬赏$"
+          "^每日悬[赏賞]$"
         ],
         "threshold": 0.8
       }
@@ -780,7 +780,7 @@
       "type": "DoNothing"
     }
   },
-  "日常试炼_join_expired": {
+  "日常试炼_join_expired_card": {
     "next": [],
     "on_error": [],
     "timeout": 1000,
@@ -790,15 +790,59 @@
       "type": "OCR",
       "param": {
         "roi": [
-          0,
-          0,
-          1280,
-          720
+          350,
+          275,
+          110,
+          65
         ],
         "expected": [
-          "^(?:已失效|加入失败|队伍已经开始战斗)$"
+          "^已失效$"
         ],
         "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_join_expired_toast": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          450,
+          225,
+          380,
+          65
+        ],
+        "expected": [
+          "^加入失败，队伍已经开始战斗$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_join_expired": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "日常试炼_join_expired_card",
+          "日常试炼_join_expired_toast"
+        ]
       }
     },
     "action": {

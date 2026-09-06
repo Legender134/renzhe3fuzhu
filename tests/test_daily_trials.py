@@ -81,6 +81,14 @@ def test_initial_home_gate_passively_waits_for_transient_transition():
     assert flow._home()=='home'
     assert session.calls==[]
 
+@pytest.mark.parametrize('initial',['invite','unknown_invite'])
+def test_initial_home_gate_times_out_without_gestures_on_occluded_home(initial):
+    session,flow=runner(initial=initial)
+    flow.now=iter([0,0,9]).__next__
+    with pytest.raises(RuntimeError,match='识别主页等待超时'):
+        flow._home()
+    assert session.calls==[]
+
 def test_readonly_follows_actual_home_actor_gathering_lobby_and_full_return():
     session,flow=runner()
     result=flow.run_bounty(opts())
@@ -186,6 +194,15 @@ def test_expired_join_is_closed_then_refreshed_before_second_join():
     assert result['state']=='checked_unverified' and session.scene=='home'
     assert ('expired','refresh') in session.calls
 
+@pytest.mark.parametrize('missing',['bounty_lobby','join_expired','refresh'])
+def test_expired_refresh_requires_fresh_lobby_state_and_target(missing):
+    session,flow=runner({('expired','refresh'):'list'},initial='expired')
+    session.scenes['changed']=session.scenes['expired']-{missing}
+    session.capture=lambda:'changed'
+    with pytest.raises(RuntimeError,match='授权画面|操作目标'):
+        flow._join('expired',30)
+    assert session.calls==[]
+
 def test_unknown_actor_or_boss_stops_before_room_action():
     session,flow=runner(); session.scenes['actor']={'back'}
     with pytest.raises(RuntimeError,match='忍者页面'): flow.run_bounty(opts('public'))
@@ -204,18 +221,19 @@ def test_prepared_intro_and_running_states_never_guess_exit_prepare_or_combat(sc
 
 def test_known_invite_is_collapsed_before_background_action_and_unknown_invite_stops():
     session,flow=runner({('invite','invite_collapse'):'home'},initial='invite')
-    # After exact collapse, normal route starts. No background action preceded it.
+    # Overlay handling after home qualification; the initial home gate stays passive.
+    assert flow._image()=='home'
     flow.run_bounty(opts()); assert session.calls[0]==('invite','invite_collapse')
     session,flow=runner(initial='unknown_invite')
-    with pytest.raises(RuntimeError,match='未支持'): flow.run_bounty(opts())
+    with pytest.raises(RuntimeError,match='未支持'): flow._image()
     assert session.calls==[]
 
 def test_persistent_or_replaced_invite_never_allows_background_action():
     session,flow=runner({('invite','invite_collapse'):'invite'},initial='invite')
-    with pytest.raises(RuntimeError,match='仍存在'): flow.run_bounty(opts())
+    with pytest.raises(RuntimeError,match='仍存在'): flow._image()
     assert all(target=='invite_collapse' for _,target in session.calls)
     session,flow=runner({('invite','invite_collapse'):'unknown_invite'},initial='invite')
-    with pytest.raises(RuntimeError,match='未支持'): flow.run_bounty(opts())
+    with pytest.raises(RuntimeError,match='未支持'): flow._image()
     assert session.calls==[('invite','invite_collapse')]
     session,flow=runner({('invite','invite_collapse'):'home'}); original=session.capture; home_reads=[0]
     def invite_on_final_capture():
@@ -296,6 +314,8 @@ def test_stop_before_join_never_dispatches_join():
  ('gathering.png','日常试炼_left_endpoint'),('gathering_right.png','日常试炼_right_endpoint'),
  ('bounty_menu.png','日常试炼_daily_card'),('bounty_join.png','日常试炼_join_A'),
  ('bounty_reopen.png','日常试炼_join_expired'),
+ ('candidate6_lobby_failed.png','日常试炼_bounty_lobby'),
+ ('candidate6_lobby_failed.png','日常试炼_join_expired'),
  ('bounty_quick2.png','日常试炼_boss_A_80'),('bounty_quick2.png','日常试炼_room_not_ready'),
  ('prepared-exit-1788691930/frame-02.png','日常试炼_room_prepared'),
  ('skill-contract-1788692311/frame-048.png','日常试炼_battle_hud_ready'),
@@ -308,7 +328,7 @@ def test_stop_before_join_never_dispatches_join():
 def test_native_private_positive_predicates(tmp_path,file,node):
     import cv2,numpy as np
     from ninja_daily.runtime import Engine,bounded
-    from maa.pipeline import JAnd,JOCR,JTemplateMatch,JColorMatch,JDirectHit
+    from maa.pipeline import JAnd,JOr,JOCR,JTemplateMatch,JColorMatch,JDirectHit
     class Bridge:
         def isReady(self): return True
         def isStopped(self): return False
@@ -317,7 +337,7 @@ def test_native_private_positive_predicates(tmp_path,file,node):
         def swipe(self,*a): pytest.fail('recognition cannot gesture')
     engine=Engine(REPO/'app/src/main/assets/mr3a',os.environ['MAA_NATIVE_DIR'],Bridge(),None,log_dir=tmp_path/'logs')
     image=cv2.imdecode(np.frombuffer((REPO/'.local/daily-core-device'/file).read_bytes(),np.uint8),1); image=cv2.resize(image,(1280,720))
-    data=engine.resource.get_node_data(node); kind=data['recognition']['type']; cls={'And':JAnd,'OCR':JOCR,'TemplateMatch':JTemplateMatch,'ColorMatch':JColorMatch,'DirectHit':JDirectHit}[kind]
+    data=engine.resource.get_node_data(node); kind=data['recognition']['type']; cls={'And':JAnd,'Or':JOr,'OCR':JOCR,'TemplateMatch':JTemplateMatch,'ColorMatch':JColorMatch,'DirectHit':JDirectHit}[kind]
     detail=bounded(engine.tasker.post_recognition(kind,cls(**data['recognition']['param']),image),20,require_success=False).get()
     hits=[n.recognition for n in detail.nodes if n.recognition and n.recognition.hit]
     assert hits,node
@@ -325,6 +345,41 @@ def test_native_private_positive_predicates(tmp_path,file,node):
         assert 0 <= hits[0].box.x < 420 and 610 <= hits[0].box.y < 710
     if node=='日常试炼_ranking_button':
         assert 585 <= hits[0].box.x < 715 and 645 <= hits[0].box.y < 710
+
+@pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
+def test_native_expired_text_outside_left_card_cannot_authorize_refresh(tmp_path):
+    import cv2,numpy as np
+    from ninja_daily.runtime import Engine,bounded
+    from maa.pipeline import JOr,JOCR
+    class Bridge:
+        def isReady(self): return True
+        def isStopped(self): return False
+        def isGameForeground(self): return True
+    engine=Engine(REPO/'app/src/main/assets/mr3a',os.environ['MAA_NATIVE_DIR'],Bridge(),None,log_dir=tmp_path/'logs')
+    image=cv2.imdecode(np.frombuffer((REPO/'.local/daily-core-device/candidate6_lobby_failed.png').read_bytes(),np.uint8),1)
+    image=cv2.resize(image,(1280,720))
+    data=engine.resource.get_node_data('日常试炼_join_expired')['recognition']
+    kind=data['type']; recognition={'Or':JOr,'OCR':JOCR}[kind](**data['param'])
+    def hit(frame):
+        detail=bounded(engine.tasker.post_recognition(kind,recognition,frame),20,require_success=False).get()
+        return any(n.recognition and n.recognition.hit for n in detail.nodes)
+    assert hit(image)
+    # Same actual text in another card must not authorize refreshing the first card.
+    moved=image.copy(); patch=image[280:335,350:455].copy()
+    moved[280:335,350:455]=0; moved[450:505,800:905]=patch
+    assert not hit(moved)
+    assert not hit(np.zeros_like(image))
+
+def test_daily_lobby_and_expired_toast_match_only_observed_complete_text():
+    import re
+    nodes=json.loads((REPO/'vendor/mr3a/resource/pipeline/日常试炼.json').read_text('utf-8'))
+    title=re.compile(nodes['日常试炼_bounty_lobby']['recognition']['param']['expected'][0])
+    assert title.fullmatch('每日悬赏') and title.fullmatch('每日悬賞')
+    assert not title.fullmatch('每日悬赏任务') and not title.fullmatch('悬赏')
+    toast=re.compile(nodes['日常试炼_join_expired_toast']['recognition']['param']['expected'][0])
+    assert toast.fullmatch('加入失败，队伍已经开始战斗')
+    for text in ('加入失败','队伍已经开始战斗','加入失败，未知原因','已失效'):
+        assert not toast.fullmatch(text)
 
 @pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
 def test_native_actor_compound_rejects_missing_actor_level_or_style(tmp_path):

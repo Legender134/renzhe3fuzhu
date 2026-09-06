@@ -122,11 +122,16 @@ def test_quarantine_diagnostic_is_not_hidden_by_prior_stop(monkeypatch):
 def test_stop_from_initial_status_callback_is_not_erased(monkeypatch):
     from ninja_daily import runtime
     class StopOnStatus(Bridge):
-        def onStatus(self,value): api.stop()
+        def __init__(self): self.notifications=0
+        def onStatus(self,value):
+            self.notifications+=1
+            if self.notifications==1: api.stop()
     class Engine:
         def __init__(self,*args,**kwargs): pytest.fail('stopped run cannot construct engine')
     import pytest
     monkeypatch.setattr(runtime,'Engine',Engine)
     monkeypatch.setattr(api,'_quarantined',[])
-    result=json.loads(api.run(ROOT,'unused',StopOnStatus(),'{'+'"tasks":["mail"]}'))
+    bridge=StopOnStatus()
+    result=json.loads(api.run(ROOT,'unused',bridge,'{'+'"tasks":["mail"]}'))
     assert result['state']=='stopped'
+    assert bridge.notifications>1
