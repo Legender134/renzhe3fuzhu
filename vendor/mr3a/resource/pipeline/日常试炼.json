@@ -59,6 +59,170 @@
       "type": "DoNothing"
     }
   },
+  "日常试炼_home_actor": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          600,
+          180,
+          120
+        ],
+        "expected": [
+          "^忍者$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_home_gathering_visual": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          646,
+          362,
+          631,
+          355
+        ],
+        "template": [
+          "集会所.png"
+        ],
+        "green_mask": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_home_gathering_target": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          825,
+          590,
+          150,
+          100
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_home_gathering": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_home",
+          "日常试炼_home_gathering_visual",
+          "日常试炼_home_gathering_target"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_back": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          0,
+          0,
+          125,
+          100
+        ],
+        "template": [
+          "返回按钮.png"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_gathering_bounty": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          8,
+          70,
+          1259,
+          233
+        ],
+        "template": [
+          "悬赏令.png"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_daily_card": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          15,
+          287,
+          1266,
+          350
+        ],
+        "template": [
+          "每日悬赏.png"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
   "日常试炼_bounty_lobby": {
     "next": [],
     "on_error": [],
@@ -279,7 +443,7 @@
       "type": "DoNothing"
     }
   },
-  "日常试炼_room": {
+  "日常试炼_room_not_ready": {
     "next": [],
     "on_error": [],
     "timeout": 1000,
@@ -295,7 +459,32 @@
           100
         ],
         "expected": [
-          "^(?:准备|取消准备)$"
+          "^准备$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_room_prepared": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          930,
+          610,
+          340,
+          100
+        ],
+        "expected": [
+          "^取消准备$"
         ],
         "threshold": 0.8
       }
@@ -374,7 +563,7 @@
       "type": "DoNothing"
     }
   },
-  "日常试炼_prepared": {
+  "日常试炼_known_A_row": {
     "next": [],
     "on_error": [],
     "timeout": 1000,
@@ -384,13 +573,150 @@
       "type": "OCR",
       "param": {
         "roi": [
-          930,
-          610,
-          340,
-          100
+          80,
+          170,
+          760,
+          250
         ],
         "expected": [
-          "^取消准备$"
+          "^刀疤蝠$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_join_A": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          350,
+          250,
+          105,
+          115
+        ],
+        "lower": [
+          [
+            235,
+            145,
+            55
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            205,
+            105
+          ]
+        ],
+        "count": 900,
+        "connected": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_empty_lobby": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          250,
+          250,
+          780,
+          180
+        ],
+        "expected": [
+          "^当前没有队伍，请尝试刷新$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_refresh": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1060,
+          115,
+          205,
+          90
+        ],
+        "expected": [
+          "^刷新$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_join_expired": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          470,
+          250,
+          340,
+          180
+        ],
+        "expected": [
+          "^(?:已失效|加入失败.*)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_expired_close": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          430,
+          430,
+          420,
+          180
+        ],
+        "expected": [
+          "^(?:确定|关闭)$"
         ],
         "threshold": 0.8
       }
@@ -463,6 +789,56 @@
           "日常试炼_hud_timer"
         ],
         "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_battle_intro": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          0,
+          1280,
+          720
+        ],
+        "expected": [
+          "^A级每日悬赏$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_battle_running_no_boss": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          0,
+          1280,
+          720
+        ],
+        "expected": [
+          "^(?:准备出发|战斗开始)$"
+        ],
+        "threshold": 0.8
       }
     },
     "action": {
@@ -723,6 +1099,172 @@
           "^藏宝图$"
         ],
         "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_friend_overlay": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          35,
+          175,
+          235,
+          100
+        ],
+        "expected": [
+          "^来自好友$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_invite_title": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          480,
+          170,
+          340,
+          100
+        ],
+        "expected": [
+          "^(?:[AB]级每日悬赏|讨伐鬼族)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_invite_white": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1125,
+          145,
+          115,
+          35
+        ],
+        "lower": [
+          [
+            235,
+            235,
+            235
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ],
+        "count": 1800,
+        "connected": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_invite_arrow": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1160,
+          155,
+          45,
+          22
+        ],
+        "lower": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            70,
+            70,
+            70
+          ]
+        ],
+        "count": 90,
+        "connected": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_known_invite": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_friend_overlay",
+          "日常试炼_invite_title",
+          "日常试炼_invite_white",
+          "日常试炼_invite_arrow"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_invite_collapse": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_known_invite",
+          "日常试炼_invite_white"
+        ],
+        "box_index": 1
       }
     },
     "action": {
