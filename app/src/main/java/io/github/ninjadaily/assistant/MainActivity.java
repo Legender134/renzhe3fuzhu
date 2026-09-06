@@ -64,6 +64,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         permission=text(body,"",15); state=text(body,"",17);
         button(body,"开启无障碍服务",v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         button(body,"检查离线资源与截图",v -> { save(); coordinator.start("",true); });
+        button(body,"打开游戏并只读检查主页（不点击）",v -> { save(); coordinator.start("",true,true); });
         button(body,"应用内截图与手势自检",v -> { if (!coordinator.busy()) showTest(); });
         text(body,"日常项目",21); text(body,"已导入 ≠ 模拟器验证 ≠ 真机验证。未验证项目会明确标注。",14);
         tasks=new LinearLayout(this); tasks.setOrientation(LinearLayout.VERTICAL); body.addView(tasks);
@@ -98,9 +99,10 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
                 check.setChecked(enabled && prefs.getBoolean("select_"+id,!id.equals("rewards")));
                 tasks.addView(check); selections.put(id,check); support.put(id,enabled);
                 String reason=enabled?"已导入 · "+(task.optBoolean("emulator_verified")?"模拟器已验证":"模拟器未验证")+" · "+(task.optBoolean("phone_verified")?"真机已验证":"真机未验证"):task.optString("reason","暂不支持");
+                if(enabled && !task.optString("verification_scope").isEmpty()) reason+="\n"+task.optString("verification_scope");
                 text(tasks,reason,13);
                 if (id.equals("summon")) text(tasks,"固定选择：不使用忍币，不使用钥匙；仅免费次数。",13);
-                if (id.equals("rewards")) text(tasks,"聚合邮件、竞技场和战令；与这三个单项只能选择一种。",13);
+                if (id.equals("rewards")) text(tasks,"聚合邮件、忍阶和战令；与这三个单项只能选择一种。",13);
             }
         } catch (Exception e) { text(tasks,"任务目录尚未就绪",14); }
     }
@@ -108,7 +110,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         JSONArray selected=new JSONArray();
         for (Map.Entry<String,CheckBox> entry:selections.entrySet()) if (entry.getValue().isChecked() && support.get(entry.getKey())) selected.put(entry.getKey());
         if (selected.length()==0) throw new IllegalArgumentException("请至少选择一个可用项目");
-        if (checked("rewards") && (checked("mail")||checked("rank")||checked("battle_pass"))) throw new IllegalArgumentException("聚合领奖与邮件、竞技场、战令单项请只选一种");
+        if (checked("rewards") && (checked("mail")||checked("rank")||checked("battle_pass"))) throw new IllegalArgumentException("聚合领奖与邮件、忍阶、战令单项请只选一种");
         JSONObject budget=new JSONObject();
         for (Map.Entry<String,EditText> e:budgets.entrySet()) {
             int value; try { value=Integer.parseInt(e.getValue().getText().toString().trim()); } catch (NumberFormatException ex) { throw new IllegalArgumentException("预算请填写 0 或正整数"); }

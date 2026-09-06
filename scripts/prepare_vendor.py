@@ -96,6 +96,12 @@ def prepare(vendor):
             if name in protected: graph[name].update(protected[name])
             if name.startswith('领取奖励_') and name not in {'领取奖励_领取邮件','领取奖励_忍阶任务','领取奖励_领取战令'}:
                 graph[name].update(enabled=False,next=[])
+        if '确定碎片' in graph:
+            for name in ('小屋取消继续修炼','小屋继续修炼提示','小屋继续修炼取消字样'):
+                graph[name]=protected[name]
+        if 'back' in graph:
+            for name in ('收起悬赏邀请','悬赏邀请标题','悬赏邀请来自好友','悬赏邀请白色收起标签','悬赏邀请黑色上箭头'):
+                graph[name]=protected[name]
         write_json(path,graph)
     copy(vendor/'callbacks.py', ROOT/'app/src/main/python/ninja_daily/upstream_callbacks.py')
     bindings=ROOT/'vendor/maafw'
@@ -107,6 +113,13 @@ def prepare(vendor):
         for path in sorted((bindings/'maa').rglob('*.py')):
             copy(path,ROOT/'app/src/main/python/maa'/path.relative_to(bindings/'maa'))
         for path in bindings.glob('*.md'): copy(path,target/'licenses'/path.name)
+    # Bind Android's private extraction cache to the exact shipped resource tree.
+    digest=hashlib.sha256()
+    for path in sorted(target.rglob('*'),key=lambda p:p.relative_to(target).as_posix()):
+        if path.is_file() and 'logs' not in path.relative_to(target).parts:
+            digest.update(path.relative_to(target).as_posix().encode('utf-8')+b'\0')
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    (target.parent/'mr3a-payload.sha256').write_text(digest.hexdigest()+'\n',encoding='ascii')
     print('Prepared',len(manifest['files']),'verified MR3A files')
 
 if __name__=='__main__':

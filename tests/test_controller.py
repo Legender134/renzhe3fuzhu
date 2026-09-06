@@ -6,6 +6,7 @@ class Bridge:
     def __init__(self): self.stopped=False; self.ready=True; self.foreground=True; self.calls=[]
     def isStopped(self): return self.stopped
     def isReady(self): return self.ready
+    def releaseCapture(self): pass
     def isGameForeground(self): return self.foreground
     def tap(self,x,y): self.calls.append((x,y)); return True
     def swipe(self,*args): self.calls.append(args); return True
@@ -45,3 +46,24 @@ def test_portrait_diagnostic_can_report_screenshot_without_actionable_viewport()
     assert s.capture(diagnostic=True) is not None
     assert s.viewport is None
     assert not s.click(0,0)
+
+def test_screenshot_uses_primitive_buffer_without_per_byte_iteration():
+    import numpy as np
+    import cv2
+    class PrimitiveBuffer(bytearray):
+        def __iter__(self):
+            raise AssertionError('Per-byte Java access must not be used for a screenshot')
+    b,s=session()
+    frame=np.full((1080,1920,3),173,np.uint8)
+    raw=PrimitiveBuffer(cv2.imencode('.bmp',frame)[1].tobytes())
+    b.capture=lambda:raw
+    released=[]
+    def release():
+        released.append(True)
+        raw[:]=b'\x00'*len(raw)
+    b.releaseCapture=release
+    decoded=s.capture()
+    assert decoded is not None,s.failure
+    assert decoded.shape==(720,1280,3)
+    assert (decoded==173).all()
+    assert released==[True]  # Python owns an independent copy before Java can reuse storage.

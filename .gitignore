@@ -14,3 +14,4 @@ app/src/main/python/maa/
 app/src/main/python/ninja_daily/upstream_callbacks.py
 app/src/main/jniLibs/
 app/src/main/assets/native-provenance.json
+app/src/main/assets/mr3a-payload.sha256

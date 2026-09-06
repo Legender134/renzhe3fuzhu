@@ -11,6 +11,8 @@ public final class ControlBridge {
         service=s; token=t; mode=m; coordinator=c;
     }
     public byte[] capture() { return service.capture(this); }
+    /** The returned buffer stays immutable until this consumer finishes its bulk copy. */
+    public void releaseCapture() { service.releaseCapture(this); }
     public boolean tap(int x,int y) { return service.gesture(this,x,y,x,y,80); }
     public boolean swipe(int x1,int y1,int x2,int y2,int durationMs) {
         return durationMs>=1 && durationMs<=1500 && service.gesture(this,x1,y1,x2,y2,durationMs);

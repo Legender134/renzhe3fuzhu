@@ -4,16 +4,26 @@ from pathlib import Path
 IDS = ['launch', 'patrol', 'arena', 'rice', 'house', 'village', 'shop',
        'summon', 'bounty', 'narrow', '3v3', 'rewards', 'close']
 SUPPORTED = {'rice', 'house', 'summon', 'rewards', 'mail', 'rank', 'battle_pass', 'patrol_rewards'}
+EMULATOR_SCOPE = {
+    'rice':'已实测领取及无奖励重复检查，均返回主页。',
+    'house':'已实测领奖及已领后重复检查；取消继续修炼仅记录帧验证。',
+    'summon':'已实测免费炼化、白银首次免费及领取后重复检查。',
+    'mail':'已实测进入、一键领取与重复返回；没有本次领奖确认。',
+    'rank':'已实测每周道具、日常领奖及无奖励重复检查返回。',
+    'battle_pass':'已实测每日试炼领取及无奖励重复检查返回。',
+    'patrol_rewards':'已实测无已完成巡逻时返回；实际巡逻领奖尚无样本。',
+    'rewards':'已在全部ADB断开时检查邮件、忍阶、战令并返回；本次无新领奖确认。',
+}
 REASONS = {
-    'launch': '请手动登录官服并进入主界面；上游启动含远程元数据和切服逻辑。',
-    'patrol': '开始巡逻会消耗饭团及额外食物，数量识别与逐次预算尚未验证；可单独领取巡逻奖励。',
-    'arena': '跑酷、复活和问答路径尚未完成移动端消费审核。',
-    'village': '包子消耗与扫荡次数尚未完成逐次预算审核。',
-    'shop': '商店购买路径尚未完成物品、单价及总预算审核。',
+    'launch': '请手动登录官服并进入主界面。',
+    'patrol': '暂不支持开始巡逻：需要特制兵粮丸，可能另加食物；可单独领取已完成奖励。',
+    'arena': '暂不支持自动跑酷、复活和问答。',
+    'village': '忍村扫荡需要饭团，暂未接入自动扫荡；请手动操作。',
+    'shop': '暂不支持自动购买，请手动挑选物品。',
     'bounty': '悬赏钥匙、组队邀请及战斗回调暂不支持。',
-    'narrow': '上游提示可能误点勾玉接力，禁止自动执行。',
-    '3v3': '匹配和组队不在允许范围，固定延时战斗未验证。',
-    'close': '上游关闭会修改邀请设置；请自行退出游戏。',
+    'narrow': '暂不支持接力，存在消耗勾玉的风险。',
+    '3v3': '暂不支持自动匹配和组队。',
+    'close': '请自行退出游戏。',
 }
 
 def load_catalog(root):
@@ -34,6 +44,7 @@ def load_catalog(root):
 def _item(id_, name, entry, daily, upstream_options):
     return dict(id=id_, name=name, entry=entry, daily=daily, supported=id_ in SUPPORTED,
                 reason=REASONS.get(id_, '仅领取免费奖励；尚未完成手机验证。'),
-                imported=True, emulator_verified=False, phone_verified=False,
+                imported=True, emulator_verified=id_ in EMULATOR_SCOPE, phone_verified=False,
+                verification_scope=EMULATOR_SCOPE.get(id_,''),
                 upstream_options=upstream_options,
                 options={'忍币召唤白银武库':['No']} if id_ == 'summon' else {})

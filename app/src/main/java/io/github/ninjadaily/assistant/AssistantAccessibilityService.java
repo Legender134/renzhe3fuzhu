@@ -20,7 +20,7 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
-import java.io.ByteArrayOutputStream;
+
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -38,8 +38,11 @@ public final class AssistantAccessibilityService extends AccessibilityService {
     private Button overlay;
     private final Rect overlayBounds=new Rect();
     private long lastCaptureRequest;
+    private final LosslessFrame losslessFrame=new LosslessFrame();
     volatile int frameWidth,frameHeight;
     volatile String failure="";
+    volatile String gestureFailure="";
+    volatile long screenshotCallbackMs, imageEncodeMs, captureTotalMs;
 
     @Override protected void onServiceConnected() { connected=true; current=this; }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -87,6 +90,7 @@ public final class AssistantAccessibilityService extends AccessibilityService {
         if (Looper.myLooper()==Looper.getMainLooper() || !targetAllowed(b)) return null;
         // Android throttles screenshots; this wait counts toward the bounded call.
         long started=SystemClock.uptimeMillis();
+        failure=""; screenshotCallbackMs=-1; imageEncodeMs=-1; captureTotalMs=-1;
         CountDownLatch done=new CountDownLatch(1);
         AtomicReference<byte[]> result=new AtomicReference<>();
         AtomicBoolean expired=new AtomicBoolean();
@@ -100,6 +104,7 @@ public final class AssistantAccessibilityService extends AccessibilityService {
                 try {
                     takeScreenshot(Display.DEFAULT_DISPLAY,screenshots,new TakeScreenshotCallback() {
                         @Override public void onSuccess(ScreenshotResult screenshot) {
+                            screenshotCallbackMs=SystemClock.uptimeMillis()-started;
                             try (HardwareBuffer buffer=screenshot.getHardwareBuffer()) {
                                 long timestamp=screenshot.getTimestamp();
                                 if (expired.get() || !targetAllowed(b) || timestamp<started
@@ -116,15 +121,18 @@ public final class AssistantAccessibilityService extends AccessibilityService {
                                         || bitmap.getWidth()!=now[0] || bitmap.getHeight()!=now[1]) {
                                         gate.stop(); failure="截图尺寸变化"; return;
                                     }
-                                    ByteArrayOutputStream stream=new ByteArrayOutputStream();
-                                    bitmap.compress(Bitmap.CompressFormat.PNG,100,stream);
+
+                                    long encodingStarted=SystemClock.uptimeMillis();
+                                    byte[] encoded=losslessFrame.capture(b.token,now[0],now[1],(y,row)->bitmap.getPixels(row,0,now[0],0,y,now[0],1));
+                                    imageEncodeMs=SystemClock.uptimeMillis()-encodingStarted;
                                     if (!expired.get() && targetAllowed(b)) {
                                         frameWidth=now[0]; frameHeight=now[1];
                                         gate.frame(b.token,now[0],now[1],now[2],started);
-                                        result.set(stream.toByteArray());
-                                    }
+                                        result.set(encoded);
+                                    } else losslessFrame.release(b.token);
                                 } finally { bitmap.recycle(); }
-                            } catch (Exception e) { failure="截图失败："+e.getClass().getSimpleName(); }
+                            } catch (OutOfMemoryError e) { gate.stop(); failure="截图内存不足，已停止"; }
+                            catch (Exception e) { failure="截图失败："+e.getClass().getSimpleName(); }
                             finally { done.countDown(); }
                         }
                         @Override public void onFailure(int code) { failure="截图失败："+code; done.countDown(); }
@@ -135,16 +143,23 @@ public final class AssistantAccessibilityService extends AccessibilityService {
         try {
             if (!done.await(1650,TimeUnit.MILLISECONDS)) { expired.set(true); gate.stop(); failure="截图超时"; }
         } catch (InterruptedException e) { Thread.currentThread().interrupt(); expired.set(true); gate.stop(); }
+        captureTotalMs=SystemClock.uptimeMillis()-started;
+        if(expired.get() && result.get()!=null) losslessFrame.release(b.token);
         return expired.get()?null:result.get();
     }
+    void releaseCapture(ControlBridge b) { losslessFrame.release(b.token); }
     private boolean canGesture(ControlBridge b,int x1,int y1,int x2,int y2) {
-        if (b.mode==ControlBridge.Mode.DIAGNOSIS) return false;
+        if (b.mode==ControlBridge.Mode.DIAGNOSIS) { gestureFailure="read_only_mode"; return false; }
         int[] g=geometry();
-        if (!gate.allow(b.token,SystemClock.uptimeMillis(),g[0],g[1],g[2],targetAllowed(b),unlocked(),x1,y1,x2,y2)) return false;
+        if (!gate.allow(b.token,SystemClock.uptimeMillis(),g[0],g[1],g[2],targetAllowed(b),unlocked(),x1,y1,x2,y2)) { gestureFailure=gate.rejection(); return false; }
         Rect pathBounds=new Rect(Math.min(x1,x2),Math.min(y1,y2),Math.max(x1,x2)+1,Math.max(y1,y2)+1);
-        synchronized (overlayBounds) { return !Rect.intersects(overlayBounds,pathBounds); }
+        synchronized (overlayBounds) {
+            if (Rect.intersects(overlayBounds,pathBounds)) { gestureFailure="stop_overlay_overlap"; return false; }
+        }
+        return true;
     }
     boolean gesture(ControlBridge b,int x1,int y1,int x2,int y2,int duration) {
+        gestureFailure="";
         if (Looper.myLooper()==Looper.getMainLooper() || !canGesture(b,x1,y1,x2,y2)) return false;
         CountDownLatch done=new CountDownLatch(1); AtomicBoolean ok=new AtomicBoolean();
         AtomicBoolean expired=new AtomicBoolean();
@@ -157,12 +172,12 @@ public final class AssistantAccessibilityService extends AccessibilityService {
             try {
                 if (!dispatchGesture(gesture,new GestureResultCallback() {
                     @Override public void onCompleted(GestureDescription g) { ok.set(!expired.get()&&!b.isStopped()); done.countDown(); }
-                    @Override public void onCancelled(GestureDescription g) { done.countDown(); }
-                },main)) done.countDown();
-            } catch (Exception e) { failure="手势执行失败"; done.countDown(); }
+                    @Override public void onCancelled(GestureDescription g) { gestureFailure="system_cancelled"; done.countDown(); }
+                },main)) { gestureFailure="system_dispatch_rejected"; done.countDown(); }
+            } catch (Exception e) { failure="手势执行失败"; gestureFailure="dispatch_exception:"+e.getClass().getSimpleName(); done.countDown(); }
         });
         try {
-            if (!done.await(Math.min(1900,duration+400),TimeUnit.MILLISECONDS)) { expired.set(true); gate.stop(); }
+            if (!done.await(Math.min(1900,duration+400),TimeUnit.MILLISECONDS)) { expired.set(true); gate.stop(); gestureFailure="gesture_callback_timeout"; }
         } catch (InterruptedException e) { Thread.currentThread().interrupt(); expired.set(true); gate.stop(); }
         return ok.get() && !expired.get();
     }
@@ -200,11 +215,12 @@ public final class AssistantAccessibilityService extends AccessibilityService {
                     WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                     android.graphics.PixelFormat.TRANSLUCENT);
-                p.gravity=Gravity.TOP|Gravity.RIGHT; p.y=8;
+                p.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL; p.y=8;
                 getSystemService(WindowManager.class).addView(overlay,p);
                 // Reserve conservative screen-space bounds even before first layout.
                 int[] g=geometry();
-                synchronized (overlayBounds) { overlayBounds.set(g[0]-p.width-16,0,g[0],p.height+32); }
+                int left=(g[0]-p.width)/2;
+                synchronized (overlayBounds) { overlayBounds.set(left-16,0,left+p.width+16,p.height+32); }
                 ok.set(true);
             } catch (Exception e) { gate.stop(); failure="无法显示停止按钮"; overlay=null; }
             finally { done.countDown(); }
@@ -217,6 +233,16 @@ public final class AssistantAccessibilityService extends AccessibilityService {
         main.post(() -> {
             if (overlay!=null) { try { getSystemService(WindowManager.class).removeView(overlay); } catch (Exception ignored) {} overlay=null; }
             synchronized (overlayBounds) { overlayBounds.setEmpty(); }
+        });
+    }
+    void updateOverlay(String taskName,int completed,int total) {
+        main.post(() -> {
+            if (overlay==null || gate.stopped()) return;
+            String shortName=taskName.split("（",2)[0];
+            if (shortName.length()>8) shortName=shortName.substring(0,8);
+            overlay.setTextSize(11);
+            overlay.setText(shortName+"\n"+completed+"/"+total+" · 停止");
+            overlay.setContentDescription(taskName+"，已处理 "+completed+"/"+total+"，停止所有操作");
         });
     }
 }

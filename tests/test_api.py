@@ -19,3 +19,64 @@ def test_zero_budget_only_request_needs_no_native_runtime():
     assert result['state']=='finished'
     assert result['results'][0]['state']=='skipped'
     assert result['results'][0]['evidence']==[]
+
+def test_progress_keeps_human_task_name_after_internal_node_notifications(monkeypatch):
+    from ninja_daily import runtime
+    messages=[]
+    class ReportingBridge(Bridge):
+        def onStatus(self,value): messages.append(json.loads(value))
+    class Engine:
+        def __init__(self,*args): self.notify=args[-1]
+        def execute(self,item):
+            self.notify('领取邮件_find_internal_node')
+            return dict(id=item['id'],name=item['name'],state='checked_unverified',reason='test',evidence=[])
+    monkeypatch.setattr(runtime,'Engine',Engine)
+    api.run(ROOT,'unused',ReportingBridge(),'{"tasks":["mail","rank"]}')
+    running=[m for m in messages if m.get('message')=='领取邮件_find_internal_node']
+    assert [m['task_name'] for m in running]==['领取邮件','忍阶奖励']
+    assert [len(m['results']) for m in running]==[0,1]
+    assert all(m['total']==2 for m in running)
+
+def test_diagnostic_capture_failure_does_not_erase_successful_resource_load(monkeypatch):
+    from ninja_daily import runtime
+    class Engine:
+        def __init__(self,*args):
+            from types import SimpleNamespace
+            self.session=SimpleNamespace(capture_metrics={'conversion_ms':2100})
+        def diagnose(self): raise RuntimeError('截图失败或超时')
+        def stop(self,*args): pass
+    monkeypatch.setattr(runtime,'Engine',Engine)
+    monkeypatch.setattr(api,'_quarantined',[])
+    result=json.loads(api.diagnose(ROOT,'unused',Bridge()))
+    assert result['resource_loaded'] is True
+    assert result['screenshot'] is False
+    assert result['capture_metrics']['conversion_ms']==2100
+
+def test_failed_first_task_marks_remaining_selected_tasks_as_unstarted(monkeypatch):
+    from ninja_daily import runtime
+    class Engine:
+        def __init__(self,*args): pass
+        def execute(self,item):
+            return dict(id=item['id'],name=item['name'],state='failed',reason='blocked',evidence=[])
+    monkeypatch.setattr(runtime,'Engine',Engine)
+    result=json.loads(api.run(ROOT,'unused',Bridge(),'{"tasks":["mail","rank","rice"]}'))
+    assert result['state']=='failed'
+    assert [r['state'] for r in result['results']]==['failed','skipped','skipped']
+    assert [r['id'] for r in result['results']]==['mail','rank','rice']
+    assert all('未开始' in r['reason'] for r in result['results'][1:])
+
+def test_user_stop_marks_every_unstarted_selection_without_executing_it(monkeypatch):
+    from ninja_daily import runtime
+    executed=[]
+    class Engine:
+        def __init__(self,*args): pass
+        def stop(self): pass
+        def execute(self,item):
+            executed.append(item['id']); api.stop()
+            return dict(id=item['id'],name=item['name'],state='stopped',reason='user',evidence=[])
+    monkeypatch.setattr(runtime,'Engine',Engine)
+    result=json.loads(api.run(ROOT,'unused',Bridge(),'{"tasks":["mail","rank","rice"]}'))
+    assert result['state']=='stopped'
+    assert executed==['mail']
+    assert [r['state'] for r in result['results']]==['stopped','skipped','skipped']
+    assert all('用户停止' in r['reason'] for r in result['results'][1:])

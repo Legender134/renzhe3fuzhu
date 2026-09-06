@@ -28,6 +28,12 @@ def test_guards_win_over_nested_callback_overrides():
 def test_zero_budget_skips_consuming_task():
     assert prepare_task(ROOT, "patrol", {}, {"rice":0})["state"] == "skipped"
 
+def test_positive_ordinary_budgets_do_not_enable_unimplemented_consumption():
+    for task,resource in [('patrol','特制兵粮丸'),('village','饭团')]:
+        item=prepare_task(ROOT,task,{},dict(rice=100,buns=100,coins=100))
+        assert item['state']=='skipped'
+        assert resource in item['reason']
+
 def test_request_rejects_unknown_fields_and_noninteger_budget():
     for r in [{"tasks":["rice"],"shell":"x"},{"tasks":["rice"],"budgets":{"rice":True}}]:
         with pytest.raises(ValueError): validate_request(r)
@@ -61,4 +67,4 @@ def test_house_is_explicitly_claim_only_and_never_continues_training():
     item=prepare_task(ROOT,'house',{}, {})
     assert '仅领取已完成奖励' in item['name']
     assert item['overrides']['确定继续修炼']['enabled'] is False
-    assert item['overrides']['确定碎片']['next']==['小屋返回']
+    assert item['overrides']['确定碎片']['next']==['小屋取消继续修炼','小屋返回']

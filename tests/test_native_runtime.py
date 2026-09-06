@@ -12,6 +12,7 @@ def test_actual_native_load_resource_home_recognition_and_custom_click(tmp_path)
     import numpy as np
     from ninja_daily.runtime import Engine,bounded
     class Bridge:
+        def releaseCapture(self): pass
         def __init__(self): self.calls=[]
         def isReady(self): return True
         def isStopped(self): return False
@@ -27,6 +28,19 @@ def test_actual_native_load_resource_home_recognition_and_custom_click(tmp_path)
     assert diagnostic['resource_loaded']
     assert not diagnostic['home_recognized']
     assert bridge.calls==[]
+    # A malformed compound-recognition definition can silently become DirectHit.
+    # The house-only cancellation must never match an unrelated blank frame.
+    from maa.pipeline import JAnd
+    cancel=engine.resource.get_node_data('小屋取消继续修炼')
+    probe=bounded(engine.tasker.post_recognition('And',JAnd(**cancel['recognition']['param']),np.zeros((720,1280,3),np.uint8)),5,require_success=False)
+    assert not any(n.recognition.hit for n in probe.get().nodes)
+    for name in ('没有收取饭团红点','战令没红点'):
+        node=engine.resource.get_node_data(name)
+        probe=bounded(engine.tasker.post_recognition('And',JAnd(**node['recognition']['param']),np.zeros((720,1280,3),np.uint8)),5,require_success=False)
+        assert not any(n.recognition.hit for n in probe.get().nodes),name
+    invite=engine.resource.get_node_data('收起悬赏邀请')
+    probe=bounded(engine.tasker.post_recognition('And',JAnd(**invite['recognition']['param']),np.zeros((720,1280,3),np.uint8)),5,require_success=False)
+    assert not any(n.recognition.hit for n in probe.get().nodes)
     # Real native callback -> Python CustomController -> physical Java-style bridge.
     bounded(engine.controller.post_screencap(),5)
     bounded(engine.controller.post_click(640,360),5)

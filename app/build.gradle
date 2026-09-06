@@ -45,11 +45,21 @@ dependencies { testImplementation 'junit:junit:4.13.2' }
 // Prepared artifacts are ignored, but a build must never silently omit the runtime.
 tasks.register('verifyOfflineInputs') {
     doLast {
-        ['app/src/main/assets/mr3a/daily.json', 'app/src/main/python/maa/library.py',
+        ['app/src/main/assets/mr3a/daily.json', 'app/src/main/assets/mr3a-payload.sha256', 'app/src/main/python/maa/library.py',
          'app/src/main/assets/native-provenance.json'].each { path ->
             if (!rootProject.file(path).isFile()) throw new GradleException('Run scripts/prepare_vendor.py and scripts/prepare_android_native.py first: ' + path)
         }
         def manifest = new groovy.json.JsonSlurper().parse(rootProject.file('app/src/main/assets/native-provenance.json'))
+        def payloadRoot = rootProject.file('app/src/main/assets/mr3a')
+        def payloadDigest = java.security.MessageDigest.getInstance('SHA-256')
+        fileTree(payloadRoot).files.findAll { !payloadRoot.toPath().relativize(it.toPath()).toString().replace('\\', '/').split('/').contains('logs') }
+            .sort { a, b -> a.path <=> b.path }.each { file ->
+                def relative = payloadRoot.toPath().relativize(file.toPath()).toString().replace('\\', '/')
+                payloadDigest.update((relative + '\u0000').getBytes('UTF-8'))
+                payloadDigest.update(java.security.MessageDigest.getInstance('SHA-256').digest(file.bytes))
+            }
+        if (payloadDigest.digest().encodeHex().toString() != rootProject.file('app/src/main/assets/mr3a-payload.sha256').text.trim())
+            throw new GradleException('Resource tree changed: run scripts/prepare_vendor.py to refresh payload identity')
         manifest.releases.each { abi, release ->
             release.libraries.each { name, expected ->
                 def file = rootProject.file('app/src/main/jniLibs/' + abi + '/' + name)

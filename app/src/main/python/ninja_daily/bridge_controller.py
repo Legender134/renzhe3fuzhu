@@ -7,6 +7,7 @@ class BridgeSession:
     def __init__(self,bridge,viewport=None,stop_event=None):
         self.bridge=bridge; self.rect=viewport; self.stop_event=stop_event
         self.viewport=None; self.frame_at=0; self.clock=time.monotonic; self.failure=''
+        self.capture_metrics={}
         self._gesture_blocked=threading.Event()
         self._cancellation_reason='引擎已停止'
 
@@ -33,10 +34,20 @@ class BridgeSession:
             if not diagnostic: self.ready()
             started=self.clock()
             raw=self.bridge.capture()
+            received=self.clock()
+            self.capture_metrics={'bridge_ms':round((received-started)*1000,2)}
             if raw is None: raise RuntimeError('截图返回空数据')
-            # Chaquopy byte[] may expose signed Java bytes.
-            encoded=bytes((int(x)&255 for x in raw))
+            # Chaquopy primitive arrays expose the buffer protocol: one bulk copy
+            # preserves signed byte bits without millions of per-element JNI calls.
+            try:
+                encoded=bytes(raw)
+            finally:
+                self.bridge.releaseCapture()
+                del raw
+            converted=self.clock()
+            self.capture_metrics.update(bytes=len(encoded),conversion_ms=round((converted-received)*1000,2))
             image=cv2.imdecode(np.frombuffer(encoded,dtype=np.uint8),cv2.IMREAD_COLOR)
+            self.capture_metrics.update(decode_ms=round((self.clock()-converted)*1000,2),total_ms=round((self.clock()-started)*1000,2))
             if image is None or self.clock()-started>2: raise RuntimeError('截图失败或超时')
             h,w=image.shape[:2]
             try: viewport=Viewport.resolve(w,h,self.rect)

@@ -58,13 +58,22 @@ final class RunCoordinator {
     }
     boolean busy() { return busy.get(); }
     private String prepareAssets() throws Exception {
+        String identity;
+        try (InputStream in=context.getAssets().open("mr3a-payload.sha256")) {
+            byte[] digest=new byte[64];
+            int count=0, n;
+            while (count<digest.length && (n=in.read(digest,count,digest.length-count))>0) count+=n;
+            identity=new String(digest,0,count,StandardCharsets.US_ASCII);
+        }
+        if (!identity.matches("[0-9a-f]{64}")) throw new IllegalStateException("离线资源标识无效");
         String old=context.getSharedPreferences("assistant",0).getString("payload","");
-        if (!old.isEmpty() && new File(old,".ready").isFile()) return old;
-        File dir=new File(context.getFilesDir(),"payload-1-"+System.currentTimeMillis());
+        String oldIdentity=context.getSharedPreferences("assistant",0).getString("payloadIdentity","");
+        if (identity.equals(oldIdentity) && !old.isEmpty() && new File(old,".ready").isFile()) return old;
+        File dir=new File(context.getFilesDir(),"payload-"+identity.substring(0,16)+"-"+System.currentTimeMillis());
         if (!dir.mkdirs()) throw new IllegalStateException("无法创建资源目录");
         copyAssets(context.getAssets(),"mr3a",dir);
         new File(dir,".ready").createNewFile();
-        context.getSharedPreferences("assistant",0).edit().putString("payload",dir.getAbsolutePath()).apply();
+        context.getSharedPreferences("assistant",0).edit().putString("payload",dir.getAbsolutePath()).putString("payloadIdentity",identity).apply();
         return dir.getAbsolutePath();
     }
     private void copyAssets(AssetManager assets,String source,File destination) throws Exception {
@@ -83,27 +92,41 @@ final class RunCoordinator {
         try {
             JSONObject value=new JSONObject(json);
             // Upstream node names are diagnostic evidence, not normal UI copy.
-            status=value.optString("state").equals("running")?"正在检查与处理所选日常…":value.optString("message","运行结束");
+            String taskName=value.optString("task_name","");
+            int completed=value.optJSONArray("results")==null?0:value.optJSONArray("results").length();
+            status=value.optString("state").equals("running")?
+                (taskName.isEmpty()?"正在准备离线资源…":"正在处理："+taskName+"（已处理 "+completed+"/"+value.optInt("total")+" 项）"):
+                value.optString("message","运行结束");
+            AssistantAccessibilityService s=AssistantAccessibilityService.current;
+            if (s!=null && value.optString("state").equals("running") && !taskName.isEmpty())
+                s.updateOverlay(taskName,completed,value.optInt("total"));
         } catch (Exception e) { status="正在运行…"; }
         notifyUi();
     }
     private void notifyUi() { main.post(() -> { Listener l=listener; if (l!=null) l.updated(); }); }
     boolean start(String request,boolean diagnosis) {
+        return start(request,diagnosis,false);
+    }
+    boolean start(String request,boolean diagnosis,boolean launchForDiagnosis) {
         if (api==null || pendingStops.get()!=0 || !busy.compareAndSet(false,true)) return false;
         AssistantAccessibilityService s=AssistantAccessibilityService.current;
         if (s==null || !s.ready()) { busy.set(false); status="请先开启无障碍服务"; notifyUi(); return false; }
         stopped.set(false);
+        s.gestureFailure="";
         ControlBridge b=new ControlBridge(s,s.gate.begin(),diagnosis?ControlBridge.Mode.DIAGNOSIS:ControlBridge.Mode.GAME,this);
         // Game transition is done before publishing the guarded active bridge.
-        if (!diagnosis && !s.launchGame()) { stopped.set(true); s.gate.stop(); busy.set(false); status="无法打开游戏，请确认已安装"; notifyUi(); return false; }
-        status=diagnosis?"正在检查离线环境…":"正在进入游戏…"; notifyUi();
+        boolean enterGame=!diagnosis || launchForDiagnosis;
+        if (enterGame && !s.launchGame()) { stopped.set(true); s.gate.stop(); busy.set(false); status="无法打开游戏，请确认已安装"; notifyUi(); return false; }
+        status=enterGame?"正在进入游戏…":"正在检查离线环境…"; notifyUi();
         worker.execute(() -> {
             String result;
             try {
-                if (!diagnosis) {
+                if (enterGame) {
                     long deadline=SystemClock.uptimeMillis()+5000;
                     while (!stopped.get() && !s.gameForeground() && SystemClock.uptimeMillis()<deadline) Thread.sleep(100);
                     if (stopped.get() || !s.gameForeground()) throw new IllegalStateException("游戏未进入前台");
+                    // Let the launched window render before taking a read-only screenshot.
+                    if (diagnosis) Thread.sleep(1200);
                 }
                 bridge=b;
                 if (b.isStopped()) throw new IllegalStateException("已停止");
@@ -122,6 +145,9 @@ final class RunCoordinator {
         return new JSONObject().put("android",Build.VERSION.RELEASE).put("sdk",Build.VERSION.SDK_INT)
             .put("abi",Build.SUPPORTED_ABIS[0]).put("page_size",Os.sysconf(OsConstants._SC_PAGESIZE))
             .put("physical_size",new org.json.JSONArray(new int[]{s.frameWidth,s.frameHeight}))
+            .put("gesture_failure",s.gestureFailure)
+            .put("capture_java",new JSONObject().put("callback_ms",s.screenshotCallbackMs).put("encode_ms",s.imageEncodeMs).put("format","BMP24")
+                .put("total_ms",s.captureTotalMs).put("failure",s.failure))
             .put("native_library_dir",context.getApplicationInfo().nativeLibraryDir);
     }
     private String error(Exception e) {
@@ -167,11 +193,14 @@ final class RunCoordinator {
                 int[] points=surface.testPoints();
                 byte[] capture=b.capture();
                 if (capture==null) throw new IllegalStateException("自检截图失败："+s.failure);
-                File evidence=new File(context.getFilesDir(),"self-test-"+System.currentTimeMillis()+".png");
+                File evidence=new File(context.getFilesDir(),"self-test-"+System.currentTimeMillis()+".bmp");
                 try (FileOutputStream out=new FileOutputStream(evidence)) { out.write(capture); }
+                finally { b.releaseCapture(); }
                 boolean first=b.tap(points[0],points[1]); Thread.sleep(150);
-                boolean second=b.capture()!=null && b.tap(points[2],points[3]); Thread.sleep(150);
-                boolean swipe=b.capture()!=null && b.swipe(points[0],points[1],points[2],points[3],350); Thread.sleep(150);
+                boolean secondFrame=b.capture()!=null; b.releaseCapture();
+                boolean second=secondFrame && b.tap(points[2],points[3]); Thread.sleep(150);
+                boolean swipeFrame=b.capture()!=null; b.releaseCapture();
+                boolean swipe=swipeFrame && b.swipe(points[0],points[1],points[2],points[3],350); Thread.sleep(150);
                 if (stopped.get()) throw new InterruptedException("自检已停止");
                 boolean coordinates=surface.matches(points);
                 int count=surface.count(); long stopAt=SystemClock.uptimeMillis();

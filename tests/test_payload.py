@@ -47,6 +47,44 @@ def test_reachable_recovery_never_clicks_generic_affirmative_dialog_text():
         seen.add(name); node=nodes[name]
         if node.get('action',{}).get('type')=='Click':
             reco=node['recognition']
-            assert reco['type']=='TemplateMatch' or (name=='关闭地区聊天' and reco['param']['expected']==['私聊']),name
+            assert reco['type']=='TemplateMatch' or (name=='关闭地区聊天' and reco['param']['expected']==['私聊']) or (
+                name=='收起悬赏邀请' and reco['type']=='And' and reco['param']['box_index']==2
+                and reco['param']['all_of']==['悬赏邀请标题','悬赏邀请来自好友','悬赏邀请白色收起标签','悬赏邀请黑色上箭头']),name
         pending.extend(x.replace('[JumpBack]','') for x in node.get('next',[]))
     assert '点击一些返回按钮' not in seen
+
+def test_house_continue_cancellation_requires_exact_prompt_and_cancel_together():
+    nodes=graph()
+    assert nodes['确定碎片']['next']==['小屋取消继续修炼','小屋返回']
+    node=nodes['小屋取消继续修炼']
+    assert node['recognition']['type']=='And'
+    params=node['recognition']['param']
+    assert params['box_index']==1
+    prompt,cancel=[nodes[name]['recognition']['param'] for name in params['all_of']]
+    assert prompt['expected']==['^是否消耗5饭团继续进行修炼[?？]?$']
+    assert cancel['expected']==['^取消$']
+    assert node['next']==['小屋返回']
+    assert nodes['确定继续修炼']['enabled'] is False
+
+def test_empty_rice_return_uses_guarded_home_recovery_without_gifting():
+    nodes=graph()
+    assert nodes['没有好友红点']['next']==['领取饭团回到了主页面','[JumpBack]back']
+    assert nodes['饭团点击返回']['next']==['领取饭团回到了主页面','[JumpBack]back']
+    assert nodes['领取饭团回到了主页面']['recognition']['type']=='TemplateMatch'
+    assert nodes['识别收取饭团']['next']==['检测收取饭团红点','没有收取饭团红点']
+    assert nodes['识别收取饭团']['on_error']==[]
+    assert nodes['没有收取饭团红点']['recognition']['param']['all_of']==['check好友页面','识别收取饭团']
+    assert nodes['全部回赠']['enabled'] is False
+
+def test_empty_rank_reward_is_a_recognized_normal_branch():
+    nodes=graph()
+    assert nodes['点击下一忍阶_忍阶任务']['next']==['领取每周随机道具','没有每周随机道具']
+    assert nodes['点击下一忍阶_忍阶任务']['on_error']==[]
+    assert nodes['没有每周随机道具']['recognition']['param']['expected']==['下一忍阶']
+    assert nodes['没有每周随机道具']['action']=={'type':'Click'}
+
+def test_empty_battle_pass_is_a_recognized_normal_branch():
+    nodes=graph()
+    assert nodes['识别战令']['next']==['战令有红点','战令没红点']
+    assert nodes['识别战令']['on_error']==[]
+    assert nodes['战令没红点']['recognition']['param']['all_of']==['识别战令','领取战令回到了主页面']
