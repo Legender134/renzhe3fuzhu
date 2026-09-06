@@ -2,20 +2,21 @@
 
 OCR node ROIs and question headers are derived from pinned MR3A; see vendor
 provenance. Matching is deliberately exact after harmless typography changes.
-Numbers, decimal points, signs, negations and other words remain significant.
+Numbers, punctuation, delimiters, case and word boundaries remain significant.
 """
 import json
 from pathlib import Path
 import re
-import unicodedata
 
 ROUND = re.compile(r'^\s*第\s*(?:10|[1-9])\s*/\s*10\s*问\s*[:：]?\s*')
 OPTION = re.compile(r'^[A-Da-d]\s*[.、:)]\s*')
+WIDTH = str.maketrans({chr(c):chr(c-0xFEE0) for c in range(0xFF01,0xFF5F)})
 
 
 def normalize(text):
-    text = unicodedata.normalize('NFKC', text).casefold()
-    return ''.join(c for c in text if not c.isspace() and c not in '，,。！？!?:;；、·“”"\'()[]【】「」『』《》')
+    # Fold only fullwidth ASCII and whitespace presentation. NFKC/case folding
+    # or deleting punctuation can merge distinct choices (x²/x2, (2,3)/23).
+    return re.sub(r'\s+',' ',text.translate(WIDTH)).strip()
 
 
 def load_bank(root):
@@ -28,7 +29,7 @@ def load_bank(root):
 
 
 def select_answer(question, options, bank):
-    question = ROUND.sub('',unicodedata.normalize('NFKC',question),count=1)
+    question = ROUND.sub('',normalize(question),count=1)
     key = normalize(question)
     if not key: return None
     answers = {normalize(row['答案']) for row in bank if normalize(row['问题']) == key}
@@ -36,7 +37,7 @@ def select_answer(question, options, bank):
     answer = answers.pop()
     matches = []
     for text, box in options:
-        text = OPTION.sub('',unicodedata.normalize('NFKC',text).strip(),count=1)
+        text = OPTION.sub('',normalize(text),count=1)
         if normalize(text) != answer or box is None: continue
         box = list(box)
         if len(box) != 4 or any(type(v) is not int for v in box): continue
@@ -68,7 +69,7 @@ def make_recognition(root):
             if argv.image is None: raise ValueError('问答截图为空，已停止')
             questions=items(context.run_recognition('离线问答题目OCR',argv.image))
             raw=''.join(t for t,b in sorted(questions,key=lambda v:(v[1][1]//12,v[1][0])))
-            header=ROUND.match(unicodedata.normalize('NFKC',raw))
+            header=ROUND.match(normalize(raw))
             if not header:
                 raise ValueError('问答题号或题目识别不完整，已停止')
             round_number=int(re.search(r'\d+',header.group()).group())

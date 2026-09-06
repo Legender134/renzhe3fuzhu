@@ -37,13 +37,37 @@ def test_numeric_answers_and_question_headers_match_exactly():
     ('每日最多送5个饭团', [{'问题':'每日最多送15个饭团', '答案':'琳'}], [('琳',[650,350,80,30])]),
     ('以下属于武器的是', [{'问题':'以下不属于武器的是', '答案':'琳'}], [('琳',[650,350,80,30])]),
     ('谁的武器是风属性', [{'问题':'谁的武器是火属性', '答案':'琳'}, {'问题':'谁的武器是水属性','答案':'小黑'}], [('琳',[650,350,80,30])]),
-    ('谁', [{'问题':'谁？', '答案':'琳'}, {'问题':'谁', '答案':'小黑'}], [('琳',[650,350,80,30])]),
+    ('谁', [{'问题':'谁', '答案':'琳'}, {'问题':'谁', '答案':'小黑'}], [('琳',[650,350,80,30])]),
     ('谁', [{'问题':'谁', '答案':'琳'}], [('A.琳',[650,350,80,30]),('B.琳',[650,420,80,30])]),
     ('数量', [{'问题':'数量', '答案':'15'}], [('5',[650,350,80,30]),('150',[650,420,80,30])]),
     ('谁', [{'问题':'谁', '答案':'琳'}], [('琳',[0,0,80,30])]),
 ])
 def test_unknown_ambiguous_conflicting_or_outside_answer_returns_no_target(question, bank, options):
     assert quiz_module().select_answer(question, options, bank) is None
+
+
+SEMANTIC_PAIRS = [('23','(2,3)'), ('23','2,3'), ('琳','《琳》'), ('琳','"琳"'),
+                  ('琳','[琳]'), ('23','2 3'), ('x2','x²'), ('A','a')]
+
+
+@pytest.mark.parametrize('stored,visible', SEMANTIC_PAIRS)
+def test_question_semantic_delimiters_cannot_match_another_question(stored,visible):
+    bank=[{'问题':f'{stored}代表什么？','答案':'琳'}]
+    assert quiz_module().select_answer(f'{visible}代表什么？',[('琳',[650,350,80,30])],bank) is None
+
+
+@pytest.mark.parametrize('stored,visible', SEMANTIC_PAIRS)
+def test_answer_semantic_delimiters_cannot_select_wrong_visible_form(stored,visible):
+    quiz=quiz_module(); bank=[{'问题':'选哪项？','答案':stored}]
+    wrong=(visible,[650,350,80,30]); correct=(stored,[650,420,80,30])
+    assert quiz.select_answer('选哪项？',[wrong],bank) is None
+    assert quiz.select_answer('选哪项？',[wrong,correct],bank) == [650,420,80,30]
+
+
+def test_fullwidth_delimiters_match_without_erasing_grouping_or_separators():
+    bank=[{'问题':'坐标(2,3)代表什么？','答案':'(2,3)'}]
+    assert quiz_module().select_answer('第１/１０问：坐标（２，３）代表什么？',
+        [('Ａ．（２，３）',[650,350,80,30])],bank) == [650,350,80,30]
 
 
 def test_full_pinned_question_bank_is_read_only_and_has_409_rows():
