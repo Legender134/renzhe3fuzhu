@@ -33,7 +33,7 @@ def bounded(job,seconds,session=None,require_success=True):
 
 class Engine:
     def __init__(self,root,library_dir,bridge,stop_event,viewport=None,notify=None,log_dir=None,ledger=None,
-                 deadline=None,day=None,day_provider=None):
+                 deadline=None,day=None,day_provider=None,journal=None):
         self.root=Path(root)
         self.deadline=deadline
         self.version=load_native(library_dir,log_dir or self.root.parent/'logs')
@@ -41,7 +41,7 @@ class Engine:
         from maa.tasker import Tasker
         self.session=BridgeSession(bridge,viewport,stop_event,deadline,day,day_provider)
         self.resource=Resource()
-        self.callbacks=register_callbacks(self.resource,self.session,self.root,ledger)
+        self.callbacks=register_callbacks(self.resource,self.session,self.root,ledger,journal)
         bounded(self.resource.post_bundle(self.root/'resource'),90)
         self.controller=make_controller(self.session)
         if not self.controller.set_screenshot_use_raw_size(True): raise RuntimeError('无法设置原始截图尺寸')
@@ -64,7 +64,9 @@ class Engine:
 
     def execute(self,item):
         job=self.tasker.post_task(item['entry'],item['overrides'])
-        task_deadline=time.monotonic()+180
+        trial=item.get('trial') or {}
+        task_cap=max(180,trial.get('max_runs',0)*(trial.get('room_wait_seconds',0)+45))
+        task_deadline=time.monotonic()+task_cap
         overall_deadline=getattr(self,'deadline',None)
         deadline=min(task_deadline,overall_deadline) if overall_deadline is not None else task_deadline
         timed_out=False
@@ -85,11 +87,13 @@ class Engine:
         nodes=[] if detail is None else [dict(name=n.name,success=n.completed and (n.action is None or n.action.success)) for n in detail.nodes]
         result=classify(item['id'],nodes,job.succeeded and not self.session.failure and not timed_out and not crossed_day,self.session.stopped())
         from .budget import TASK_COSTS
-        if item['id'] in TASK_COSTS and result['state'] not in ('failed','stopped'):
+        if item['id'] in set(TASK_COSTS)|{'bounty','treasure'} and result['state'] not in ('failed','stopped'):
             result=getattr(self.session,'resource_result',dict(state='checked_unverified',reason='没有限定消费回执。',evidence=[]))
         if self.session.failure: result['reason']=self.session.failure
         if crossed_day: result['reason']='运行跨越每日边界，已停止。'
-        if timed_out: result['reason']='运行时间预算已到，已停止。' if overall_timeout else '单项任务超过180秒，已停止。'
+        if timed_out:
+            result['reason']='运行时间预算已到，已停止。' if overall_timeout else (
+                '单项任务超过180秒，已停止。' if task_cap==180 else '单项试运行超过限定时间，已停止。')
         return dict(id=item['id'],name=item['name'],**result)
 
     def diagnose(self):

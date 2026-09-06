@@ -77,8 +77,8 @@ def validate_request(request):
     if not isinstance(request, dict) or set(request) - {'tasks','options','budgets','daily_budgets','viewport','time_limit_seconds','skip_completed'}:
         raise ValueError('未知请求字段')
     tasks = request.get('tasks')
-    if not isinstance(tasks,list) or not tasks or len(tasks)>19 or len(set(tasks)) != len(tasks):
-        raise ValueError('任务列表必须非空、唯一且最多19项')
+    if not isinstance(tasks,list) or not tasks or len(tasks)>20 or len(set(tasks)) != len(tasks):
+        raise ValueError('任务列表必须非空、唯一且最多20项')
     if any(not isinstance(x,str) for x in tasks): raise ValueError('任务ID必须为字符串')
     for name in ('options','budgets','daily_budgets'):
         if not isinstance(request.get(name,{}),dict): raise ValueError(name+'必须是对象')
@@ -101,6 +101,13 @@ def prepare_task(root, task_id, options, budgets):
     for k,v in options.items():
         if v not in item['options'][k]: raise ValueError('禁止开启资源消费')
     item['overrides']=guard_overrides({})
+    if task_id=='bounty':
+        item['entry']='悬赏试炼entry'
+        item['trial']={'mode':'public' if options.get('执行方式','只检查次数')=='公开队伍试运行' else 'readonly',
+                       'max_runs':int(options.get('最多完成局数','1')),
+                       'room_wait_seconds':int(options.get('等待队伍秒数','60'))}
+        item['overrides']['悬赏试炼entry']={'action':{'type':'Custom','param':{
+            'custom_action':'DailyTrialFlow','custom_action_param':{'task':'bounty',**item['trial']}}},'next':[],'on_error':[]}
     item['state']='ready' if item['supported'] else 'blocked'
     if task_id in TASK_COSTS:
         try: BudgetLedger(budgets).available(task_id)

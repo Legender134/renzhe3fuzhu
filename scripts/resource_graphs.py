@@ -95,4 +95,47 @@ def resource_graphs(source):
     both('village_receipt','sweep_reward_title','sweep_reward_confirm',target=1)
     for name,page in [('house_back','house_page'),('village_back','village_page'),('hall_back','hall_page'),('spirit_back','spirit_page')]:
         both(name,page,'back_icon',target=1)
-    return {'预算资源':nodes}
+    return {'预算资源':nodes, '日常试炼':daily_trial_nodes(source)}
+
+
+def daily_trial_nodes(source):
+    """Only predicates consumed by the guarded Python trial callback."""
+    def node(reco=None,action=None):
+        value=dict(next=[],on_error=[],timeout=1000,pre_delay=0,post_delay=0)
+        if reco: value['recognition']=reco
+        if action: value['action']=action
+        return value
+    def ocr(roi,text,threshold=.8): return {'type':'OCR','param':{'roi':roi,'expected':[text],'threshold':threshold}}
+    def add(name,reco): nodes['日常试炼_'+name]=node(reco,{'type':'DoNothing'})
+    def both(name,*parts): add(name,{'type':'And','param':{'all_of':['日常试炼_'+p for p in parts],'box_index':0}})
+    nodes={
+        '悬赏试炼entry':node(action={'type':'Custom','param':{'custom_action':'DailyTrialFlow','custom_action_param':{
+            'task':'bounty','mode':'readonly','max_runs':1,'room_wait_seconds':60}}}),
+        '藏宝图试炼entry':node(action={'type':'Custom','param':{'custom_action':'DailyTrialFlow','custom_action_param':{'task':'treasure'}}}),
+    }
+    add('home',deepcopy(json.loads((source/'assets/resource/pipeline/启动游戏.json').read_text('utf-8'))['启动游戏到了主页面']['recognition']))
+    add('bounty_lobby',ocr([70,0,300,105],r'^每日悬赏$'))
+    for count in range(5): add('remaining_%d'%count,ocr([85,145,250,60],r'^今日奖励剩余次数[:：]%d$'%count))
+    add('actor_name',ocr([790,90,350,95],r'^卫鲤\s*Lv[.]?120/120$'))
+    add('actor_style',ocr([900,130,220,65],r'^流派[·.]?[剑创]心$'))
+    both('actor_weili_jianxin','actor_name','actor_style')
+    add('room',ocr([930,610,340,100],r'^(?:准备|取消准备)$'))
+    add('boss_name',ocr([240,10,280,125],r'^刀疤蝠$'))
+    add('boss_level',ocr([240,10,280,125],r'^[Ll][Vv][.]?80$',.8))
+    both('boss_A_80','boss_name','boss_level')
+    add('prepared',ocr([930,610,340,100],r'^取消准备$'))
+    add('hud_level',ocr([365,0,530,115],r'^Lv[.]?80$'))
+    add('hud_timer',ocr([365,0,530,115],r'^\s*1\d\d[:：]\d$'))
+    both('boss_hud_A_80','hud_level','hud_timer')
+    add('receipt_title',ocr([470,115,335,65],r'^恭喜获得$'))
+    add('receipt_close',ocr([440,600,390,75],r'^点击空白处关闭$'))
+    both('reward_receipt','receipt_title','receipt_close')
+    add('ranking_title',ocr([570,45,290,75],r'^A级每日悬赏$'))
+    add('ranking_confirm_left',ocr([585,645,70,65],r'^确$'))
+    add('ranking_confirm_right',ocr([645,645,70,65],r'^定$'))
+    both('ranking_confirm','ranking_confirm_left','ranking_confirm_right')
+    both('ranking_A','ranking_title','ranking_confirm')
+    add('bounty_parent',ocr([75,0,320,100],r'^悬赏令$'))
+    add('gathering',ocr([95,0,265,95],r'^集会所$'))
+    add('treasure_entry',ocr([0,80,1280,560],r'^藏宝图$'))
+    return nodes

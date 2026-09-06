@@ -19,7 +19,7 @@ class GuardedContext:
         # Only the retained Count callback accesses task_detail through argv.
         raise AttributeError('Callback context operation is not permitted: '+name)
 
-def register_callbacks(resource,session,root=None,ledger=None):
+def register_callbacks(resource,session,root=None,ledger=None,journal=None):
     from maa.custom_action import CustomAction
     from maa.custom_recognition import CustomRecognition
     from mr3a_registry import Registry
@@ -101,4 +101,18 @@ def register_callbacks(resource,session,root=None,ledger=None):
                 return CustomAction.RunResult(success=False)
     instance=BudgetedResourceFlow(); retained.append(instance)
     if not resource.register_custom_action('BudgetedResourceFlow',instance): raise RuntimeError('注册预算动作失败')
+    from .daily_trials import DailyTrialFlow
+    class TrialAction(CustomAction):
+        def __init__(self): super().__init__(); self.used=False
+        def run(self,context,argv):
+            try:
+                if self.used: raise ValueError('日常试炼禁止原生自动重入')
+                self.used=True; params=json.loads(argv.custom_action_param); task=params.pop('task')
+                flow=DailyTrialFlow(session,GuardedContext(context,session).run_recognition,journal=journal)
+                session.resource_result=flow.run_bounty(params) if task=='bounty' else flow.run_treasure()
+                return CustomAction.RunResult(success=True)
+            except Exception as exc:
+                session.failure=str(exc); session.block_gestures(str(exc)); return CustomAction.RunResult(success=False)
+    instance=TrialAction(); retained.append(instance)
+    if not resource.register_custom_action('DailyTrialFlow',instance): raise RuntimeError('注册日常试炼动作失败')
     return retained

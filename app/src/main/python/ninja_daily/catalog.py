@@ -3,7 +3,7 @@ from pathlib import Path
 
 IDS = ['launch', 'patrol', 'arena', 'rice', 'house', 'village', 'shop',
        'summon', 'bounty', 'narrow', '3v3', 'rewards', 'close']
-SUPPORTED = {'house_training', 'village', 'patrol', 'launch', 'quiz', 'rice', 'house', 'summon', 'rewards', 'mail', 'rank', 'battle_pass', 'patrol_rewards'}
+SUPPORTED = {'house_training', 'village', 'patrol', 'launch', 'quiz', 'rice', 'house', 'summon', 'rewards', 'mail', 'rank', 'battle_pass', 'patrol_rewards', 'bounty', 'treasure'}
 EMULATOR_SCOPE = {
     'rice':'已实测领取及无奖励重复检查，均返回主页。',
     'house':'已实测领奖及已领后重复检查；取消继续修炼仅记录帧验证。',
@@ -22,7 +22,8 @@ REASONS = {
     'village': '仅当前已解锁且已选关卡，最多扫荡2次，每次5饭团；不解锁、不战斗，预算默认0。实际消费尚未验证。',
     'house_training': '当前忍者最多开始或继续修炼1次，消耗5饭团；预算默认0。实际消费尚未验证。',
     'shop': '暂不支持自动购买，请手动挑选物品。',
-    'bounty': '悬赏钥匙、组队邀请及战斗回调暂不支持。',
+    'bounty': '默认只读检查次数；公开试运行仅限剑心·卫鲤与A刀疤蝠Lv80，不创建/邀请/购买/用钥匙/复活/接力。',
+    'treasure': '只做集会所藏宝图入口有限检查并人工接管；不使用自有地图，战斗不支持。',
     'narrow': '暂不支持接力，存在消耗勾玉的风险。',
     '3v3': '暂不支持自动匹配和组队。',
     'close': '请自行退出游戏。',
@@ -43,7 +44,8 @@ def load_catalog(root):
                              ('battle_pass','战令免费奖励','领取战令entry'),
                              ('patrol_rewards','领取已完成巡逻奖励','通灵巡逻entry'),
                              ('quiz','老板娘问答','老板娘问答entry'),
-                             ('house_training','小屋继续修炼','预算修炼entry')]:
+                             ('house_training','小屋继续修炼','预算修炼entry'),
+                             ('treasure','藏宝图入口检查','藏宝图试炼entry')]:
         result.append(_item(id_, name, entry, False, []))
     return result
 
@@ -53,4 +55,7 @@ def _item(id_, name, entry, daily, upstream_options):
                 imported=True, requires_budget=id_ in {'house_training','village','patrol'}, emulator_verified=id_ in EMULATOR_SCOPE, phone_verified=False,
                 verification_scope=EMULATOR_SCOPE.get(id_,''),
                 upstream_options=upstream_options,
-                options={'忍币召唤白银武库':['No']} if id_ == 'summon' else {})
+                options=({'忍币召唤白银武库':['No']} if id_ == 'summon' else
+                         {'执行方式':['只检查次数','公开队伍试运行'],
+                          '最多完成局数':['1','2','3','4'],
+                          '等待队伍秒数':['60','30','120']} if id_=='bounty' else {}))

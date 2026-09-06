@@ -116,7 +116,7 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
             _engine=Engine(data_root,library_dir,bridge,_stop,request.get('viewport'),
                            lambda name:_publish(bridge,message=name,budget=ledger.snapshot()),ledger=ledger,
                            deadline=deadline,day=run_meta['day'] if run_meta else None,
-                           day_provider=journal.current_day if journal else None)
+                           day_provider=journal.current_day if journal else None,journal=journal)
             result=_engine.execute(item); results.append(result)
             if journal: journal.record_outcome(run_meta['run_id'],result)
             current=None
