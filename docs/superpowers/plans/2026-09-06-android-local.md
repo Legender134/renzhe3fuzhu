@@ -80,5 +80,11 @@ Capture may read this app's diagnostic screen for self-test; runtime gestures on
 - [x] Controller observes/operates device, implementer fixes diagnosed issues. Read-only game diagnosis, one available free task/repeat, stop/revoke/foreground checks. No resource spending/gifts/invites/chat/match in live test.
 - [x] Inspect screenshots and graph logs to expand free-task compatibility and distinguish missing prerequisites from bugs. Per-task executed/checked/skipped/unsupported evidence; don't equate resource load with full daily coverage.
 - [x] Demonstrate execution without ADB connection, retrieving local results afterward. Build both ABIs, verify manifest/native ABIs/signing/checksums; record physical phone, long-screen and second-refresh gaps.
-- [ ] Run relevant tests/build/device checks after fixes, independent broad final review, Chinese usage incl restricted settings if encountered.
-- [ ] Preserve/inventory local artifacts as keep/archive/cleanup candidate, no deletion or remote publishing. Final explains tested scope and limitations.
+- [x] Run relevant tests/build/device checks after fixes, independent broad final review, Chinese usage incl restricted settings if encountered.
+- [x] Preserve/inventory local artifacts as keep/archive/cleanup candidate, no deletion or remote publishing. Final explains tested scope and limitations.
+
+## Local delivery disposition
+
+Whole-branch review of 84bfb7b..2fde11f approves the limited local debug build, with no Critical/Important blocker. The selected source ZIP is fixed at reviewed commit 2fde11f and contains 127 files; APK/source/checksums are in dist/android-local-20260906-095620. Root verified source export bytes, signatures, ABI/native hashes and absence of private artifacts. This checklist update changes no packaged source.
+
+Deferred Minor work: align UI/runtime viewport tolerances; add a permanent/limited-time adaptation catalog and a dedicated retry-failed selector if that scope is pursued; retain the ten known lint warnings as polish. Physical phone, long screen,16KB,second refresh,active rotation and second live house cancellation remain unverified. Keep feature/android-local and all local artifacts; no remote publication or cleanup.
