@@ -32,6 +32,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
     private String renderedCatalog="";
     private final Map<String,CheckBox> selections=new LinkedHashMap<>();
     private final Map<String,Boolean> support=new LinkedHashMap<>();
+    private final Map<String,Boolean> requiresBudget=new LinkedHashMap<>();
     private EditText viewport;
     private final Map<String,EditText> budgets=new LinkedHashMap<>();
     private SharedPreferences prefs;
@@ -57,7 +58,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         Button view=new Button(this); view.setText(value); view.setAllCaps(false); view.setOnClickListener(action); parent.addView(view); return view;
     }
     private void showMain() {
-        showingTest=false; selfTestVisible=false; selections.clear(); support.clear(); budgets.clear(); renderedCatalog="";
+        showingTest=false; selfTestVisible=false; selections.clear(); support.clear(); requiresBudget.clear(); budgets.clear(); renderedCatalog="";
         ScrollView scroll=new ScrollView(this); LinearLayout body=base(); scroll.addView(body); setContentView(scroll);
         text(body,"忍者日常助手",26);
         text(body,"全部在本机运行。保持游戏横屏、前台、解锁。只开放已审核的免费操作；不购买、不送礼、不使用钥匙。",15);
@@ -67,6 +68,8 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         button(body,"打开游戏并只读检查主页（不点击）",v -> { save(); coordinator.start("",true,true); });
         button(body,"应用内截图与手势自检",v -> { if (!coordinator.busy()) showTest(); });
         text(body,"日常项目",21); text(body,"已导入 ≠ 模拟器验证 ≠ 真机验证。未验证项目会明确标注。",14);
+        button(body,"免费日常预设",v -> selectFreePreset());
+        button(body,"清空选择",v -> clearSelections());
         tasks=new LinearLayout(this); tasks.setOrientation(LinearLayout.VERTICAL); body.addView(tasks);
         text(body,"普通资源预算",19);
         text(body,"默认均为 0。填写预算不会开放未经审核的消耗操作；武库仅允许免费次数。",14);
@@ -82,6 +85,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
             try { String request=request(); save(); coordinator.start(request,false); }
             catch (Exception e) { state.setText(e.getMessage()); }
         });
+        button(body,"重试上次未完成项",v -> retryLastRun());
         button(body,"立即停止",v -> coordinator.stop("用户停止"));
         text(body,"最近结果（仅保存在本机）",19); results=text(body,"",14); results.setTextIsSelectable(true);
         button(body,"查看本机诊断详情",v -> new android.app.AlertDialog.Builder(this).setTitle("本机报告")
@@ -90,21 +94,43 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
     }
     private void renderTasks() {
         if (renderedCatalog.equals(coordinator.catalog)) return;
-        renderedCatalog=coordinator.catalog; tasks.removeAllViews(); selections.clear(); support.clear();
+        renderedCatalog=coordinator.catalog; tasks.removeAllViews(); selections.clear(); support.clear(); requiresBudget.clear();
         try {
             JSONArray list=new JSONObject(coordinator.catalog).getJSONArray("tasks");
             for (int i=0;i<list.length();i++) {
                 JSONObject task=list.getJSONObject(i); String id=task.getString("id"); boolean enabled=task.optBoolean("supported");
                 CheckBox check=new CheckBox(this); check.setText(task.getString("name")); check.setTextSize(17); check.setEnabled(enabled);
-                check.setChecked(enabled && prefs.getBoolean("select_"+id,!id.equals("rewards")));
-                tasks.addView(check); selections.put(id,check); support.put(id,enabled);
-                String reason=enabled?"已导入 · "+(task.optBoolean("emulator_verified")?"模拟器已验证":"模拟器未验证")+" · "+(task.optBoolean("phone_verified")?"真机已验证":"真机未验证"):task.optString("reason","暂不支持");
+                boolean budgeted=task.optBoolean("requires_budget");
+                check.setChecked(enabled && !budgeted && prefs.getBoolean("select_"+id,!id.equals("rewards")));
+                tasks.addView(check); selections.put(id,check); support.put(id,enabled); requiresBudget.put(id,budgeted);
+                String reason=enabled?"已导入 · "+(task.optBoolean("emulator_verified")?"模拟器已验证":"模拟器待验证")+" · "+(task.optBoolean("phone_verified")?"真机已验证":"真机待验证")+"\n"+task.optString("reason","已开放但验证范围尚未说明"):task.optString("reason","暂不支持");
                 if(enabled && !task.optString("verification_scope").isEmpty()) reason+="\n"+task.optString("verification_scope");
                 text(tasks,reason,13);
                 if (id.equals("summon")) text(tasks,"固定选择：不使用忍币，不使用钥匙；仅免费次数。",13);
                 if (id.equals("rewards")) text(tasks,"聚合邮件、忍阶和战令；与这三个单项只能选择一种。",13);
             }
         } catch (Exception e) { text(tasks,"任务目录尚未就绪",14); }
+    }
+    private void clearSelections() {
+        for (CheckBox selection:selections.values()) selection.setChecked(false);
+    }
+    private void selectFreePreset() {
+        clearSelections();
+        CheckBox launch=selections.get("launch");
+        if (launch!=null && Boolean.TRUE.equals(support.get("launch"))) launch.setChecked(true);
+        for (Map.Entry<String,CheckBox> entry:selections.entrySet()) {
+            String id=entry.getKey();
+            if (!id.equals("launch") && !id.equals("rewards") && Boolean.TRUE.equals(support.get(id))
+                    && !Boolean.TRUE.equals(requiresBudget.get(id))) entry.getValue().setChecked(true);
+        }
+    }
+    private void retryLastRun() {
+        try {
+            JSONObject prepared=new JSONObject(coordinator.prepareRetry());
+            String message=prepared.optString("message","无法准备重试");
+            if (!prepared.optString("state").equals("ready")) { state.setText(message); return; }
+            if (!coordinator.startRetry(prepared.getJSONObject("request").toString(),message)) updated();
+        } catch (Exception e) { state.setText(String.format(java.util.Locale.ROOT,"重试记录格式异常：%s",e.getMessage())); }
     }
     private String request() throws Exception {
         JSONArray selected=new JSONArray();
@@ -125,7 +151,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
             if (parts.length!=4) throw new IllegalArgumentException("画面区域需要四个整数：x,y,宽,高");
             int[] rect=new int[4];
             try { for (int i=0;i<4;i++) rect[i]=Integer.parseInt(parts[i].trim()); } catch (NumberFormatException e) { throw new IllegalArgumentException("画面区域请填写四个整数"); }
-            if (rect[0]<0 || rect[1]<0 || rect[2]<=0 || rect[3]<=0 || Math.abs((double)rect[2]/rect[3]-16.0/9)>0.02) throw new IllegalArgumentException("画面区域必须是有效的 16:9 横屏区域");
+            if (rect[0]<0 || rect[1]<0 || rect[2]<=0 || rect[3]<=0 || Math.abs((double)rect[2]/rect[3]-16.0/9)>0.003) throw new IllegalArgumentException("画面区域必须是有效的 16:9 横屏区域");
             value.put("viewport",new JSONArray(rect));
         }
         return value.toString();
@@ -144,7 +170,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
             JSONObject device=r.optJSONObject("device"); if (device!=null) out.append("\n物理截图尺寸：").append(device.optJSONArray("physical_size")).append("；页大小：").append(device.optLong("page_size"));
             JSONArray rows=r.optJSONArray("results"); if (rows!=null) for (int i=0;i<rows.length();i++) {
                 JSONObject row=rows.getJSONObject(i); String code=row.optString("state");
-                String label=switch(code) { case "completed" -> "已取得领取确认"; case "checked_unverified" -> "已检查，未确认完成"; case "failed" -> "失败"; case "stopped" -> "已停止"; case "skipped" -> "已跳过"; default -> "未执行"; };
+                String label=switch(code) { case "completed" -> "已确认完成"; case "checked_unverified" -> "已检查，未确认完成"; case "failed" -> "失败"; case "stopped" -> "已停止"; case "skipped" -> "已跳过"; default -> "未执行"; };
                 out.append("\n").append(row.optString("name")).append("：").append(label).append("\n").append(row.optString("reason"));
             }
             return out.toString();

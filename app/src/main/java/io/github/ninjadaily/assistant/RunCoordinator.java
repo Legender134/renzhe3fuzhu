@@ -1,6 +1,7 @@
 package io.github.ninjadaily.assistant;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.AssetManager;
 import android.os.Build;
 import android.os.Handler;
@@ -29,6 +30,7 @@ final class RunCoordinator {
         return instance;
     }
     private final Context context;
+    private final SharedPreferences preferences;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final ExecutorService cancellation=Executors.newSingleThreadExecutor();
@@ -40,11 +42,14 @@ final class RunCoordinator {
     volatile String catalog="{\"tasks\":[]}";
     volatile String status="正在准备离线资源…";
     volatile String report="";
+    volatile String retryPair="";
     volatile String dataRoot;
     private volatile PyObject api;
     private RunCoordinator(Context c) {
         context=c;
-        report=c.getSharedPreferences("assistant",0).getString("lastReport","");
+        preferences=c.getSharedPreferences("assistant",0);
+        report=preferences.getString("lastReport","");
+        retryPair=preferences.getString("retryPair","");
         worker.execute(() -> {
             try {
                 dataRoot=prepareAssets();
@@ -57,6 +62,32 @@ final class RunCoordinator {
         });
     }
     boolean busy() { return busy.get(); }
+    static String encodeRetryPair(String request,String report) {
+        return request.length()+":"+request+report;
+    }
+    static String[] decodeRetryPair(String stored) {
+        if (stored==null || stored.isEmpty()) return null;
+        int separator=stored.indexOf(':');
+        if (separator<=0) return null;
+        try {
+            int requestLength=Integer.parseInt(stored.substring(0,separator));
+            int requestStart=separator+1,reportStart=Math.addExact(requestStart,requestLength);
+            if (requestLength<0 || reportStart>stored.length()) return null;
+            return new String[]{stored.substring(requestStart,reportStart),stored.substring(reportStart)};
+        } catch (Exception ignored) { return null; }
+    }
+    String prepareRetry() {
+        if (api==null) return "{\"state\":\"failed\",\"message\":\"离线资源尚未就绪\",\"candidates\":[]}";
+        if (busy.get() || pendingStops.get()!=0) return "{\"state\":\"failed\",\"message\":\"已有任务或停止操作正在处理\",\"candidates\":[]}";
+        String[] pair=decodeRetryPair(retryPair);
+        if (pair==null) return "{\"state\":\"empty\",\"message\":\"没有可用的上次任务运行记录。\",\"candidates\":[]}";
+        try { return api.callAttr("retry",pair[0],pair[1]).toString(); }
+        catch (Exception e) {
+            try { return new JSONObject().put("state","failed").put("message","无法读取重试记录："+e.getMessage())
+                .put("candidates",new org.json.JSONArray()).toString(); }
+            catch (Exception ignored) { return "{\"state\":\"failed\",\"message\":\"无法读取重试记录\",\"candidates\":[]}"; }
+        }
+    }
     private String prepareAssets() throws Exception {
         String identity;
         try (InputStream in=context.getAssets().open("mr3a-payload.sha256")) {
@@ -108,18 +139,31 @@ final class RunCoordinator {
         return start(request,diagnosis,false);
     }
     boolean start(String request,boolean diagnosis,boolean launchForDiagnosis) {
+        return start(request,diagnosis,launchForDiagnosis,"");
+    }
+    boolean startRetry(String request,String candidateMessage) {
+        return start(request,false,false,candidateMessage);
+    }
+    private boolean start(String request,boolean diagnosis,boolean launchForDiagnosis,String candidateMessage) {
         if (api==null || pendingStops.get()!=0 || !busy.compareAndSet(false,true)) return false;
         AssistantAccessibilityService s=AssistantAccessibilityService.current;
         if (s==null || !s.ready()) { busy.set(false); status="请先开启无障碍服务"; notifyUi(); return false; }
+        if (!diagnosis) {
+            retryPair="";
+            if (!preferences.edit().remove("retryPair").commit()) {
+                busy.set(false); status="无法安全清除旧重试记录，请重试"; notifyUi(); return false;
+            }
+        }
+        final String submittedRequest=request;
         stopped.set(false);
         s.gestureFailure="";
         ControlBridge b=new ControlBridge(s,s.gate.begin(),diagnosis?ControlBridge.Mode.DIAGNOSIS:ControlBridge.Mode.GAME,this);
         // Game transition is done before publishing the guarded active bridge.
         boolean enterGame=!diagnosis || launchForDiagnosis;
         if (enterGame && !s.launchGame()) { stopped.set(true); s.gate.stop(); busy.set(false); status="无法打开游戏，请确认已安装"; notifyUi(); return false; }
-        status=enterGame?"正在进入游戏…":"正在检查离线环境…"; notifyUi();
+        status=enterGame?(candidateMessage.isEmpty()?"正在进入游戏…":candidateMessage+"；正在进入游戏…"):"正在检查离线环境…"; notifyUi();
         worker.execute(() -> {
-            String result;
+            String result,completedRequest=null;
             try {
                 if (enterGame) {
                     long deadline=SystemClock.uptimeMillis()+5000;
@@ -133,11 +177,12 @@ final class RunCoordinator {
                 if (!s.showOverlay(b)) throw new IllegalStateException("无法显示停止按钮");
                 result=api.callAttr(diagnosis?"diagnose":"run",diagnosis?
                     new Object[]{dataRoot,context.getApplicationInfo().nativeLibraryDir,b}:
-                    new Object[]{dataRoot,context.getApplicationInfo().nativeLibraryDir,b,request}).toString();
+                    new Object[]{dataRoot,context.getApplicationInfo().nativeLibraryDir,b,submittedRequest}).toString();
                 JSONObject info=new JSONObject(result);
                 info.put("device",device(s)); result=info.toString(2);
+                if (!diagnosis) completedRequest=submittedRequest;
             } catch (Exception e) { result=error(e); }
-            finish(result,s);
+            finish(result,s,completedRequest);
         });
         return true;
     }
@@ -165,14 +210,19 @@ final class RunCoordinator {
                 finally { pendingStops.decrementAndGet(); } });
         }
     }
-    private void finish(String result,AssistantAccessibilityService s) {
+    private void finish(String result,AssistantAccessibilityService s,String submittedRequest) {
         stopped.set(true); s.gate.stop(); s.hideOverlay(); bridge=null;
         report=result;
         try {
             File reports=new File(context.getFilesDir(),"reports"); reports.mkdirs();
             File file=new File(reports,"report-"+System.currentTimeMillis()+"-"+System.nanoTime()+".json");
             try (FileOutputStream out=new FileOutputStream(file)) { out.write(result.getBytes(StandardCharsets.UTF_8)); }
-            context.getSharedPreferences("assistant",0).edit().putString("lastReport",result).apply();
+            SharedPreferences.Editor editor=preferences.edit().putString("lastReport",result);
+            if (submittedRequest!=null) {
+                retryPair=encodeRetryPair(submittedRequest,result);
+                editor.putString("retryPair",retryPair);
+            }
+            if (!editor.commit()) throw new IllegalStateException("本机设置写入失败");
             JSONObject value=new JSONObject(result);
             status=value.optString("state").equals("failed")?"检查或运行失败，请查看本机报告":"已结束，请查看各项结果";
         } catch (Exception e) { status="运行已结束，报告保存失败："+e.getMessage(); }
@@ -213,7 +263,7 @@ final class RunCoordinator {
                     .put("physical_coordinates_match",coordinates).put("stopped_gesture_blocked",blocked)
                     .put("stop_ms",elapsed).put("touches",surface.events()).put("device",device(s)).toString(2);
             } catch (Exception e) { result=error(e); }
-            finish(result,s);
+            finish(result,s,null);
         });
         return true;
     }

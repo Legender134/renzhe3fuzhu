@@ -5,6 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 from .catalog import load_catalog
 from .policy import prepare_task,validate_request
+from .retry import retry_request
 
 _lock=threading.Lock()
 _operation=threading.Lock()
@@ -42,7 +43,22 @@ def _append_unstarted(items,results,reason):
     finished={row['id'] for row in results}
     for item in items:
         if item['id'] not in finished:
-            results.append(dict(id=item['id'],name=item['name'],state='skipped',reason=reason,evidence=[]))
+            if item['state']=='ready':
+                results.append(dict(id=item['id'],name=item['name'],state='skipped',reason=reason,evidence=[],unstarted=True))
+            else:
+                results.append(dict(id=item['id'],name=item['name'],state=item['state'],reason=item['reason'],evidence=[]))
+
+def retry(request_json,report_json):
+    """Prepare a retry request only; an explicit caller action must run it."""
+    try:
+        request=retry_request(json.loads(request_json),json.loads(report_json))
+        if request is None:
+            return _json(dict(state='empty',message='上次运行没有失败、停止或未开始的项目。',candidates=[]))
+        candidates=request['tasks']
+        return _json(dict(state='ready',message='将重试%d项：%s'%(len(candidates),'、'.join(candidates)),
+                          candidates=candidates,request=request))
+    except Exception as exc:
+        return _json(dict(state='failed',message='重试记录无效：'+str(exc),candidates=[]))
 
 def run(data_root,library_dir,bridge,request_json):
     global _engine
