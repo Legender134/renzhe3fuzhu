@@ -34,21 +34,21 @@
 
 **Files:** new `app/src/main/python/ninja_daily/journal.py`, `tests/test_journal.py`; modify `api.py`, `budget.py`, `policy.py`, `retry.py`, `runtime.py`, `bridge_controller.py` and focused existing tests where their public contracts change.
 
-- [ ] Write behavioral tests first: reload manual/observed status; boundary reset and active-run boundary stop; same-day two-run shared cap; persist failure emits no spending gesture; retry retains new request fields and cannot restore reserved capacity; deadline blocks stale/native gestures; no-storage API compatibility.
-- [ ] Implement atomic journal reads/writes (fail closed on malformed ledger), bounded run history, elapsed time and daily reservations. Separate manual and observed task sources; skip only completed tasks when explicitly requested, never checked_unverified.
-- [ ] Integrate optional persistent storage without writing to vendor/test asset trees. Surface run/day budgets separately. Preserve raw original request per-run limit identity for retries.
-- [ ] Add private receipt storage with safe local filenames and validate metadata; use no new network/runtime dependency.
-- [ ] Run focused tests, then the Python suite once; commit only task files. Full report with RED/GREEN evidence in ignored task workspace.
+- [x] Write behavioral tests first: reload manual/observed status; boundary reset and active-run boundary stop; same-day two-run shared cap; persist failure emits no spending gesture; retry retains new request fields and cannot restore reserved capacity; deadline blocks stale/native gestures; no-storage API compatibility.
+- [x] Implement atomic journal reads/writes (fail closed on malformed ledger), bounded run history, elapsed time and daily reservations. Separate manual and observed task sources; skip only completed tasks when explicitly requested, never checked_unverified.
+- [x] Integrate optional persistent storage without writing to vendor/test asset trees. Surface run/day budgets separately. Preserve raw original request per-run limit identity for retries.
+- [x] Add private receipt storage with safe local filenames and validate metadata; use no new network/runtime dependency.
+- [x] Run focused tests, then the Python suite once; commit only task files. Full report with RED/GREEN evidence in ignored task workspace.
 
 ### Task 2: Phone today panel, plans and history
 
 **Files:** modify `MainActivity.java`, `RunCoordinator.java`; add a focused Java helper only if needed to keep view/state code readable; update Java behavioral tests and `docs/android-usage.md`.
 
-- [ ] Pass app files directory as explicit journal storage root; load dashboard on worker and refresh after runs/manual edits. Do not block UI thread or allow mutation while busy.
-- [ ] Show today task states, source and manual completion/reset controls. Clearly label local observations. Offer ordered selected tasks, explicit skip-completed, 10/20/40-minute budget choices and stop at limits.
-- [ ] Persist independent per-run and daily currency limits, all default zero; show today's reserved and remaining values accurately. No premium-currency input and no implicit change from old caps to daily authorization.
-- [ ] Show recent task/run outcomes, elapsed time, pending manual items and available local reward receipts; support private image preview without exporting account images.
-- [ ] Preserve permission/self-test/diagnose/start/retry/stop and prevent automatic enabling of new experimental battle tasks in free preset. Run targeted Java tests and compile before commit.
+- [x] Pass app files directory as explicit journal storage root; load dashboard on worker and refresh after runs/manual edits. Do not block UI thread or allow mutation while busy.
+- [x] Show today task states, source and manual completion/reset controls. Clearly label local observations. Offer ordered selected tasks, explicit skip-completed, 10/20/40-minute budget choices and stop at limits.
+- [x] Persist independent per-run and daily currency limits, all default zero; show today's reserved and remaining values accurately. No premium-currency input and no implicit change from old caps to daily authorization.
+- [x] Show recent task/run outcomes, elapsed time, pending manual items and available local reward receipts; support private image preview without exporting account images.
+- [x] Preserve permission/self-test/diagnose/start/retry/stop and prevent automatic enabling of new experimental battle tasks in free preset. Run targeted Java tests and compile before commit.
 
 ### Task 3: Evidence-gated bounty and treasure trials
 
@@ -63,12 +63,12 @@
 
 **Files:** `app/build.gradle`, `docs/validation/2026-09-06-daily-core.md`, usage docs and task-relevant fixes.
 
-- [ ] Review task diffs and fix important findings, then review the complete baseline-to-candidate diff independently.
-- [ ] Rebuild pinned assets; run Python suite, both ABI Java tests, Android lint and assemble both debug APKs using existing offline toolchain/signing identity.
-- [ ] Install x86_64 upgrade in MuMu; verify persistent dashboard, manual correction, limits, retry, cancellation and at least available daily path. Record exact conditions, failures and phone-only gaps.
-- [ ] Deliver 0.3 candidate APKs with hashes and precise supported/experimental scope. Preserve all old evidence. Inventory task local-only state as keep/archive/cleanup candidates without mutations.
+- [x] Review task diffs and fix important findings, then review the complete baseline-to-candidate diff independently.
+- [x] Rebuild pinned assets; run Python suite, both ABI Java tests, Android lint and assemble both debug APKs using existing offline toolchain/signing identity.
+- [x] Install x86_64 upgrade in MuMu; verify persistent dashboard, manual correction, limits, retry, cancellation and at least available daily path. Record exact conditions, failures and phone-only gaps.
+- [x] Deliver 0.3 candidate APKs with hashes and precise supported/experimental scope. Preserve all old evidence. Inventory task local-only state as keep/archive/cleanup candidates without mutations.
 
 ## Execution checkpoint
 Tasks 1 and 2 implementation and review gates are complete. Task 3 closed-flow source/test gate is complete; complete real-APK public battle, receipt preview and counter-zero repeat remain unverified. Latest public pilot stops on refresh cooldown, and latest readonly retest timed out entering the bounty parent page. This remains an experimental candidate, not a verified complete daily-battle module.
 
-Task 4 final review and its single fix wave are complete: runtime 4b4899b fixes duplicate outcomes after a transient journal write error; scoped re-review approves the core candidate. Final full Python 254 passed / 3 skipped, Java 21 per ABI, lint 0 errors / 13 baseline warnings per ABI, clean dual-ABI build and signed upgrade passed. Final APK free preset stops at the inherited rank flow after launch/rice success and three checked-unverified tasks; later tasks are unstarted. The explicit launch→zero-budget patrol run then finished correctly. The final saved journal reopens with 21 unique-task runs, no active run and all resource reservations zero. Artifact packaging is the remaining mechanical delivery step; no further runtime changes or full-suite reruns are required. Exact evidence and limitations are consolidated in docs/validation/2026-09-06-daily-core.md.
+Task 4 final review and its single fix wave are complete: runtime 4b4899b fixes duplicate outcomes after a transient journal write error; scoped re-review approves the core candidate. Final full Python 254 passed / 3 skipped, Java 21 per ABI, lint 0 errors / 13 baseline warnings per ABI, clean dual-ABI build and signed upgrade passed. Final APK free preset stops at the inherited rank flow after launch/rice success and three checked-unverified tasks; later tasks are unstarted. The explicit launch→zero-budget patrol run then finished correctly. The final saved journal reopens with 21 unique-task runs, no active run and all resource reservations zero. Candidate packaging is complete at dist/android-daily-core-20260906-224508, source snapshot a501800. Both copied APKs match the verified hashes; all 16 Python modules and 85 curated assets match that source/prepared payload. All seven delivered content files match the manifest. This later plan closure changes no runtime or packaged content. Task 3 checkboxes remain open where they combine source implementation with outstanding device combat evidence; no full-battle completion is implied. Exact evidence and limitations are consolidated in docs/validation/2026-09-06-daily-core.md.
