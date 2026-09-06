@@ -61,6 +61,20 @@ def test_unknown_or_malformed_trial_metadata_still_fails_closed(tmp_path):
     with pytest.raises(ValueError,match='日志'): Journal(tmp_path,recover=False)
 
 
+@pytest.mark.parametrize('field,value',[
+    ('available',0),('remaining',True),('remaining',-1),('remaining',5),
+    ('completed_runs',False),('completed_runs',-1),('completed_runs',5),
+    ('skill_activation',{}),('skill_activation',[{'ultimate_attempted':1,'ultimate_activated':False}]),
+    ('skill_activation',[{'ultimate_attempted':True}]),
+])
+def test_trial_metadata_types_and_bounds_fail_closed(tmp_path,field,value):
+    task='treasure' if field=='available' else 'bounty'
+    result={'id':task,'name':task,'state':'checked_unverified','reason':'seen','evidence':[]}
+    result[field]=value
+    journal=Journal(tmp_path); run=journal.start_run({'tasks':[task]}); journal.finish_run(run['run_id'],[result])
+    with pytest.raises(ValueError,match='日志'): Journal(tmp_path,recover=False)
+
+
 def test_journal_rejects_unsafe_receipt_metadata(tmp_path):
     value={"version":1,"active_run":None,"days":{},"recent_runs":[],
            "receipts":[{"run_id":"r","task_id":"mail","label":"reward","path":"../account.png","created_at":"now"}]}

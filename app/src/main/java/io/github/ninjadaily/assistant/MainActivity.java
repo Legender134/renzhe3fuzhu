@@ -74,14 +74,15 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
     }
     private void showMain() {
         showingTest=false; selfTestVisible=false; selections.clear(); support.clear(); requiresBudget.clear(); experimental.clear(); taskNames.clear(); budgets.clear(); dailyBudgets.clear(); optionInputs.clear(); plan.clear(); renderedCatalog="";
-        ScrollView scroll=new ScrollView(this); LinearLayout body=base(); scroll.addView(body); setContentView(scroll);
-        text(body,"忍者日常助手",26);
-        text(body,"全部在本机运行。保持游戏横屏、前台、解锁。免费项目及明确设置预算的限定资源项目可用；不购买、不送礼、不使用钥匙。",15);
-        permission=text(body,"",15); state=text(body,"",17);
-        LinearLayout actions=new LinearLayout(this); actions.setOrientation(LinearLayout.HORIZONTAL); body.addView(actions);
+        LinearLayout outer=base(),header=new LinearLayout(this); header.setOrientation(LinearLayout.VERTICAL); outer.addView(header);
+        text(header,"忍者日常助手",22);
+        permission=text(header,"",13); state=text(header,"",15);
+        LinearLayout actions=new LinearLayout(this); actions.setOrientation(LinearLayout.HORIZONTAL); header.addView(actions);
         button(actions,"开始",v -> { try { String request=request(); save(); coordinator.start(request,false); } catch (Exception e) { state.setText(e.getMessage()); } });
         button(actions,"重试",v -> retryLastRun()); button(actions,"停止",v -> coordinator.stop("用户停止"));
-        LinearLayout nav=new LinearLayout(this); nav.setOrientation(LinearLayout.HORIZONTAL); body.addView(nav);
+        LinearLayout nav=new LinearLayout(this); nav.setOrientation(LinearLayout.HORIZONTAL); header.addView(nav);
+        ScrollView scroll=new ScrollView(this); LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); scroll.addView(body);
+        outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1)); setContentView(outer);
         LinearLayout todaySection=new LinearLayout(this),planSection=new LinearLayout(this),settingsSection=new LinearLayout(this),recordSection=new LinearLayout(this);
         LinearLayout[] sections={todaySection,planSection,settingsSection,recordSection};
         for (LinearLayout section:sections) { section.setOrientation(LinearLayout.VERTICAL); body.addView(section); }
@@ -119,6 +120,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         text(settingsSection,"画面区域（可选）",19);
         text(settingsSection,"留空仅适用于完整 16:9 横屏。长屏请填写游戏画面的 x,y,宽,高（截图物理像素），例如 120,0,1280,720。尺寸可在诊断报告查看。",14);
         viewport=new EditText(this); viewport.setSingleLine(true); viewport.setHint("x,y,宽,高"); viewport.setText(prefs.getString("viewport","")); settingsSection.addView(viewport);
+        text(settingsSection,"全部在本机运行。保持游戏横屏、前台、解锁。免费项目及明确设置预算的限定资源项目可用；不购买、不送礼、不使用钥匙。",15);
         button(settingsSection,"开启无障碍服务",v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         button(settingsSection,"检查离线资源与截图",v -> { save(); coordinator.start("",true); });
         button(settingsSection,"打开游戏并只读检查主页（不点击）",v -> { save(); coordinator.start("",true,true); });

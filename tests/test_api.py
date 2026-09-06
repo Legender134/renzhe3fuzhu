@@ -14,6 +14,15 @@ def test_catalog_public_json_and_unknown_request_rejection():
     assert result['state']=='failed'
     assert '未知任务' in result['message']
 
+
+def test_new_run_early_journal_failure_does_not_inherit_prior_run_fields(tmp_path):
+    api._publish(journal={'run_id':'old'},daily_budget={'limits':{'rice':99}},task_name='old',total=9)
+    (tmp_path/'daily-journal.json').write_text('{',encoding='utf-8')
+    result=json.loads(api.run(ROOT,'unused',Bridge(),'{'+'"tasks":["mail"]}',str(tmp_path)))
+    assert result['state']=='failed' and '日志损坏' in result['message']
+    assert 'journal' not in result and 'daily_budget' not in result
+    assert result['task_name']=='' and result['total']==1
+
 def test_zero_budget_only_request_needs_no_native_runtime():
     result=json.loads(api.run(ROOT,'not-a-library',Bridge(),'{"tasks":["patrol"],"budgets":{"rice":0}}'))
     assert result['state']=='finished'

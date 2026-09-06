@@ -27,6 +27,16 @@ def _publish(bridge=None,**fields):
         except Exception: pass
     return value
 
+def _begin_run(bridge,total,budget):
+    with _lock:
+        _state.clear()
+        _state.update(state='running',task=None,task_name='',total=total,message='准备离线资源',results=[],budget=budget)
+        value=_json(_state)
+    if bridge:
+        try: bridge.onStatus(value)
+        except Exception: pass
+    return value
+
 def catalog(data_root):
     try: return _json(dict(tasks=load_catalog(data_root),version='5.12.2',source_commit='e0c17b978aa350da823721f7cbdc8b0b65620d46'))
     except Exception as exc: return _json(dict(tasks=[],error=str(exc)))
@@ -86,6 +96,7 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
         if _quarantined: raise RuntimeError('先前引擎未停止，请重启应用')
         _stop.clear()
         request=validate_request(json.loads(request_json))
+        _begin_run(bridge,len(request['tasks']),ledger.snapshot())
         deadline=started+request.get('time_limit_seconds',1200)
         if storage_root is not None:
             from .journal import Journal

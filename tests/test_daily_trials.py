@@ -117,6 +117,36 @@ def test_public_attempts_one_ultimate_after_full_hud_and_accepts_delayed_cut_in(
     assert result['skill_activation']==[{'ultimate_attempted':True,'ultimate_activated':True}]
     assert [call for call in session.calls if call[1]=='ultimate']==[('hud','ultimate')]
 
+def test_real_public_flow_result_round_trips_through_journal_dashboard(tmp_path):
+    extra={('lobby','refresh'):'list',('list','join_A'):'room',('room','prepare'):'prepared',
+           ('hud','ultimate'):'cutin',('receipt','receipt_dismiss'):'ranking',
+           ('ranking','ranking_button'):'done',('done','back'):'parent'}
+    session,flow=runner(extra)
+    session.scenes.update({'prepared':{'battle_intro'},'hud':{'battle_hud_ready'},
+      'cutin':{'ultimate_cut_in','ultimate_ready'},'postult':{'boss_hud_A_80'},
+      'receipt':{'reward_receipt','receipt_dismiss'},'ranking':{'ranking_A','ranking_button'},
+      'done':{'bounty_lobby','remaining_3','back'}})
+    journal=Journal(tmp_path); run=journal.start_run({'tasks':['bounty']})
+    class ReceiptAdapter:
+        def record_receipt(self,task_id,image,label): return journal.record_receipt(task_id,b'reward-frame',label)
+    flow.journal=ReceiptAdapter(); captures={'prepared':0,'cutin':0}; original=session.capture
+    def capture():
+        if session.scene=='prepared':
+            captures['prepared']+=1
+            if captures['prepared']>=2: session.scene='hud'
+        elif session.scene=='cutin':
+            captures['cutin']+=1
+            if captures['cutin']>=2: session.scene='postult'
+        elif session.scene=='postult': session.scene='receipt'
+        return original()
+    session.capture=capture; flow.now=lambda:100 if session.scene in ('cutin','postult','receipt','ranking','done') else 0
+    result=flow.run_bounty(opts('public'))
+    journal.finish_run(run['run_id'],[dict(id='bounty',name='每日悬赏',**result)])
+    row=Journal(tmp_path,recover=False).dashboard([{'id':'bounty','name':'每日悬赏'}])['recent_runs'][-1]
+    assert row['results'][0]['completed_runs']==1
+    assert row['results'][0]['skill_activation']==[{'ultimate_attempted':True,'ultimate_activated':True}]
+    assert len(row['receipts'])==1 and row['receipts'][0]['label']=='reward'
+
 def test_public_phase_budget_covers_queue_start_combat_and_receipt_per_run():
     assert trial_task_cap({'mode':'readonly','max_runs':1,'room_wait_seconds':60}) == 180
     assert trial_task_cap({'mode':'public','max_runs':1,'room_wait_seconds':60}) >= 60+60+180+30
