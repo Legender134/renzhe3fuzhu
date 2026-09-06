@@ -254,3 +254,49 @@ def test_native_new_compound_recognizers_do_not_match_blank(tmp_path,monkeypatch
         job=bounded(tasker.post_recognition('And',JAnd(**node['recognition']['param']),np.zeros((720,1280,3),np.uint8)),10,require_success=False)
         assert not any(n.recognition.hit for n in job.get().nodes),name
     assert retained
+
+
+def test_pending_quiz_receipt_precedes_terminal_without_fabricating_a_claim():
+    nodes=graph()
+    choices=nodes['离线问答页面']['next']
+    assert choices.index('离线问答奖励确认') < choices.index('离线问答全部答完')
+    assert nodes['离线问答奖励确认']['next'] == ['离线问答页面']
+    params=nodes['离线问答奖励确认']['recognition']['param']
+    assert params['all_of'] == ['离线问答页面','离线问答奖励标题','离线问答确定字样']
+    assert params['box_index'] == 2
+    resumed=[{'name':name,'success':True} for name in
+             ('离线问答奖励确认','离线问答全部答完','离线问答退出完成')]
+    result=classify('quiz',resumed,True,False)
+    assert result['state']=='completed' and '未确认本次奖励' in result['reason']
+
+
+@pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR') or not os.environ.get('QUIZ_RECEIPT_FRAME'),
+                    reason='Native Maa and private recorded quiz receipt frame required')
+@pytest.mark.parametrize('missing', [None,'title','quiz_page'])
+def test_native_recorded_quiz_receipt_requires_title_and_quiz_background(tmp_path,monkeypatch,missing):
+    monkeypatch.setenv('MAAFW_BINARY_PATH',os.environ['MAA_NATIVE_DIR'])
+    import cv2
+    import numpy as np
+    from ninja_daily.runtime import load_native,bounded
+    from ninja_daily.callbacks import register_callbacks
+    from ninja_daily.bridge_controller import make_controller
+    from maa.resource import Resource as NativeResource
+    from maa.tasker import Tasker
+    from maa.pipeline import JAnd
+    load_native(os.environ['MAA_NATIVE_DIR'],tmp_path/'logs')
+    resource=NativeResource(); retained=register_callbacks(resource,Session(),VENDOR)
+    bounded(resource.post_bundle(ROOT/'app/src/main/assets/mr3a/resource'),60)
+    session=Session(); session.bridge=SimpleNamespace(isReady=lambda:True)
+    controller=make_controller(session); tasker=Tasker(); assert tasker.bind(resource,controller)
+    image=cv2.imdecode(np.frombuffer(Path(os.environ['QUIZ_RECEIPT_FRAME']).read_bytes(),dtype=np.uint8),1)
+    image=cv2.resize(image,(1280,720))
+    if missing=='title': image[65:215,350:930]=0
+    if missing=='quiz_page': image[0:105,37:451]=0
+    node=resource.get_node_data('离线问答奖励确认')
+    result=bounded(tasker.post_recognition('And',JAnd(**node['recognition']['param']),image),10,require_success=False).get()
+    hits=[n.recognition for n in result.nodes if n.recognition.hit]
+    assert bool(hits) == (missing is None)
+    if hits:
+        x,y,w,h=list(hits[0].box)
+        assert 590<=x<=680 and 600<=y<=670 and w>0 and h>0
+    assert retained
