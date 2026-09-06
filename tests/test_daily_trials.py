@@ -1,10 +1,13 @@
+import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
 from ninja_daily.daily_trials import DailyTrialFlow
+from ninja_daily.catalog import load_catalog
 from ninja_daily.policy import prepare_task
 from ninja_daily.runtime import trial_task_cap
+from ninja_daily.journal import Journal
 
 REPO=Path(__file__).resolve().parents[1]; ROOT=REPO/'vendor/mr3a'
 NAMES=['home_actor','home_gathering','back','gathering_bounty','daily_card','join_A','refresh','invite_collapse',
@@ -64,6 +67,11 @@ def test_catalog_defaults_offer_explicit_bounded_public_pilot():
     assert item['trial']==opts() and item['options']['最多完成局数']==['1','2','3','4']
     assert item['options']['执行方式']==['只检查次数','公开队伍试运行']
     assert item['options']['等待队伍秒数']==['60','30','120']
+
+def test_treasure_catalog_reports_only_the_observed_finite_entry_check():
+    item=next(item for item in load_catalog(ROOT) if item['id']=='treasure')
+    assert item['emulator_verified'] is True
+    assert item['verification_scope']=='MuMu 实测扫描集会所两端 6 个入口后未识别到藏宝图入口并返回主页；仅验证有限入口检查，不支持藏宝图战斗。'
 
 def test_readonly_follows_actual_home_actor_gathering_lobby_and_full_return():
     session,flow=runner()
@@ -210,6 +218,19 @@ def test_treasure_scans_both_ends_and_returns_home_without_entry_click():
     assert result['state']=='checked_unverified' and not result['available'] and session.scene=='home'
     assert ('gathering','swipe_right') in session.calls and ('right','swipe_left') in session.calls
 
+def test_real_trial_results_round_trip_through_journal_and_dashboard(tmp_path):
+    extra={('gathering','swipe_right'):'right',('right','swipe_left'):'left',('left','back'):'home'}
+    session,flow=runner(extra); treasure=flow.run_treasure()
+    journal=Journal(tmp_path); run=journal.start_run({'tasks':['treasure']})
+    journal.finish_run(run['run_id'],[dict(id='treasure',name='藏宝图入口检查',**treasure)])
+    recent=Journal(tmp_path,recover=False).dashboard([{'id':'treasure','name':'藏宝图入口检查'}])['recent_runs']
+    assert recent[-1]['results'][0]['available'] is False
+
+    session,flow=runner(); bounty=flow.run_bounty(opts())
+    journal=Journal(tmp_path,recover=False); run=journal.start_run({'tasks':['bounty']})
+    journal.finish_run(run['run_id'],[dict(id='bounty',name='每日悬赏',**bounty)])
+    assert Journal(tmp_path,recover=False).data['recent_runs'][-1]['results'][0]['remaining']==4
+
 def test_treasure_noop_swipe_is_incomplete_and_alternate_panel_entry_is_found():
     session,flow=runner({('gathering','swipe_right'):'gathering'})
     with pytest.raises(RuntimeError,match='right_endpoint'): flow.run_treasure()
@@ -242,7 +263,8 @@ def test_stop_before_join_never_dispatches_join():
  ('bounty_wait3.png','日常试炼_reward_receipt'),('bounty_wait3.png','日常试炼_receipt_dismiss'),
  ('bounty_result2.png','日常试炼_ranking_A'),('bounty_result2.png','日常试炼_ranking_button'),
  ('bounty_daily_ready.png','日常试炼_remaining_4'),('bounty_collapse_invite.png','日常试炼_remaining_3'),
- ('bounty_return_ready.png','日常试炼_known_invite')])
+ ('bounty_return_ready.png','日常试炼_known_invite'),
+ ('readonly_2ca_frames/frame-007.png','日常试炼_bounty_parent')])
 def test_native_private_positive_predicates(tmp_path,file,node):
     import cv2,numpy as np
     from ninja_daily.runtime import Engine,bounded
@@ -275,11 +297,27 @@ def test_native_predicates_reject_blank_and_wrong_scope(tmp_path):
         def isStopped(self): return False
         def isGameForeground(self): return True
     engine=Engine(REPO/'app/src/main/assets/mr3a',os.environ['MAA_NATIVE_DIR'],Bridge(),None,log_dir=tmp_path/'logs')
-    for node in ('日常试炼_actor_weili_jianxin','日常试炼_join_A','日常试炼_known_invite',
+    for node in ('日常试炼_actor_weili_jianxin','日常试炼_join_A','日常试炼_known_invite','日常试炼_bounty_parent',
                  '日常试炼_reward_receipt','日常试炼_battle_hud_ready','日常试炼_ultimate_cut_in'):
         data=engine.resource.get_node_data(node); kind=data['recognition']['type']; cls={'And':JAnd,'OCR':JOCR,'TemplateMatch':JTemplateMatch,'ColorMatch':JColorMatch,'DirectHit':JDirectHit}[kind]
         detail=bounded(engine.tasker.post_recognition(kind,cls(**data['recognition']['param']),np.zeros((720,1280,3),np.uint8)),20,require_success=False).get()
         assert not any(n.recognition and n.recognition.hit for n in detail.nodes),node
+
+@pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
+@pytest.mark.parametrize('file',['gathering.png','bounty_daily_ready.png'])
+def test_bounty_parent_rejects_other_daily_pages(tmp_path,file):
+    import cv2,numpy as np
+    from ninja_daily.runtime import Engine,bounded
+    from maa.pipeline import JAnd
+    class Bridge:
+        def isReady(self): return True
+        def isStopped(self): return False
+        def isGameForeground(self): return True
+    engine=Engine(REPO/'app/src/main/assets/mr3a',os.environ['MAA_NATIVE_DIR'],Bridge(),None,log_dir=tmp_path/'logs')
+    image=cv2.imdecode(np.frombuffer((REPO/'.local/daily-core-device'/file).read_bytes(),np.uint8),1); image=cv2.resize(image,(1280,720))
+    data=engine.resource.get_node_data('日常试炼_bounty_parent')
+    result=bounded(engine.tasker.post_recognition('And',JAnd(**data['recognition']['param']),image),20,require_success=False).get()
+    assert not any(n.recognition and n.recognition.hit for n in result.nodes),file
 
 def test_gathering_endpoint_headings_use_bounded_card_rois():
     import json
@@ -287,3 +325,15 @@ def test_gathering_endpoint_headings_use_bounded_card_rois():
     for name in ('left_one','left_two','left_three','right_one','right_two','right_three'):
         roi=nodes['日常试炼_'+name]['recognition']['param']['roi']
         assert roi[2] <= 320 and roi[3] <= 150
+
+    assert nodes['日常试炼_home']['recognition']['param']['roi']==[0,380,160,120]
+    assert nodes['日常试炼_home_gathering_visual']['recognition']['param']['roi']==[700,540,260,150]
+
+def test_bounty_parent_requires_scoped_title_and_daily_card():
+    nodes=json.loads((REPO/'vendor/mr3a/resource/pipeline/日常试炼.json').read_text('utf-8'))
+    parent=nodes['日常试炼_bounty_parent']['recognition']
+    assert parent['type']=='And'
+    assert parent['param']['all_of']==['日常试炼_bounty_parent_title','日常试炼_daily_card']
+    title=nodes['日常试炼_bounty_parent_title']['recognition']['param']
+    assert title['roi']==[75,0,320,100]
+    assert title['expected']==['^悬赏[令合]$']

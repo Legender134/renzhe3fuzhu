@@ -44,10 +44,10 @@
       "type": "TemplateMatch",
       "param": {
         "roi": [
-          4,
-          136,
-          434,
-          459
+          0,
+          380,
+          160,
+          120
         ],
         "template": [
           "主页面.png"
@@ -94,10 +94,10 @@
       "type": "TemplateMatch",
       "param": {
         "roi": [
-          646,
-          362,
-          631,
-          355
+          700,
+          540,
+          260,
+          150
         ],
         "template": [
           "集会所.png"
@@ -1364,7 +1364,7 @@
       "type": "DoNothing"
     }
   },
-  "日常试炼_bounty_parent": {
+  "日常试炼_bounty_parent_title": {
     "next": [],
     "on_error": [],
     "timeout": 1000,
@@ -1380,9 +1380,29 @@
           100
         ],
         "expected": [
-          "^悬赏令$"
+          "^悬赏[令合]$"
         ],
         "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_bounty_parent": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_bounty_parent_title",
+          "日常试炼_daily_card"
+        ],
+        "box_index": 0
       }
     },
     "action": {

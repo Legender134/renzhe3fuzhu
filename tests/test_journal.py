@@ -48,6 +48,19 @@ def test_malformed_journal_fails_closed(tmp_path):
         Journal(tmp_path)
 
 
+def test_unknown_or_malformed_trial_metadata_still_fails_closed(tmp_path):
+    journal=Journal(tmp_path); run=journal.start_run({'tasks':['treasure']})
+    journal.finish_run(run['run_id'],[{'id':'treasure','name':'藏宝图','state':'checked_unverified','reason':'seen','evidence':[],'available':False}])
+    value=json.loads((tmp_path/'daily-journal.json').read_text(encoding='utf-8'))
+    value['recent_runs'][0]['results'][0]['available']='false'
+    (tmp_path/'daily-journal.json').write_text(json.dumps(value),encoding='utf-8')
+    with pytest.raises(ValueError,match='日志'): Journal(tmp_path,recover=False)
+    value['recent_runs'][0]['results'][0]['available']=False
+    value['recent_runs'][0]['results'][0]['unexpected']=True
+    (tmp_path/'daily-journal.json').write_text(json.dumps(value),encoding='utf-8')
+    with pytest.raises(ValueError,match='日志'): Journal(tmp_path,recover=False)
+
+
 def test_journal_rejects_unsafe_receipt_metadata(tmp_path):
     value={"version":1,"active_run":None,"days":{},"recent_runs":[],
            "receipts":[{"run_id":"r","task_id":"mail","label":"reward","path":"../account.png","created_at":"now"}]}

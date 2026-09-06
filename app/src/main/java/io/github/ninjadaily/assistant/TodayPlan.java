@@ -50,6 +50,16 @@ final class TodayPlan {
         for (CatalogTask task:tasks) if (task.supported && !task.budgeted && !task.experimental && !task.id.equals("rewards")) result.add(task.id);
         return result;
     }
+    static boolean restoreSelection(String id,boolean supported,boolean budgeted,boolean experimental,boolean hasSaved,boolean saved) {
+        if (!supported) return false;
+        if (hasSaved) return saved;
+        return !budgeted && !experimental && !id.equals("rewards");
+    }
+    static String orderLabel(List<String> selected,Map<String,String> names) {
+        List<String> labels=new ArrayList<>();
+        for (String id:selected) labels.add(names.getOrDefault(id,"未知项目"));
+        return String.join(" → ",labels);
+    }
     static List<String> restoreOrder(String saved,List<String> selectedCatalogOrder) {
         List<String> result=new ArrayList<>(); HashSet<String> allowed=new HashSet<>(selectedCatalogOrder);
         if (saved!=null && !saved.isEmpty()) for (String id:saved.split(",")) if (allowed.remove(id)) result.add(id);

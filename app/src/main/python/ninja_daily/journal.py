@@ -94,13 +94,28 @@ class Journal:
 
     @staticmethod
     def _valid_result(value):
-        if (not isinstance(value,dict) or set(value)-{"id","name","state","reason","evidence","unstarted","journal_completed"} or
+        base={"id","name","state","reason","evidence","unstarted","journal_completed"}
+        if (not isinstance(value,dict) or
                 set(value)<{"id","name","state","reason","evidence"} or not isinstance(value["id"],str) or
                 not isinstance(value["name"],str) or value["state"] not in _RESULT_STATES or
                 not isinstance(value["reason"],str) or not isinstance(value["evidence"],list)):
             return False
-        return (("unstarted" not in value or (value["unstarted"] is True and value["state"]=="skipped")) and
-                ("journal_completed" not in value or (value["journal_completed"] is True and value["state"]=="skipped")))
+        if (("unstarted" in value and not (value["unstarted"] is True and value["state"]=="skipped")) or
+                ("journal_completed" in value and not (value["journal_completed"] is True and value["state"]=="skipped"))):
+            return False
+        extra=set(value)-base
+        if value["id"]=="treasure":
+            return extra<={"available"} and ("available" not in value or type(value["available"]) is bool)
+        if value["id"]=="bounty":
+            if not extra<={"remaining","completed_runs","skill_activation"}: return False
+            if "remaining" in value and (type(value["remaining"]) is not int or not 0<=value["remaining"]<=4): return False
+            if "completed_runs" in value and (type(value["completed_runs"]) is not int or not 0<=value["completed_runs"]<=4): return False
+            if "skill_activation" in value:
+                skills=value["skill_activation"]
+                if not isinstance(skills,list) or any(not isinstance(skill,dict) or set(skill)!={"ultimate_attempted","ultimate_activated"} or
+                        type(skill["ultimate_attempted"]) is not bool or type(skill["ultimate_activated"]) is not bool for skill in skills): return False
+            return True
+        return not extra
 
     def _validate_run(self,value,active):
         required={"run_id","day","started_at","request","state","results"}

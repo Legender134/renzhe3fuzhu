@@ -44,6 +44,22 @@ public class TodayPlanTest {
         assertEquals(Arrays.asList("launch","mail"),selected);
     }
 
+    @Test public void explicitSavedSelectionRestoresButNewRestrictedTasksStayOff() {
+        assertTrue(TodayPlan.restoreSelection("patrol",true,true,false,true,true));
+        assertTrue(TodayPlan.restoreSelection("bounty",true,false,true,true,true));
+        assertFalse(TodayPlan.restoreSelection("bounty",true,false,true,false,false));
+        assertFalse(TodayPlan.restoreSelection("patrol",true,true,false,false,false));
+        assertTrue(TodayPlan.restoreSelection("launch",true,false,false,false,false));
+        assertFalse(TodayPlan.restoreSelection("rewards",true,false,false,false,false));
+        assertFalse(TodayPlan.restoreSelection("launch",false,false,false,true,true));
+    }
+
+    @Test public void selectedOrderUsesChineseCatalogNames() {
+        assertEquals("启动 / 签到 → 派通灵兽巡逻",TodayPlan.orderLabel(
+            Arrays.asList("launch","patrol"),Map.of("launch","启动 / 签到","patrol","派通灵兽巡逻")));
+        assertEquals("未知项目",TodayPlan.orderLabel(List.of("unknown"),Map.of()));
+    }
+
     @Test public void savedOrderAndOptionRestoreOnlyCurrentCatalogValues() {
         assertEquals(Arrays.asList("quiz","mail"),TodayPlan.restoreOrder("quiz,removed,mail",Arrays.asList("mail","quiz")));
         assertEquals("solo",TodayPlan.restoreOption("solo",Arrays.asList("team","solo")));

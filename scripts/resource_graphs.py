@@ -114,9 +114,13 @@ def daily_trial_nodes(source):
         '藏宝图试炼entry':node(action={'type':'Custom','param':{'custom_action':'DailyTrialFlow','custom_action_param':{'task':'treasure'}}}),
     }
     daily=json.loads((source/'assets/resource/pipeline/每日悬赏.json').read_text('utf-8'))
-    add('home',deepcopy(json.loads((source/'assets/resource/pipeline/启动游戏.json').read_text('utf-8'))['启动游戏到了主页面']['recognition']))
+    home=deepcopy(json.loads((source/'assets/resource/pipeline/启动游戏.json').read_text('utf-8'))['启动游戏到了主页面']['recognition'])
+    home['param']['roi']=[0,380,160,120]
+    add('home',home)
     add('home_actor',ocr([0,600,180,120],r'^忍者$'))
-    add('home_gathering_visual',deepcopy(daily['每日悬赏进入集会所']['recognition']))
+    gathering_visual=deepcopy(daily['每日悬赏进入集会所']['recognition'])
+    gathering_visual['param']['roi']=[700,540,260,150]
+    add('home_gathering_visual',gathering_visual)
     add('home_gathering_target',{'type':'DirectHit','param':{'roi':[825,590,150,100]}})
     add('home_gathering',{'type':'And','param':{'all_of':['日常试炼_home','日常试炼_home_gathering_visual','日常试炼_home_gathering_target'],'box_index':2}})
     add('back',deepcopy(daily['每日悬赏返回悬赏令']['recognition']))
@@ -168,7 +172,8 @@ def daily_trial_nodes(source):
     both('ranking_confirm','ranking_confirm_left','ranking_confirm_right')
     both('ranking_A','ranking_title','ranking_confirm')
     both('ranking_button','ranking_A','ranking_confirm',box=1)
-    add('bounty_parent',ocr([75,0,320,100],r'^悬赏令$'))
+    add('bounty_parent_title',ocr([75,0,320,100],r'^悬赏[令合]$'))
+    both('bounty_parent','bounty_parent_title','daily_card')
     add('gathering',ocr([95,0,265,95],r'^集会所$'))
     headings=[('left_one',r'^海音长鸣$',[220,100,320,150]),('left_two',r'^四象探秘$',[580,100,320,150]),
               ('left_three',r'^悬赏令$',[940,100,320,150]),('right_one',r'^创意工坊$',[250,100,320,150]),
