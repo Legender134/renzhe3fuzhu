@@ -6,7 +6,8 @@ from ninja_daily.daily_trials import DailyTrialFlow
 from ninja_daily.policy import prepare_task
 
 REPO=Path(__file__).resolve().parents[1]; ROOT=REPO/'vendor/mr3a'
-NAMES=['home_actor','home_gathering','back','gathering_bounty','daily_card','join_A','refresh','invite_collapse']
+NAMES=['home_actor','home_gathering','back','gathering_bounty','daily_card','join_A','refresh','invite_collapse',
+       'prepare','cancel_prepare','receipt_dismiss','ranking_button']
 BOXES={name:(20+i*100,20,40,40) for i,name in enumerate(NAMES)}
 
 class SceneSession:
@@ -22,6 +23,9 @@ class SceneSession:
         key=(self.scene,target); assert key in self.transitions,('illegal transition',key)
         self.calls.append(key); self.scene=self.transitions[key]; return True
     def swipe(self,*args):
+        if args==(80,340,80,340,50):
+            key=(self.scene,'ultimate'); assert key in self.transitions,('illegal skill gesture',key)
+            self.calls.append(key); self.scene=self.transitions[key]; return True
         key=(self.scene,'swipe_right' if args[0]>args[2] else 'swipe_left')
         assert key in self.transitions,('illegal swipe',key)
         self.calls.append(key); self.scene=self.transitions[key]; return True
@@ -32,7 +36,7 @@ def scenes(count=4): return {
  'gathering':{'gathering','left_endpoint','gathering_bounty','back'}, 'parent':{'bounty_parent','daily_card','back'},
  'lobby':{'bounty_lobby','remaining_%d'%count,'empty_lobby','refresh','back'},
  'list':{'bounty_lobby','remaining_%d'%count,'known_A_row','join_A','back'},
- 'room':{'room_not_ready','boss_A_80','back'}, 'expired':{'bounty_lobby','join_expired','refresh','back'},
+ 'room':{'room_not_ready','boss_A_80','prepare','back'}, 'expired':{'bounty_lobby','join_expired','refresh','back'},
  'right':{'gathering','right_endpoint','back'}, 'left':{'gathering','left_endpoint','gathering_bounty','back'},
  'invite':{'known_invite','friend_overlay','invite_collapse'},
  'unknown_invite':{'friend_overlay'},
@@ -54,10 +58,10 @@ def runner(extra=None,count=4,initial='home'):
 
 def opts(mode='readonly',runs=1,wait=60): return {'mode':mode,'max_runs':runs,'room_wait_seconds':wait}
 
-def test_catalog_defaults_and_join_only_options_do_not_promise_completions():
+def test_catalog_defaults_offer_explicit_bounded_public_pilot():
     item=prepare_task(ROOT,'bounty',{}, {})
-    assert item['trial']==opts() and '最多完成局数' not in item['options']
-    assert item['options']['执行方式']==['只检查次数','公开队伍资格检查（不战斗）']
+    assert item['trial']==opts() and item['options']['最多完成局数']==['1','2','3','4']
+    assert item['options']['执行方式']==['只检查次数','公开队伍试运行']
     assert item['options']['等待队伍秒数']==['60','30','120']
 
 def test_readonly_follows_actual_home_actor_gathering_lobby_and_full_return():
@@ -73,13 +77,46 @@ def test_readonly_and_treasure_do_not_require_or_open_bounty_actor_scope():
     assert flow.run_bounty(opts())['state']=='checked_unverified'
     assert all(target!='home_actor' for _,target in session.calls)
 
-def test_public_refreshes_then_joins_known_room_but_never_prepares_and_uses_observed_exit():
-    extra={('lobby','refresh'):'list',('list','join_A'):'room',('room','back'):'parent'}
+def test_public_attempts_one_ultimate_after_full_hud_and_accepts_delayed_cut_in():
+    extra={('lobby','refresh'):'list',('list','join_A'):'room',('room','prepare'):'prepared',
+           ('hud','ultimate'):'cutin',('receipt','receipt_dismiss'):'ranking',
+           ('ranking','ranking_button'):'done',('done','back'):'parent'}
     session,flow=runner(extra)
+    session.scenes.update({'prepared':{'battle_intro'},'hud':{'battle_hud_ready'},
+      'cutin':{'ultimate_cut_in'},'receipt':{'reward_receipt','receipt_dismiss'},
+      'ranking':{'ranking_A','ranking_button'},
+      'done':{'bounty_lobby','remaining_3','back'}})
+    captures={'prepared':0,'cutin':0}
+    original=session.capture
+    def capture():
+        if session.scene=='prepared':
+            captures['prepared']+=1
+            if captures['prepared']>=2: session.scene='hud'
+        elif session.scene=='cutin':
+            captures['cutin']+=1
+            if captures['cutin']>=2: session.scene='receipt'
+        return original()
+    session.capture=capture
+    class Journal:
+        def record_receipt(self,*args): return 'receipt.json'
+    flow.journal=Journal()
     result=flow.run_bounty(opts('public'))
-    assert result['state']=='checked_unverified' and result['completed_runs']==0 and session.scene=='home'
-    assert ('room','back') in session.calls
-    assert all(target not in ('prepare','skill') for _,target in session.calls)
+    assert result['state']=='completed' and result['completed_runs']==1
+    assert result['skill_activation']==[{'ultimate_attempted':True,'ultimate_activated':True}]
+    assert [call for call in session.calls if call[1]=='ultimate']==[('hud','ultimate')]
+
+def test_prepared_timeout_cancels_then_verifies_not_ready_before_back():
+    extra={('lobby','refresh'):'list',('list','join_A'):'room',('room','prepare'):'prepared',
+           ('prepared','cancel_prepare'):'room',('room','back'):'parent'}
+    session,flow=runner(extra); session.scenes['prepared']={'room_prepared','boss_A_80','cancel_prepare'}
+    clock=[0]
+    def now():
+        if session.scene=='prepared': clock[0]+=20
+        return clock[0]
+    flow.now=now
+    result=flow.run_bounty(opts('public'))
+    assert result['state']=='checked_unverified' and session.scene=='home'
+    assert ('prepared','cancel_prepare') in session.calls and ('room','back') in session.calls
 
 def test_expired_join_is_closed_then_refreshed_before_second_join():
     extra={('lobby','refresh'):'list',('list','join_A'):'expired',('expired','refresh'):'lobby'}
@@ -184,6 +221,9 @@ def test_stop_before_join_never_dispatches_join():
  ('bounty_menu.png','日常试炼_daily_card'),('bounty_join.png','日常试炼_join_A'),
  ('bounty_reopen.png','日常试炼_join_expired'),
  ('bounty_quick2.png','日常试炼_boss_A_80'),('bounty_quick2.png','日常试炼_room_not_ready'),
+ ('prepared-exit-1788691930/frame-02.png','日常试炼_room_prepared'),
+ ('skill-contract-1788692311/frame-048.png','日常试炼_battle_hud_ready'),
+ ('skill-contract-1788692311/frame-050.png','日常试炼_ultimate_cut_in'),
  ('bounty_wait3.png','日常试炼_reward_receipt'),('bounty_result2.png','日常试炼_ranking_A'),
  ('bounty_daily_ready.png','日常试炼_remaining_4'),('bounty_collapse_invite.png','日常试炼_remaining_3'),
  ('bounty_return_ready.png','日常试炼_known_invite')])
@@ -214,7 +254,8 @@ def test_native_predicates_reject_blank_and_wrong_scope(tmp_path):
         def isStopped(self): return False
         def isGameForeground(self): return True
     engine=Engine(REPO/'app/src/main/assets/mr3a',os.environ['MAA_NATIVE_DIR'],Bridge(),None,log_dir=tmp_path/'logs')
-    for node in ('日常试炼_actor_weili_jianxin','日常试炼_join_A','日常试炼_known_invite','日常试炼_reward_receipt'):
+    for node in ('日常试炼_actor_weili_jianxin','日常试炼_join_A','日常试炼_known_invite',
+                 '日常试炼_reward_receipt','日常试炼_battle_hud_ready','日常试炼_ultimate_cut_in'):
         data=engine.resource.get_node_data(node); kind=data['recognition']['type']; cls={'And':JAnd,'OCR':JOCR,'TemplateMatch':JTemplateMatch,'ColorMatch':JColorMatch,'DirectHit':JDirectHit}[kind]
         detail=bounded(engine.tasker.post_recognition(kind,cls(**data['recognition']['param']),np.zeros((720,1280,3),np.uint8)),20,require_success=False).get()
         assert not any(n.recognition and n.recognition.hit for n in detail.nodes),node

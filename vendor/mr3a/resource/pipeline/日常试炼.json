@@ -493,6 +493,44 @@
       "type": "DoNothing"
     }
   },
+  "日常试炼_prepare": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_room_not_ready"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_cancel_prepare": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_room_prepared"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
   "日常试炼_boss_name": {
     "next": [],
     "on_error": [],
@@ -782,9 +820,66 @@
           115
         ],
         "expected": [
-          "^\\s*1\\d\\d[:：]\\d$"
+          "^\\s*(?:240|2[0-3]\\d|1?\\d?\\d)[:：]\\d$"
         ],
         "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_hud_health": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          10,
+          70,
+          650,
+          95
+        ],
+        "lower": [
+          [
+            120,
+            25,
+            25
+          ],
+          [
+            25,
+            80,
+            120
+          ],
+          [
+            25,
+            110,
+            25
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            130,
+            130
+          ],
+          [
+            130,
+            220,
+            255
+          ],
+          [
+            150,
+            255,
+            150
+          ]
+        ],
+        "count": 180,
+        "connected": false
       }
     },
     "action": {
@@ -802,7 +897,75 @@
       "param": {
         "all_of": [
           "日常试炼_hud_level",
-          "日常试炼_hud_timer"
+          "日常试炼_hud_timer",
+          "日常试炼_hud_health"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_ultimate_ready": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          35,
+          285,
+          105,
+          115
+        ],
+        "lower": [
+          [
+            160,
+            90,
+            0
+          ],
+          [
+            185,
+            185,
+            185
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            220,
+            120
+          ],
+          [
+            255,
+            255,
+            255
+          ]
+        ],
+        "count": 180,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_battle_hud_ready": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_boss_hud_A_80",
+          "日常试炼_ultimate_ready"
         ],
         "box_index": 0
       }
@@ -855,6 +1018,100 @@
           "^(?:准备出发|战斗开始)$"
         ],
         "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_cut_in_fire": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          0,
+          160,
+          560,
+          520
+        ],
+        "lower": [
+          [
+            220,
+            150,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            130
+          ]
+        ],
+        "count": 5000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_cut_in_ink": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          500,
+          420,
+          650,
+          280
+        ],
+        "lower": [
+          [
+            225,
+            225,
+            225
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ],
+        "count": 2500,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_ultimate_cut_in": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_cut_in_fire",
+          "日常试炼_cut_in_ink"
+        ],
+        "box_index": 0
       }
     },
     "action": {
@@ -923,6 +1180,47 @@
         "all_of": [
           "日常试炼_receipt_title",
           "日常试炼_receipt_close"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_receipt_blank": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          0,
+          610,
+          420,
+          100
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_receipt_dismiss": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_reward_receipt",
+          "日常试炼_receipt_blank"
         ],
         "box_index": 0
       }
@@ -1037,6 +1335,26 @@
       "param": {
         "all_of": [
           "日常试炼_ranking_title",
+          "日常试炼_ranking_confirm"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_ranking_button": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_ranking_A",
           "日常试炼_ranking_confirm"
         ],
         "box_index": 0

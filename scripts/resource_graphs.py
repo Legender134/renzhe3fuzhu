@@ -129,6 +129,8 @@ def daily_trial_nodes(source):
     both('actor_weili_jianxin','actor_name','actor_style')
     add('room_not_ready',ocr([930,610,340,100],r'^准备$'))
     add('room_prepared',ocr([930,610,340,100],r'^取消准备$'))
+    both('prepare','room_not_ready')
+    both('cancel_prepare','room_prepared')
     add('boss_name',ocr([240,10,280,125],r'^刀疤蝠$'))
     add('boss_level',ocr([240,10,280,125],r'^[Ll][Vv][.]?80$',.8))
     both('boss_A_80','boss_name','boss_level')
@@ -140,18 +142,32 @@ def daily_trial_nodes(source):
     add('refresh',ocr([1060,115,205,90],r'^刷新$'))
     add('join_expired',ocr([0,0,1280,720],r'^(?:已失效|加入失败|队伍已经开始战斗)$'))
     add('hud_level',ocr([365,0,530,115],r'^Lv[.]?80$'))
-    add('hud_timer',ocr([365,0,530,115],r'^\s*1\d\d[:：]\d$'))
-    both('boss_hud_A_80','hud_level','hud_timer')
+    add('hud_timer',ocr([365,0,530,115],r'^\s*(?:240|2[0-3]\d|1?\d?\d)[:：]\d$'))
+    add('hud_health',{'type':'ColorMatch','param':{'roi':[10,70,650,95],
+        'lower':[[120,25,25],[25,80,120],[25,110,25]],'upper':[[255,130,130],[130,220,255],[150,255,150]],
+        'count':180,'connected':False}})
+    both('boss_hud_A_80','hud_level','hud_timer','hud_health')
+    add('ultimate_ready',{'type':'ColorMatch','param':{'roi':[35,285,105,115],
+        'lower':[[160,90,0],[185,185,185]],'upper':[[255,220,120],[255,255,255]],'count':180,'connected':False}})
+    both('battle_hud_ready','boss_hud_A_80','ultimate_ready')
     add('battle_intro',ocr([0,0,1280,720],r'^A级每日悬赏$'))
     add('battle_running_no_boss',ocr([0,0,1280,720],r'^(?:准备出发|战斗开始)$'))
+    add('cut_in_fire',{'type':'ColorMatch','param':{'roi':[0,160,560,520],
+        'lower':[[220,150,0]],'upper':[[255,255,130]],'count':5000,'connected':False}})
+    add('cut_in_ink',{'type':'ColorMatch','param':{'roi':[500,420,650,280],
+        'lower':[[225,225,225]],'upper':[[255,255,255]],'count':2500,'connected':False}})
+    both('ultimate_cut_in','cut_in_fire','cut_in_ink')
     add('receipt_title',ocr([470,115,335,65],r'^恭喜获得$'))
     add('receipt_close',ocr([440,600,390,75],r'^点击空白处关闭$'))
     both('reward_receipt','receipt_title','receipt_close')
+    add('receipt_blank',{'type':'DirectHit','param':{'roi':[0,610,420,100]}})
+    both('receipt_dismiss','reward_receipt','receipt_blank')
     add('ranking_title',ocr([570,45,290,75],r'^A级每日悬赏$'))
     add('ranking_confirm_left',ocr([585,645,70,65],r'^确$'))
     add('ranking_confirm_right',ocr([645,645,70,65],r'^定$'))
     both('ranking_confirm','ranking_confirm_left','ranking_confirm_right')
     both('ranking_A','ranking_title','ranking_confirm')
+    both('ranking_button','ranking_A','ranking_confirm')
     add('bounty_parent',ocr([75,0,320,100],r'^悬赏令$'))
     add('gathering',ocr([95,0,265,95],r'^集会所$'))
     for name,text in [('left_one',r'^海音长鸣$'),('left_two',r'^四象探秘$'),('left_three',r'^悬赏令$'),
