@@ -84,7 +84,7 @@ def test_public_attempts_one_ultimate_after_full_hud_and_accepts_delayed_cut_in(
            ('ranking','ranking_button'):'done',('done','back'):'parent'}
     session,flow=runner(extra)
     session.scenes.update({'prepared':{'battle_intro'},'hud':{'battle_hud_ready'},
-      'cutin':{'ultimate_cut_in'},'postult':{'boss_hud_A_80'},
+      'cutin':{'ultimate_cut_in','ultimate_ready'},'postult':{'boss_hud_A_80'},
       'receipt':{'reward_receipt','receipt_dismiss'},
       'ranking':{'ranking_A','ranking_button'},
       'done':{'bounty_lobby','remaining_3','back'}})
@@ -103,6 +103,7 @@ def test_public_attempts_one_ultimate_after_full_hud_and_accepts_delayed_cut_in(
     class Journal:
         def record_receipt(self,*args): return 'receipt.json'
     flow.journal=Journal()
+    flow.now=lambda:100 if session.scene in ('cutin','postult','receipt','ranking','done') else 0
     result=flow.run_bounty(opts('public'))
     assert result['state']=='completed' and result['completed_runs']==1
     assert result['skill_activation']==[{'ultimate_attempted':True,'ultimate_activated':True}]
@@ -112,6 +113,12 @@ def test_public_phase_budget_covers_queue_start_combat_and_receipt_per_run():
     assert trial_task_cap({'mode':'readonly','max_runs':1,'room_wait_seconds':60}) == 180
     assert trial_task_cap({'mode':'public','max_runs':1,'room_wait_seconds':60}) >= 60+60+180+30
     assert trial_task_cap({'mode':'public','max_runs':4,'room_wait_seconds':120}) >= 4*(120+60+180+30)
+
+def test_gathering_entry_uses_endpoint_compound_without_duplicate_page_authorizer():
+    session,flow=runner()
+    flow._enter_lobby(flow._enter_gathering(flow._home()))
+    # The endpoint compound itself includes the gathering-page predicate.
+    assert session.calls[:3]==[('home','home_gathering'),('gathering','gathering_bounty'),('parent','daily_card')]
 
 def test_prepared_timeout_cancels_then_verifies_not_ready_before_back():
     extra={('lobby','refresh'):'list',('list','join_A'):'room',('room','prepare'):'prepared',
@@ -273,3 +280,10 @@ def test_native_predicates_reject_blank_and_wrong_scope(tmp_path):
         data=engine.resource.get_node_data(node); kind=data['recognition']['type']; cls={'And':JAnd,'OCR':JOCR,'TemplateMatch':JTemplateMatch,'ColorMatch':JColorMatch,'DirectHit':JDirectHit}[kind]
         detail=bounded(engine.tasker.post_recognition(kind,cls(**data['recognition']['param']),np.zeros((720,1280,3),np.uint8)),20,require_success=False).get()
         assert not any(n.recognition and n.recognition.hit for n in detail.nodes),node
+
+def test_gathering_endpoint_headings_use_bounded_card_rois():
+    import json
+    nodes=json.loads((REPO/'vendor/mr3a/resource/pipeline/日常试炼.json').read_text('utf-8'))
+    for name in ('left_one','left_two','left_three','right_one','right_two','right_three'):
+        roi=nodes['日常试炼_'+name]['recognition']['param']['roi']
+        assert roi[2] <= 320 and roi[3] <= 150

@@ -170,9 +170,11 @@ def daily_trial_nodes(source):
     both('ranking_button','ranking_A','ranking_confirm',box=1)
     add('bounty_parent',ocr([75,0,320,100],r'^悬赏令$'))
     add('gathering',ocr([95,0,265,95],r'^集会所$'))
-    for name,text in [('left_one',r'^海音长鸣$'),('left_two',r'^四象探秘$'),('left_three',r'^悬赏令$'),
-                      ('right_one',r'^创意工坊$'),('right_two',r'^忍村试炼$'),('right_three',r'^讨伐鬼族$')]:
-        add(name,ocr([0,80,1280,500],text))
+    headings=[('left_one',r'^海音长鸣$',[220,100,320,150]),('left_two',r'^四象探秘$',[580,100,320,150]),
+              ('left_three',r'^悬赏令$',[940,100,320,150]),('right_one',r'^创意工坊$',[250,100,320,150]),
+              ('right_two',r'^忍村试炼$',[615,100,320,150]),('right_three',r'^讨伐鬼族$',[965,100,315,150])]
+    for name,text,roi in headings:
+        add(name,ocr(roi,text))
     both('left_endpoint','gathering','left_one','left_two','left_three')
     both('right_endpoint','gathering','right_one','right_two','right_three')
     add('treasure_entry',ocr([0,80,1280,560],r'^藏宝图$'))

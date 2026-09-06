@@ -62,7 +62,7 @@ class DailyTrialFlow:
     def _enter_gathering(self,home):
         self._act_on(home,'home_gathering',('home',)); return self._wait('gathering',8,'进入集会所')
     def _enter_lobby(self,gathering):
-        self._act_on(gathering,'gathering_bounty',('gathering','left_endpoint')); parent=self._wait('bounty_parent',8,'进入悬赏令')
+        self._act_on(gathering,'gathering_bounty',('left_endpoint',)); parent=self._wait('bounty_parent',8,'进入悬赏令')
         self._act_on(parent,'daily_card',('bounty_parent',)); return self._wait('bounty_lobby',8,'进入每日悬赏')
     def _return_home(self,image):
         chain=[('bounty_lobby','bounty_parent'),('bounty_parent','gathering'),('gathering','home')]
@@ -112,13 +112,16 @@ class DailyTrialFlow:
                 lobby=self._wait('bounty_lobby',12,'返回悬赏大厅'); after=self._remaining(lobby)
                 if after != remaining-1: self._fail('奖励次数未确认恰好减少1，不能确认完成。')
                 return lobby,after,dict(ultimate_attempted=attempted,ultimate_activated=activated)
-            if self._hit('battle_intro',image) or (self._hit('ultimate_ready',image) and not self._hit('boss_hud_A_80',image)):
+            cut_in=attempted and self._hit('ultimate_cut_in',image)
+            if attempted and (cut_in or self._hit('ultimate_ready',image)):
+                battle_seen=True
+                if cut_in:
+                    activated=True
+                    if activation_evidence is not None: activation_evidence['activated']=True
+                self.pause(); continue
+            if combat_end is None and (self._hit('battle_intro',image) or (self._hit('ultimate_ready',image) and not self._hit('boss_hud_A_80',image))):
                 battle_seen=True
                 if now>start_end: self._fail('战斗HUD等待超过60秒，需人工处理。')
-                self.pause(); continue
-            if attempted and self._hit('ultimate_cut_in',image):
-                battle_seen=True; activated=True
-                if activation_evidence is not None: activation_evidence['activated']=True
                 self.pause(); continue
             if self._hit('battle_hud_ready',image):
                 battle_seen=True; combat_end=combat_end or now+180; receipt_end=receipt_end or combat_end+30
