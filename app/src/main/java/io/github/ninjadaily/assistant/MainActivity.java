@@ -9,6 +9,8 @@ import android.graphics.Paint;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
@@ -106,6 +108,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         for (String[] item:names) {
             text(body,item[1],14); EditText e=new EditText(this); e.setSingleLine(true); e.setInputType(2);
             e.setText(prefs.getString("daily_budget_"+item[0],"0")); body.addView(e); dailyBudgets.put(item[0],e);
+            e.addTextChangedListener(new TextWatcher() { public void beforeTextChanged(CharSequence s,int start,int count,int after) {} public void onTextChanged(CharSequence s,int start,int before,int count) { updateDailySummary(); } public void afterTextChanged(Editable s) {} });
         }
         text(body,"画面区域（可选）",19);
         text(body,"留空仅适用于完整 16:9 横屏。长屏请填写游戏画面的 x,y,宽,高（截图物理像素），例如 120,0,1280,720。尺寸可在诊断报告查看。",14);
@@ -151,11 +154,13 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
                         text(tasks,name,13); Spinner spinner=new Spinner(this); List<String> values=new ArrayList<>();
                         for (int j=0;j<allowed.length();j++) values.add(allowed.optString(j));
                         spinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values)); tasks.addView(spinner); taskInputs.put(name,spinner);
+                        String restored=TodayPlan.restoreOption(prefs.getString("option_"+id+"_"+name,""),values); if (restored!=null) spinner.setSelection(values.indexOf(restored));
                     }
                     if (!taskInputs.isEmpty()) optionInputs.put(id,taskInputs);
                 }
                 if (id.equals("rewards")) text(tasks,"聚合邮件、忍阶和战令；与这三个单项只能选择一种。",13);
-            } updatePlanLabel();
+            }
+            List<String> restored=TodayPlan.restoreOrder(prefs.getString("task_order",""),plan.selected()); plan.clear(); for (String id:restored) plan.setSelected(id,true); updatePlanLabel();
         } catch (Exception e) { text(tasks,"任务目录尚未就绪",14); }
     }
     private void clearSelections() {
@@ -172,12 +177,12 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         if (selectedPlan!=null) selectedPlan.setText(plan.selected().isEmpty()?"执行顺序：尚未选择":"执行顺序："+String.join(" → ",plan.selected()));
     }
     private void retryLastRun() {
-        try {
-            JSONObject prepared=new JSONObject(coordinator.prepareRetry());
+        if (!coordinator.prepareRetryAsync(raw -> { try {
+            JSONObject prepared=new JSONObject(raw);
             String message=prepared.optString("message","无法准备重试");
             if (!prepared.optString("state").equals("ready")) { state.setText(message); return; }
             if (!coordinator.startRetry(prepared.getJSONObject("request").toString(),message)) updated();
-        } catch (Exception e) { state.setText(String.format(java.util.Locale.ROOT,"重试记录格式异常：%s",e.getMessage())); }
+        } catch (Exception e) { state.setText(String.format(java.util.Locale.ROOT,"重试记录格式异常：%s",e.getMessage())); } })) state.setText("已有任务或停止操作正在处理");
     }
     private String request() throws Exception {
         JSONArray selected=new JSONArray();
@@ -212,10 +217,12 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
     private void save() {
         if (showingTest || viewport==null) return;
         int minutes=20; int checkedId=timeLimit==null?-1:timeLimit.getCheckedRadioButtonId(); if (checkedId!=-1) minutes=(Integer)findViewById(checkedId).getTag();
-        SharedPreferences.Editor edit=prefs.edit().putString("viewport",viewport.getText().toString()).putBoolean("skip_completed",skipCompleted!=null && skipCompleted.isChecked()).putInt("time_minutes",minutes);
+        SharedPreferences.Editor edit=prefs.edit().putString("viewport",viewport.getText().toString()).putBoolean("skip_completed",skipCompleted!=null && skipCompleted.isChecked()).putInt("time_minutes",minutes).putString("task_order",String.join(",",plan.selected()));
         for (Map.Entry<String,CheckBox> e:selections.entrySet()) edit.putBoolean("select_"+e.getKey(),e.getValue().isChecked());
         for (Map.Entry<String,EditText> e:budgets.entrySet()) edit.putString("budget_"+e.getKey(),e.getValue().getText().toString());
-        for (Map.Entry<String,EditText> e:dailyBudgets.entrySet()) edit.putString("daily_budget_"+e.getKey(),e.getValue().getText().toString()); edit.apply();
+        for (Map.Entry<String,EditText> e:dailyBudgets.entrySet()) edit.putString("daily_budget_"+e.getKey(),e.getValue().getText().toString());
+        for (Map.Entry<String,Map<String,Spinner>> task:optionInputs.entrySet()) for (Map.Entry<String,Spinner> option:task.getValue().entrySet()) edit.putString("option_"+task.getKey()+"_"+option.getKey(),String.valueOf(option.getValue().getSelectedItem()));
+        edit.apply();
     }
     private String summary() {
         if (coordinator.report.isEmpty()) return "暂无结果。未执行不会显示为完成。";
@@ -243,9 +250,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         try {
             JSONObject value=new JSONObject(coordinator.dashboard);
             if (value.has("error")) { today.setText("今日本地记录不可用："+value.optString("error")); history.setText("暂无"); receipts.setText("暂无可用回执"); return; }
-            JSONObject reserved=value.optJSONObject("daily_reserved"); String remaining="请填写有效的每日上限以显示剩余量";
-            try { JSONObject limits=jsonLimits(dailyBudgets),left=new JSONObject(); for (String key:new String[]{"rice","patrol_rations","buns","coins"}) left.put(key,limits.optLong(key)-reserved.optLong(key)); remaining=budgetSummary(left); } catch (Exception ignored) {}
-            today.setText("账本日："+value.optString("day")+"；边界："+value.optString("boundary")+"\n今日已预留："+budgetSummary(reserved)+"\n按当前每日上限剩余："+remaining);
+            updateDailySummary(value);
             JSONArray taskRows=value.optJSONArray("tasks"); int pending=0;
             if (taskRows!=null) for (int i=0;i<taskRows.length();i++) {
                 JSONObject row=taskRows.getJSONObject(i); String id=row.optString("id"),source=row.optString("source","local"),stateCode=row.optString("state","unknown");
@@ -260,6 +265,13 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
             history.setText(recent.toString()); JSONArray receiptRows=value.optJSONArray("receipts"); receipts.setText(receiptRows==null || receiptRows.length()==0?"暂无可用回执":"仅在本应用私有目录预览，共 "+receiptRows.length()+" 张");
             if (receiptRows!=null) for (int i=receiptRows.length()-1;i>=Math.max(0,receiptRows.length()-10);i--) { JSONObject row=receiptRows.getJSONObject(i); String path=row.optString("path"); button(receiptControls,row.optString("task_id")+" · "+row.optString("created_at"),v -> previewReceipt(path)); }
         } catch (Exception e) { today.setText("今日本地记录格式异常"); history.setText("暂无"); receipts.setText("暂无可用回执"); }
+    }
+    private void updateDailySummary() { try { updateDailySummary(new JSONObject(coordinator.dashboard)); } catch (Exception ignored) {} }
+    private void updateDailySummary(JSONObject value) {
+        if (today==null || dailyBudgets.isEmpty() || value.has("error")) return;
+        JSONObject reservedJson=value.optJSONObject("daily_reserved"); Map<String,Integer> reserved=new LinkedHashMap<>(); Map<String,String> limits=new LinkedHashMap<>();
+        for (String key:new String[]{"rice","patrol_rations","buns","coins"}) { reserved.put(key,reservedJson==null?0:reservedJson.optInt(key)); EditText field=dailyBudgets.get(key); limits.put(key,field==null?"0":field.getText().toString()); }
+        today.setText("账本日："+value.optString("day")+"；边界："+value.optString("boundary")+"\n今日已预留："+budgetSummary(reservedJson)+"\n按当前每日上限剩余："+TodayPlan.remainingText(limits,reserved));
     }
     private String stateLabel(String code) {
         return switch(code) { case "completed","finished" -> "已完成"; case "checked_unverified" -> "已检查，未确认"; case "failed" -> "失败"; case "stopped" -> "已停止"; case "skipped" -> "已跳过"; case "interrupted" -> "曾中断"; case "blocked" -> "受阻"; default -> "未知"; };

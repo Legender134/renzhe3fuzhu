@@ -20,6 +20,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 
 /** Process-owned worker survives Activity recreation; no Activity retained by background work. */
 final class RunCoordinator {
@@ -99,9 +101,8 @@ final class RunCoordinator {
             return new String[]{stored.substring(requestStart,reportStart),stored.substring(reportStart)};
         } catch (Exception ignored) { return null; }
     }
-    String prepareRetry() {
+    private String prepareRetryValue() {
         if (api==null) return "{\"state\":\"failed\",\"message\":\"离线资源尚未就绪\",\"candidates\":[]}";
-        if (busy.get() || pendingStops.get()!=0) return "{\"state\":\"failed\",\"message\":\"已有任务或停止操作正在处理\",\"candidates\":[]}";
         String[] pair=decodeRetryPair(retryPair);
         if (pair==null) return "{\"state\":\"empty\",\"message\":\"没有可用的上次任务运行记录。\",\"candidates\":[]}";
         try { return api.callAttr("retry",pair[0],pair[1]).toString(); }
@@ -110,6 +111,17 @@ final class RunCoordinator {
                 .put("candidates",new org.json.JSONArray()).toString(); }
             catch (Exception ignored) { return "{\"state\":\"failed\",\"message\":\"无法读取重试记录\",\"candidates\":[]}"; }
         }
+    }
+    static void dispatchRetry(ExecutorService executor,Callable<String> work,Consumer<String> callback) {
+        executor.execute(() -> { try { callback.accept(work.call()); } catch (Exception e) { callback.accept("{\"state\":\"failed\",\"message\":\"无法准备重试\",\"candidates\":[]}"); } });
+    }
+    boolean prepareRetryAsync(Consumer<String> callback) {
+        if (api==null || pendingStops.get()!=0 || !busy.compareAndSet(false,true)) return false;
+        dispatchRetry(worker,this::prepareRetryValue,value -> {
+            busy.set(false);
+            main.post(() -> callback.accept(value));
+        });
+        return true;
     }
     private String prepareAssets() throws Exception {
         String identity;

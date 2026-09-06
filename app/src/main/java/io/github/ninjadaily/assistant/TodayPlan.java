@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
 
 final class TodayPlan {
     record CatalogTask(String id,boolean supported,boolean budgeted,boolean experimental) {}
@@ -48,5 +49,22 @@ final class TodayPlan {
         List<String> result=new ArrayList<>();
         for (CatalogTask task:tasks) if (task.supported && !task.budgeted && !task.experimental && !task.id.equals("rewards")) result.add(task.id);
         return result;
+    }
+    static List<String> restoreOrder(String saved,List<String> selectedCatalogOrder) {
+        List<String> result=new ArrayList<>(); HashSet<String> allowed=new HashSet<>(selectedCatalogOrder);
+        if (saved!=null && !saved.isEmpty()) for (String id:saved.split(",")) if (allowed.remove(id)) result.add(id);
+        for (String id:selectedCatalogOrder) if (allowed.remove(id)) result.add(id);
+        return result;
+    }
+    static String restoreOption(String saved,List<String> allowed) {
+        if (allowed.isEmpty()) return null;
+        return allowed.contains(saved)?saved:allowed.get(0);
+    }
+    static String remainingText(Map<String,String> limits,Map<String,Integer> reserved) {
+        try {
+            Map<String,Integer> parsed=parseLimits(limits);
+            return "饭团 "+(parsed.get("rice")-reserved.getOrDefault("rice",0))+"，特制兵粮丸 "+(parsed.get("patrol_rations")-reserved.getOrDefault("patrol_rations",0))+
+                "，包子 "+(parsed.get("buns")-reserved.getOrDefault("buns",0))+"，忍币 "+(parsed.get("coins")-reserved.getOrDefault("coins",0));
+        } catch (IllegalArgumentException e) { return "每日上限输入无效"; }
     }
 }

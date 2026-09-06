@@ -43,4 +43,17 @@ public class TodayPlanTest {
             new TodayPlan.CatalogTask("bounty",true,false,true)));
         assertEquals(Arrays.asList("launch","mail"),selected);
     }
+
+    @Test public void savedOrderAndOptionRestoreOnlyCurrentCatalogValues() {
+        assertEquals(Arrays.asList("quiz","mail"),TodayPlan.restoreOrder("quiz,removed,mail",Arrays.asList("mail","quiz")));
+        assertEquals("solo",TodayPlan.restoreOption("solo",Arrays.asList("team","solo")));
+        assertEquals("team",TodayPlan.restoreOption("obsolete",Arrays.asList("team","solo")));
+        assertNull(TodayPlan.restoreOption("anything",List.of()));
+    }
+
+    @Test public void dailyRemainderReportsInvalidInputInsteadOfKeepingOldValue() {
+        assertEquals("饭团 3，特制兵粮丸 0，包子 0，忍币 0",TodayPlan.remainingText(
+            Map.of("rice","5","patrol_rations","0","buns","0","coins","0"),Map.of("rice",2,"patrol_rations",0,"buns",0,"coins",0)));
+        assertEquals("每日上限输入无效",TodayPlan.remainingText(Map.of("rice","bad"),Map.of("rice",2)));
+    }
 }
