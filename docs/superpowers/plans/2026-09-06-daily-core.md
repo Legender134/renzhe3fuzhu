@@ -67,3 +67,6 @@
 - [ ] Rebuild pinned assets; run Python suite, both ABI Java tests, Android lint and assemble both debug APKs using existing offline toolchain/signing identity.
 - [ ] Install x86_64 upgrade in MuMu; verify persistent dashboard, manual correction, limits, retry, cancellation and at least available daily path. Record exact conditions, failures and phone-only gaps.
 - [ ] Deliver 0.3 candidate APKs with hashes and precise supported/experimental scope. Preserve all old evidence. Inventory task local-only state as keep/archive/cleanup candidates without mutations.
+
+## Execution checkpoint
+Tasks 1 and 2 implementation and review gates are complete. Task 3 closed-flow source/test gate is complete; complete real-APK public battle, receipt preview and counter-zero repeat remain unverified. Latest public pilot stops on refresh cooldown, and latest readonly retest timed out entering the bounty parent page. This remains an experimental candidate, not a verified complete daily-battle module. Task 4 builds and targeted regression are complete; final whole-branch review and artifact packaging follow. Exact device evidence and limits are consolidated in docs/validation/2026-09-06-daily-core.md.
