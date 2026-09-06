@@ -40,7 +40,7 @@
 
 单独准备资源可运行 `python scripts/prepare_vendor.py` 和 `python scripts/prepare_android_native.py --download`。每次更改资源后都重新准备，生成的资源 SHA-256 绑定手机的提取缓存；Gradle 会拒绝资源内容与标识不一致的构建。生成的 `assets/mr3a`、Python `maa` 和 `jniLibs` 不纳入源码提交。
 
-Python 行为测试：安装 `pytest`、`numpy`、`opencv-python` 后运行 `python -m pytest tests -q`。使用桌面 Maa 原生库的集成测试还需设置 `MAA_NATIVE_DIR`，未设置会跳过对应项目；Android 原生包不能当作 Windows 库使用。设备实测始终独立于单元测试，详见 [验证记录](validation/2026-09-06-android.md)。
+Python 行为测试：安装 `pytest`、`numpy`、`opencv-python` 后运行 `python -m pytest tests -q`。使用桌面 Maa 原生库的集成测试还需设置 `MAA_NATIVE_DIR`，未设置会跳过对应项目；Android 原生包不能当作 Windows 库使用。设备实测始终独立于单元测试，详见 [本版验证记录](validation/2026-09-06-expansion.md)。
 
 ## 第三方来源
 
