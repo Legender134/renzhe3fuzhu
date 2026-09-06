@@ -2,6 +2,7 @@
 from copy import deepcopy
 
 from .policy import validate_request
+from .budget import TASK_COSTS, retry_remaining
 
 
 _REPORT_STATES = {
@@ -11,7 +12,8 @@ _REPORT_STATES = {
 
 
 def _retry_budgets(request, report):
-    """Task 3 may narrow these using the run's remaining-budget ledger."""
+    if set(request['tasks']) & set(TASK_COSTS) or 'budget' in report:
+        return retry_remaining(request,report)
     return deepcopy(request.get('budgets')) if 'budgets' in request else None
 
 

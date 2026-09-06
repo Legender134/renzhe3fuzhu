@@ -1,0 +1,94 @@
+"""Closed resource entry graphs and read-only predicates.
+
+Navigation visuals derive from pinned MR3A. Additional small neutral UI templates
+and exact cost ROIs derive from inspected controller frames; local-ui-origin.json.
+Receipt predicates are conservative candidates, not device-validated receipts.
+"""
+import json
+from copy import deepcopy
+
+
+def resource_graphs(source):
+    pipeline=source/'assets/resource/pipeline'
+    def visual(file,name):
+        return deepcopy(json.loads((pipeline/(file+'.json')).read_text('utf-8'))[name]['recognition'])
+    nodes={}
+    def add(name,reco):
+        nodes['预算_'+name]=dict(recognition=reco,action={'type':'DoNothing'},next=[],on_error=[],timeout=1000,pre_delay=0,post_delay=0)
+    def ocr(name,roi,text): add(name,{'type':'OCR','param':{'roi':roi,'expected':[text],'threshold':.8}})
+    def template(name,roi,file,threshold=.94): add(name,{'type':'TemplateMatch','param':{'roi':roi,'template':[file],'threshold':[threshold]}})
+    def both(name,*parts,target=0): add(name,{'type':'And','param':{'all_of':['预算_'+p for p in parts],'box_index':target}})
+    for task,name in [('house_training','预算修炼entry'),('village','预算扫荡entry'),('patrol','预算巡逻entry')]:
+        nodes[name]=dict(action={'type':'Custom','param':{'custom_action':'BudgetedResourceFlow','custom_action_param':{'task':task}}},
+                         next=[],on_error=[],timeout=1000,pre_delay=0,post_delay=0)
+    add('home',visual('小屋修炼','小屋修炼回到主页面'))
+    add('back_icon',visual('小屋修炼','小屋返回'))
+    add('house_icon',visual('小屋修炼','识别忍者小屋'))
+    both('enter_house','home','house_icon',target=1)
+    ocr('house_book',[1031,3,245,133],r'^小屋图鉴$')
+    ocr('house_shop',[1031,3,245,133],r'^小屋商店$')
+    both('house_page','house_book','house_shop')
+    ocr('training_idle_text',[265,665,125,40],r'^忍者修炼$')
+    both('training_idle','house_page','training_idle_text',target=1)
+    add('training_finished_icon',visual('小屋修炼',' 修炼完成'))
+    both('training_finished','house_page','training_finished_icon',target=1)
+    ocr('training_clock',[15,528,503,190],r'^(?:\d+小时)?(?:\d+分)?\d+秒$|^\d+小时\d+分$')
+    both('house_active','house_page','training_clock')
+    ocr('training_panel_text',[961,578,183,44],r'^修炼完成后可获得$')
+    ocr('training_start_text',[1065,638,131,49],r'^开始修炼$')
+    template('training_rice',[988,630,68,67],'local-training-rice.png')
+    ocr('training_cost',[1035,669,27,27],r'^5$')
+    both('house_start','house_page','training_panel_text','training_rice','training_cost','training_start_text',target=4)
+    ocr('training_prompt',[420,330,440,85],r'^是否消耗5饭团继续进行修炼[?？]?$')
+    ocr('training_confirm',[865,488,226,80],r'^确定$')
+    both('house_continue','house_page','training_prompt','training_confirm',target=2)
+    add('hall_icon',visual('忍村试炼','忍村试炼点击集会所'))
+    both('enter_hall','home','hall_icon',target=1)
+    add('hall_page',visual('忍村试炼','忍村试炼集会所主页'))
+    add('trial_tile',visual('忍村试炼','点击忍村试炼'))
+    both('enter_village','hall_page','trial_tile',target=1)
+    ocr('trial_title',[95,10,260,95],r'^忍村试炼$')
+    ocr('trial_list',[20,630,185,67],r'^关卡列表$')
+    both('village_page','trial_title','trial_list')
+    ocr('sweep_text',[827,630,87,44],r'^扫荡$')
+    template('sweep_rice',[909,621,50,51],'local-sweep-rice.png')
+    ocr('sweep_cost',[950,638,22,28],r'^5$')
+    nodes['预算_sweep_cost']['recognition']['param']['only_rec']=True
+    # Yellow enabled button is the inspected signal for current unlocked stage.
+    template('sweep_enabled',[809,625,46,47],'local-sweep-enabled.png')
+    ocr('sweep_remaining_label',[1050,581,165,40],r'^剩余挑战次数[:：]$')
+    ocr('sweep_remaining_digit',[1199,585,23,28],r'^[12]$')
+    nodes['预算_sweep_remaining_digit']['recognition']['param']['only_rec']=True
+    both('sweep_remaining','sweep_remaining_label','sweep_remaining_digit')
+    both('village_sweep','village_page','sweep_enabled','sweep_rice','sweep_cost','sweep_remaining','sweep_text',target=5)
+    ocr('spirit_icon',[10,152,301,450],r'^通灵兽$')
+    both('enter_spirit','home','spirit_icon',target=1)
+    add('spirit_page',visual('通灵巡逻','通灵兽巡逻页面'))
+    ocr('patrol_button',[906,633,267,80],r'^巡逻$')
+    both('enter_patrol','spirit_page','patrol_button',target=1)
+    ocr('patrol_claim_text',[874,619,339,95],r'^领取巡逻奖励$')
+    both('patrol_finished','spirit_page','patrol_claim_text',target=1)
+    ocr('patrol_title',[100,10,245,80],r'^通灵兽巡逻$')
+    ocr('patrol_route',[0,160,160,70],r'^忍村$')
+    ocr('patrol_hours',[340,184,240,57],r'^普通巡逻[:：·.]?\s*2小时$')
+    ocr('patrol_cost_label',[938,186,78,55],r'^消耗[:：]?$')
+    ocr('patrol_cost',[1070,187,53,49],r'^[xX×]2$')
+    template('patrol_rations',[1018,192,51,38],'local-patrol-rations.png')
+    template('patrol_no_food',[1161,171,91,90],'local-patrol-no-food.png',.97)
+    template('patrol_selected',[2,143,163,20],'local-patrol-selected.png',.97)
+    ocr('patrol_start_text',[1034,626,171,56],r'^开始巡逻$')
+    both('patrol_detail','patrol_title','patrol_route','patrol_hours')
+    # Route selection itself is safe; cost/food/selected state checked anew at start.
+    both('select_patrol','patrol_title','patrol_route','patrol_hours',target=1)
+    both('patrol_start','patrol_detail','patrol_cost_label','patrol_cost','patrol_rations','patrol_no_food','patrol_selected','patrol_start_text',target=6)
+    # No generic affirmative fallback: these candidates intentionally reject ordinary
+    # dialogs. Positive post-spend screenshots are still required for validation.
+    ocr('patrol_active_text',[0,0,1280,720],r'^巡逻中$')
+    ocr('patrol_clock',[0,0,1280,720],r'^(?:剩余时间[:：]?)?\d+小时\d+分(?:\d+秒)?$|^(?:剩余时间[:：]?)?\d+分\d+秒$')
+    both('patrol_active','spirit_page','patrol_active_text','patrol_clock')
+    ocr('sweep_reward_title',[0,0,1280,720],r'^(?:扫荡完成|扫荡奖励)$')
+    ocr('sweep_reward_confirm',[438,523,439,193],r'^确定$')
+    both('village_receipt','sweep_reward_title','sweep_reward_confirm',target=1)
+    for name,page in [('house_back','house_page'),('village_back','village_page'),('hall_back','hall_page'),('spirit_back','spirit_page')]:
+        both(name,page,'back_icon',target=1)
+    return {'预算资源':nodes}

@@ -9,7 +9,7 @@ class Bridge:
     def onStatus(self,value): pass
 
 def test_catalog_public_json_and_unknown_request_rejection():
-    assert len(json.loads(api.catalog(ROOT))['tasks'])==18
+    assert len(json.loads(api.catalog(ROOT))['tasks'])==19
     result=json.loads(api.run(ROOT,'not-a-library',Bridge(),'{"tasks":["unknown"]}'))
     assert result['state']=='failed'
     assert '未知任务' in result['message']
@@ -26,7 +26,7 @@ def test_progress_keeps_human_task_name_after_internal_node_notifications(monkey
     class ReportingBridge(Bridge):
         def onStatus(self,value): messages.append(json.loads(value))
     class Engine:
-        def __init__(self,*args): self.notify=args[-1]
+        def __init__(self,*args,**kwargs): self.notify=args[-1]
         def execute(self,item):
             self.notify('领取邮件_find_internal_node')
             return dict(id=item['id'],name=item['name'],state='checked_unverified',reason='test',evidence=[])
@@ -40,7 +40,7 @@ def test_progress_keeps_human_task_name_after_internal_node_notifications(monkey
 def test_diagnostic_capture_failure_does_not_erase_successful_resource_load(monkeypatch):
     from ninja_daily import runtime
     class Engine:
-        def __init__(self,*args):
+        def __init__(self,*args,**kwargs):
             from types import SimpleNamespace
             self.session=SimpleNamespace(capture_metrics={'conversion_ms':2100})
         def diagnose(self): raise RuntimeError('截图失败或超时')
@@ -55,7 +55,7 @@ def test_diagnostic_capture_failure_does_not_erase_successful_resource_load(monk
 def test_failed_first_task_marks_remaining_selected_tasks_as_unstarted(monkeypatch):
     from ninja_daily import runtime
     class Engine:
-        def __init__(self,*args): pass
+        def __init__(self,*args,**kwargs): pass
         def execute(self,item):
             return dict(id=item['id'],name=item['name'],state='failed',reason='blocked',evidence=[])
     monkeypatch.setattr(runtime,'Engine',Engine)
@@ -69,7 +69,7 @@ def test_user_stop_marks_every_unstarted_selection_without_executing_it(monkeypa
     from ninja_daily import runtime
     executed=[]
     class Engine:
-        def __init__(self,*args): pass
+        def __init__(self,*args,**kwargs): pass
         def stop(self): pass
         def execute(self,item):
             executed.append(item['id']); api.stop()

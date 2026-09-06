@@ -12,6 +12,7 @@ from pathlib import Path
 import shutil
 import sys
 from copy import deepcopy
+from resource_graphs import resource_graphs
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMIT = 'e0c17b978aa350da823721f7cbdc8b0b65620d46'
@@ -139,12 +140,17 @@ def curate(source,vendor):
         path=source/'assets/resource/pipeline'/(name+'.json')
         walk(json.loads(path.read_text('utf-8')))
         copy(path,vendor/'resource/pipeline'/(name+'.json'))
-    for name,graph in free_graphs(source).items():
+    for name,graph in dict(free_graphs(source),**resource_graphs(source)).items():
         walk(graph)
         write_json(vendor/'resource/pipeline'/(name+'.json'),graph)
     copy(source/'assets/resource/data/老板娘问答.json',vendor/'resource/data/老板娘问答.json')
     images=source/'assets/resource/image'
     for name in sorted(templates):
+        if name.startswith('local-'):
+            origin=json.loads((vendor/'local-ui-origin.json').read_text('utf-8'))[name]
+            if hashlib.sha256((vendor/'resource/image'/name).read_bytes()).hexdigest()!=origin['sha256']:
+                raise ValueError('Local UI template hash mismatch: '+name)
+            continue
         matches=list(images.rglob(name))
         if len(matches)!=1: raise ValueError('Missing/ambiguous template: '+name)
         copy(matches[0],vendor/'resource/image'/name)
@@ -157,7 +163,10 @@ def curate(source,vendor):
                  'Startup/quiz recognizers derive from upstream startup/arena definitions; no original edges or learning modules imported',
                  '409-row resource/data/老板娘问答.json copied byte-for-byte; runtime matching is local exact-only and read-only',
                  'Only Count and ResetCount callbacks retained; decorators use in-process registry',
-                 'Runtime policy removes paid, gift, consumption and unsafe branch execution'],
+                 'Runtime policy removes broad paid, gift, consumption and unsafe branch execution',
+                 'Three closed budget custom-action entries use exact current-frame price/currency/target checks and shared run reservations',
+                 'Local neutral resource UI crops and normalized coordinates documented in local-ui-origin.json; full account frames excluded',
+                 'Post-consumption receipt predicates are conservative candidates without recorded positive device validation'],
         files={str(p.relative_to(vendor)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest()
                for p in sorted(vendor.rglob('*')) if p.is_file() and p.name!='provenance.json'}))
 

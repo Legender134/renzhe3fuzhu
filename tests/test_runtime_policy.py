@@ -28,11 +28,12 @@ def test_guards_win_over_nested_callback_overrides():
 def test_zero_budget_skips_consuming_task():
     assert prepare_task(ROOT, "patrol", {}, {"rice":0})["state"] == "skipped"
 
-def test_positive_ordinary_budgets_do_not_enable_unimplemented_consumption():
-    for task,resource in [('patrol','特制兵粮丸'),('village','饭团')]:
-        item=prepare_task(ROOT,task,{},dict(rice=100,buns=100,coins=100))
-        assert item['state']=='skipped'
-        assert resource in item['reason']
+def test_ordinary_budget_never_substitutes_for_special_patrol_rations():
+    item=prepare_task(ROOT,'patrol',{},dict(rice=100,buns=100,coins=100))
+    assert item['state']=='skipped' and '特制兵粮丸' in item['reason']
+    assert prepare_task(ROOT,'village',{},dict(rice=5))['state']=='ready'
+    assert prepare_task(ROOT,'shop',{},dict(coins=100))['state']=='skipped'
+
 
 def test_request_rejects_unknown_fields_and_noninteger_budget():
     for r in [{"tasks":["rice"],"shell":"x"},{"tasks":["rice"],"budgets":{"rice":True}}]:

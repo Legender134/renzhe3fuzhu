@@ -131,7 +131,7 @@ def test_api_marks_appended_results_with_explicit_unstarted_flag(monkeypatch):
         def onStatus(self, value): pass
 
     class Engine:
-        def __init__(self, *args): pass
+        def __init__(self, *args, **kwargs): pass
         def execute(self, item):
             return row(item["id"], "failed")
 
@@ -155,4 +155,4 @@ def test_stop_before_unsupported_items_does_not_make_them_retryable():
     assert rows["arena"]["state"] == "blocked" and "unstarted" not in rows["arena"]
     assert rows["patrol"]["state"] == "skipped" and "unstarted" not in rows["patrol"]
     assert rows["mail"]["state"] == "skipped" and rows["mail"]["unstarted"] is True
-    assert retry_request(request, result) == {"tasks": ["mail"]}
+    assert retry_request(request, result) == {"tasks": ["mail"], 'budgets':{'rice':0,'buns':0,'coins':0,'patrol_rations':0}}

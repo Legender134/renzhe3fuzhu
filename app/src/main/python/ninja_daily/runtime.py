@@ -32,14 +32,14 @@ def bounded(job,seconds,session=None,require_success=True):
     return job
 
 class Engine:
-    def __init__(self,root,library_dir,bridge,stop_event,viewport=None,notify=None,log_dir=None):
+    def __init__(self,root,library_dir,bridge,stop_event,viewport=None,notify=None,log_dir=None,ledger=None):
         self.root=Path(root)
         self.version=load_native(library_dir,log_dir or self.root.parent/'logs')
         from maa.resource import Resource
         from maa.tasker import Tasker
         self.session=BridgeSession(bridge,viewport,stop_event)
         self.resource=Resource()
-        self.callbacks=register_callbacks(self.resource,self.session,self.root)
+        self.callbacks=register_callbacks(self.resource,self.session,self.root,ledger)
         bounded(self.resource.post_bundle(self.root/'resource'),90)
         self.controller=make_controller(self.session)
         if not self.controller.set_screenshot_use_raw_size(True): raise RuntimeError('无法设置原始截图尺寸')
@@ -77,6 +77,9 @@ class Engine:
         detail=job.get()
         nodes=[] if detail is None else [dict(name=n.name,success=n.completed and (n.action is None or n.action.success)) for n in detail.nodes]
         result=classify(item['id'],nodes,job.succeeded and not self.session.failure and not timed_out,self.session.stopped())
+        from .budget import TASK_COSTS
+        if item['id'] in TASK_COSTS and result['state'] not in ('failed','stopped'):
+            result=getattr(self.session,'resource_result',dict(state='checked_unverified',reason='没有限定消费回执。',evidence=[]))
         if self.session.failure: result['reason']=self.session.failure
         if timed_out: result['reason']='单项任务超过180秒，已停止。'
         return dict(id=item['id'],name=item['name'],**result)

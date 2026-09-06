@@ -1,0 +1,80 @@
+{
+  "local-training-rice.png": {
+    "source": "controller-inspected local game UI; no resource spend",
+    "date": "2026-09-06",
+    "private_frame": "expansion-004-training-panel.png",
+    "normalized_roi": [
+      992,
+      633,
+      46,
+      54
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "bdaaa2de559aea9764ec49168bac6d701e222c08f275febe7eac225f2f9bcb9e"
+  },
+  "local-sweep-rice.png": {
+    "source": "controller-inspected local game UI; no resource spend",
+    "date": "2026-09-06",
+    "private_frame": "expansion-009-village.png",
+    "normalized_roi": [
+      913,
+      627,
+      38,
+      39
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "f888d00443eecd13211e8fc59bc452304032cb7bdf0c403335b879abe33f3e90"
+  },
+  "local-sweep-enabled.png": {
+    "source": "controller-inspected local game UI; no resource spend",
+    "date": "2026-09-06",
+    "private_frame": "expansion-009-village.png",
+    "normalized_roi": [
+      812,
+      631,
+      25,
+      35
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "3c908364d94c314b3fd3aa0bddf54089f865d49bcef18091c1a21525c7b4e3ea"
+  },
+  "local-patrol-rations.png": {
+    "source": "controller-inspected local game UI; no resource spend",
+    "date": "2026-09-06",
+    "private_frame": "03-patrol-detail.png",
+    "normalized_roi": [
+      1023,
+      198,
+      41,
+      29
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "fa1ca60f4338edf65fba0e68c01cc2c584908b88ef1d3fda7413b7bf1d9d93c3"
+  },
+  "local-patrol-no-food.png": {
+    "source": "controller-inspected local game UI; no resource spend",
+    "date": "2026-09-06",
+    "private_frame": "03-patrol-detail.png",
+    "normalized_roi": [
+      1166,
+      175,
+      82,
+      81
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "6a26ae9926c9a47b35893974c27c05c9133dcc6bb895ec778f043b08324a4dc4"
+  },
+  "local-patrol-selected.png": {
+    "source": "controller-inspected local game UI; no resource spend",
+    "date": "2026-09-06",
+    "private_frame": "03-patrol-detail.png",
+    "normalized_roi": [
+      5,
+      149,
+      154,
+      10
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "1927f0e39dbcd5a1d3b9e255c798038d0156fb65dc2f9ce761c51beb6e859030"
+  }
+}

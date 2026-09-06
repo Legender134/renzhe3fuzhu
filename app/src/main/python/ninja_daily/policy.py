@@ -1,6 +1,7 @@
 """Policy applied after options and again to every callback Context mutation."""
 from copy import deepcopy
 from .catalog import load_catalog
+from .budget import BudgetLedger, TASK_COSTS, validate_limits
 
 DENIED = ('使用钥匙召唤', '花费忍币召唤', '给特定好友送饭团', '全部回赠', '赠送包子图片',
           '赠送好友饭团下滑', '确定继续修炼', '点击开始巡逻', '选择额外食物', '选择炭烧牛排',
@@ -71,15 +72,14 @@ def validate_request(request):
     if not isinstance(request, dict) or set(request) - {'tasks','options','budgets','viewport'}:
         raise ValueError('未知请求字段')
     tasks = request.get('tasks')
-    if not isinstance(tasks,list) or not tasks or len(tasks)>18 or len(set(tasks)) != len(tasks):
-        raise ValueError('任务列表必须非空、唯一且最多18项')
+    if not isinstance(tasks,list) or not tasks or len(tasks)>19 or len(set(tasks)) != len(tasks):
+        raise ValueError('任务列表必须非空、唯一且最多19项')
     if any(not isinstance(x,str) for x in tasks): raise ValueError('任务ID必须为字符串')
     for name in ('options','budgets'):
         if not isinstance(request.get(name,{}),dict): raise ValueError(name+'必须是对象')
     if set(request.get('options',{}))-set(tasks): raise ValueError('选项只允许属于已选择任务')
     budgets=request.get('budgets',{})
-    if set(budgets)-{'rice','buns','coins'}: raise ValueError('未知预算资源')
-    if any(type(v) is not int or v<0 or v>1000000 for v in budgets.values()): raise ValueError('预算必须为非负整数')
+    validate_limits(budgets)
     viewport=request.get('viewport')
     if viewport is not None and (not isinstance(viewport,list) or len(viewport)!=4 or any(type(x) is not int for x in viewport)):
         raise ValueError('视口必须为四个整数')
@@ -93,8 +93,9 @@ def prepare_task(root, task_id, options, budgets):
         if v not in item['options'][k]: raise ValueError('禁止开启资源消费')
     item['overrides']=guard_overrides({})
     item['state']='ready' if item['supported'] else 'blocked'
-    # These paths have no reviewed consumption implementation. Do not map patrol's
-    # special ration currency to rice, or suggest a positive budget enables them.
-    if task_id in {'patrol','village','shop'}:
-        item['state']='skipped'
+    if task_id in TASK_COSTS:
+        try: BudgetLedger(budgets).available(task_id)
+        except ValueError as exc:
+            item['state']='skipped'; item['reason']=str(exc)
+    if task_id == 'shop': item['state']='skipped'
     return item

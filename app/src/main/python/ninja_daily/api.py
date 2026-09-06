@@ -6,6 +6,7 @@ from pathlib import Path
 from .catalog import load_catalog
 from .policy import prepare_task,validate_request
 from .retry import retry_request
+from .budget import BudgetLedger, TASK_COSTS
 
 _lock=threading.Lock()
 _operation=threading.Lock()
@@ -63,16 +64,20 @@ def retry(request_json,report_json):
 def run(data_root,library_dir,bridge,request_json):
     global _engine
     if not _operation.acquire(False): return _json(dict(state='busy',task=None,message='已有任务或诊断正在运行',results=[]))
-    results=[]; items=[]; current=None
+    results=[]; items=[]; current=None; ledger=BudgetLedger({})
     try:
         if _quarantined: raise RuntimeError('先前引擎未停止，请重启应用')
         _stop.clear()
         request=validate_request(json.loads(request_json))
+        ledger=BudgetLedger(request.get('budgets',{}))
         items=[prepare_task(data_root,id_,request.get('options',{}).get(id_,{}),request.get('budgets',{})) for id_ in request['tasks']]
-        _publish(bridge,state='running',task=None,task_name='',total=len(items),message='准备离线资源',results=[])
+        _publish(bridge,state='running',task=None,task_name='',total=len(items),message='准备离线资源',results=[],budget=ledger.snapshot())
         from .runtime import Engine
         for item in items:
             if _stop.is_set() or bridge.isStopped(): break
+            if item['state']=='ready' and item['id'] in TASK_COSTS:
+                try: ledger.available(item['id'])
+                except ValueError as exc: item.update(state='skipped',reason=str(exc))
             if item['state']!='ready':
                 results.append(dict(id=item['id'],name=item['name'],state=item['state'],reason=item['reason'],evidence=[]))
                 continue
@@ -80,14 +85,14 @@ def run(data_root,library_dir,bridge,request_json):
             current=item
             # Fresh native Resource/Tasker and callback state for EACH task.
             _engine=Engine(data_root,library_dir,bridge,_stop,request.get('viewport'),
-                           lambda name:_publish(bridge,message=name))
+                           lambda name:_publish(bridge,message=name,budget=ledger.snapshot()),ledger=ledger)
             result=_engine.execute(item); results.append(result)
             current=None
             if result['state'] in ('failed','stopped'): break
             _engine=None
         final='stopped' if _stop.is_set() or bridge.isStopped() else ('failed' if any(x['state']=='failed' for x in results) else 'finished')
         _append_unstarted(items,results,'用户停止，未开始此项。' if final=='stopped' else '前项失败，未开始此项。')
-        return _publish(bridge,state=final,task=None,message='运行结束',results=results)
+        return _publish(bridge,state=final,task=None,message='运行结束',results=results,budget=ledger.snapshot())
     except Exception as exc:
         if _engine:
             try: _engine.stop()
@@ -96,7 +101,7 @@ def run(data_root,library_dir,bridge,request_json):
         if current:
             results.append(dict(id=current['id'],name=current['name'],state='stopped' if _stop.is_set() else 'failed',reason=str(exc),evidence=[]))
         _append_unstarted(items,results,'运行已中断，未开始此项。')
-        return _publish(bridge,state='stopped' if _stop.is_set() else 'failed',task=None,message=str(exc),results=results)
+        return _publish(bridge,state='stopped' if _stop.is_set() else 'failed',task=None,message=str(exc),results=results,budget=ledger.snapshot())
     finally:
         _engine=None; _operation.release()
 

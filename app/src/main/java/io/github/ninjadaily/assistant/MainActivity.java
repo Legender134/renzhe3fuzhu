@@ -61,7 +61,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         showingTest=false; selfTestVisible=false; selections.clear(); support.clear(); requiresBudget.clear(); budgets.clear(); renderedCatalog="";
         ScrollView scroll=new ScrollView(this); LinearLayout body=base(); scroll.addView(body); setContentView(scroll);
         text(body,"忍者日常助手",26);
-        text(body,"全部在本机运行。保持游戏横屏、前台、解锁。只开放已审核的免费操作；不购买、不送礼、不使用钥匙。",15);
+        text(body,"全部在本机运行。保持游戏横屏、前台、解锁。免费项目及明确设置预算的限定资源项目可用；不购买、不送礼、不使用钥匙。",15);
         permission=text(body,"",15); state=text(body,"",17);
         button(body,"开启无障碍服务",v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         button(body,"检查离线资源与截图",v -> { save(); coordinator.start("",true); });
@@ -72,8 +72,8 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         button(body,"清空选择",v -> clearSelections());
         tasks=new LinearLayout(this); tasks.setOrientation(LinearLayout.VERTICAL); body.addView(tasks);
         text(body,"普通资源预算",19);
-        text(body,"默认均为 0。填写预算不会开放未经审核的消耗操作；武库仅允许免费次数。",14);
-        String[][] names={{"rice","饭团"},{"buns","包子"},{"coins","忍币"}};
+        text(body,"默认均为 0，资源任务默认不选。饭团由修炼和扫荡共享；巡逻使用特制兵粮丸。修炼最多 1 次×5饭团，扫荡最多 2 次×5饭团，巡逻仅忍村 2小时、1次×2兵粮丸且不加食物。失败也保留预留额度，重试只用剩余预算；实际消费尚未验证。",14);
+        String[][] names={{"rice","饭团（修炼和扫荡共用）"},{"patrol_rations","特制兵粮丸（巡逻）"},{"buns","包子（未开放消费）"},{"coins","忍币（未开放消费）"}};
         for (String[] item:names) {
             text(body,item[1],14); EditText e=new EditText(this); e.setSingleLine(true); e.setInputType(2);
             e.setText(prefs.getString("budget_"+item[0],"0")); body.addView(e); budgets.put(item[0],e);
@@ -168,6 +168,9 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         try {
             JSONObject r=new JSONObject(coordinator.report); StringBuilder out=new StringBuilder(r.optString("message","运行结束"));
             JSONObject device=r.optJSONObject("device"); if (device!=null) out.append("\n物理截图尺寸：").append(device.optJSONArray("physical_size")).append("；页大小：").append(device.optLong("page_size"));
+            JSONObject ledger=r.optJSONObject("budget");
+            if (ledger!=null) out.append("\n授权预算预留（不代表游戏实际扣款）：").append(ledger.optJSONObject("reserved"))
+                .append("\n剩余预算：").append(ledger.optJSONObject("remaining"));
             JSONArray rows=r.optJSONArray("results"); if (rows!=null) for (int i=0;i<rows.length();i++) {
                 JSONObject row=rows.getJSONObject(i); String code=row.optString("state");
                 String label=switch(code) { case "completed" -> "已确认完成"; case "checked_unverified" -> "已检查，未确认完成"; case "failed" -> "失败"; case "stopped" -> "已停止"; case "skipped" -> "已跳过"; default -> "未执行"; };

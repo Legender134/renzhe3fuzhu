@@ -30,7 +30,7 @@ def test_only_audited_callbacks_exist_in_prepared_graph():
         if isinstance(value,list):
             for v in value: walk(v)
     walk(graph())
-    assert used=={'Count','ResetCount','DisableNode','OfflineQuizAnswer'}
+    assert used=={'Count','ResetCount','DisableNode','OfflineQuizAnswer','BudgetedResourceFlow'}
 
 def test_reward_aggregate_and_rice_paths_do_not_reach_gift_or_purchase():
     nodes=graph()
