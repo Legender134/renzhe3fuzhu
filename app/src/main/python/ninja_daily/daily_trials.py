@@ -52,9 +52,12 @@ class DailyTrialFlow:
     def _remaining(self,image):
         return next((n for n in range(5) if self._hit('remaining_%d'%n,image)),None)
     def _home(self):
-        home=self._image()
-        if not self._hit('home',home): self._fail('任务必须从已识别主页开始。')
-        return home
+        end=self.now()+8
+        while self.now()<=end:
+            image=self._raw()
+            if self._hit('home',image): return image
+            self.pause()
+        self._fail('识别主页等待超时。')
     def _actor_preflight(self,home):
         self._act_on(home,'home_actor',('home',)); actor=self._wait('actor_weili_jianxin',8,'忍者页面')
         self.evidence.append(dict(name='日常试炼_actor_weili_jianxin',success=True,kind='scope_gate'))

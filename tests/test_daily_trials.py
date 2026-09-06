@@ -73,6 +73,14 @@ def test_treasure_catalog_reports_only_the_observed_finite_entry_check():
     assert item['emulator_verified'] is True
     assert item['verification_scope']=='MuMu 实测扫描集会所两端 6 个入口后未识别到藏宝图入口并返回主页；仅验证有限入口检查，不支持藏宝图战斗。'
 
+def test_initial_home_gate_passively_waits_for_transient_transition():
+    session,flow=runner()
+    session.scenes['transient']=set()
+    captures=iter(['transient','home'])
+    session.capture=lambda: next(captures)
+    assert flow._home()=='home'
+    assert session.calls==[]
+
 def test_readonly_follows_actual_home_actor_gathering_lobby_and_full_return():
     session,flow=runner()
     result=flow.run_bounty(opts())
@@ -284,6 +292,7 @@ def test_stop_before_join_never_dispatches_join():
  ('home.png','日常试炼_home_actor'),('home.png','日常试炼_home_gathering'),
  ('current_roster_probe.png','日常试炼_actor_weili_jianxin'),
  ('candidate4_actor_failed.png','日常试炼_actor_weili_jianxin'),('gathering.png','日常试炼_gathering_bounty'),
+ ('candidate5_actor_split.png','日常试炼_actor_weili_jianxin'),
  ('gathering.png','日常试炼_left_endpoint'),('gathering_right.png','日常试炼_right_endpoint'),
  ('bounty_menu.png','日常试炼_daily_card'),('bounty_join.png','日常试炼_join_A'),
  ('bounty_reopen.png','日常试炼_join_expired'),
@@ -318,7 +327,7 @@ def test_native_private_positive_predicates(tmp_path,file,node):
         assert 585 <= hits[0].box.x < 715 and 645 <= hits[0].box.y < 710
 
 @pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
-def test_native_actor_variant_still_rejects_missing_actor_or_level(tmp_path):
+def test_native_actor_compound_rejects_missing_actor_level_or_style(tmp_path):
     import cv2,numpy as np
     from ninja_daily.runtime import Engine,bounded
     from maa.pipeline import JAnd
@@ -335,11 +344,13 @@ def test_native_actor_variant_still_rejects_missing_actor_or_level(tmp_path):
         detail=bounded(engine.tasker.post_recognition('And',recognition,frame),20,require_success=False).get()
         return any(n.recognition and n.recognition.hit for n in detail.nodes)
     assert hit(image)
-    # Keep the independent style ROI (y >= 130) intact in both mutations.
+    # Mutate each independent authorizer while preserving the other two.
     missing_actor=image.copy(); cv2.rectangle(missing_actor,(790,90),(900,129),(0,0,0),-1)
     missing_level=image.copy(); cv2.rectangle(missing_level,(940,90),(1140,129),(0,0,0),-1)
+    missing_style=image.copy(); cv2.rectangle(missing_style,(900,130),(1120,195),(0,0,0),-1)
     assert not hit(missing_actor)
     assert not hit(missing_level)
+    assert not hit(missing_style)
 
 @pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
 def test_native_predicates_reject_blank_and_wrong_scope(tmp_path):
@@ -393,13 +404,15 @@ def test_bounty_parent_requires_scoped_title_and_daily_card():
     assert title['roi']==[75,0,320,100]
     assert title['expected']==['^悬赏[令合]$']
 
-def test_actor_ocr_variant_keeps_exact_actor_and_full_level_boundary():
+def test_actor_ocr_components_keep_exact_actor_and_full_level_boundary():
     import json,re
     nodes=json.loads((REPO/'vendor/mr3a/resource/pipeline/日常试炼.json').read_text('utf-8'))
+    compound=nodes['日常试炼_actor_weili_jianxin']['recognition']['param']['all_of']
+    assert compound==['日常试炼_actor_name','日常试炼_actor_level','日常试炼_actor_style']
     actor=nodes['日常试炼_actor_name']['recognition']['param']
-    assert actor['roi']==[790,90,350,95]
-    pattern=re.compile(actor['expected'][0])
-    assert pattern.fullmatch('卫鲤Lv.120/120')
-    assert pattern.fullmatch('卫鲤V.120/120')
-    assert not pattern.fullmatch('卫鲤V.119/120')
-    assert not pattern.fullmatch('卫鲤鱼V.120/120')
+    level=nodes['日常试炼_actor_level']['recognition']['param']
+    assert actor['roi']==[790,90,160,95] and level['roi']==[900,90,240,75]
+    actor_pattern=re.compile(actor['expected'][0]); level_pattern=re.compile(level['expected'][0])
+    assert actor_pattern.fullmatch('卫鲤') and not actor_pattern.fullmatch('卫鲤鱼')
+    for value in ('Lv.120/120','Ly.120/120','V.120/120'): assert level_pattern.fullmatch(value)
+    assert not level_pattern.fullmatch('Lv.119/120')

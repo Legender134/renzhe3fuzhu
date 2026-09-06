@@ -93,9 +93,9 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
     if not _operation.acquire(False): return _json(dict(state='busy',task=None,message='已有任务或诊断正在运行',results=[]))
     results=[]; items=[]; current=None; ledger=BudgetLedger({}); journal=None; run_meta=None; started=time.monotonic()
     try:
+        _stop.clear()
         _begin_run(bridge,0,ledger.snapshot())
         if _quarantined: raise RuntimeError('先前引擎未停止，请重启应用')
-        _stop.clear()
         request=validate_request(json.loads(request_json))
         _publish(bridge,total=len(request['tasks']))
         deadline=started+request.get('time_limit_seconds',1200)

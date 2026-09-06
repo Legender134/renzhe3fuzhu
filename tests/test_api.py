@@ -111,3 +111,22 @@ def test_user_stop_during_capture_reports_user_stop_not_capture_failure(monkeypa
     assert result['state']=='stopped' and result['message']=='用户停止'
     assert result['results'][0]['state']=='stopped'
     assert result['results'][0]['reason']=='用户停止'
+
+def test_quarantine_diagnostic_is_not_hidden_by_prior_stop(monkeypatch):
+    monkeypatch.setattr(api,'_quarantined',[object()])
+    api._stop.set()
+    result=json.loads(api.run(ROOT,'unused',Bridge(),'{'+'"tasks":["mail"]}'))
+    assert result['state']=='failed'
+    assert result['message']=='先前引擎未停止，请重启应用'
+
+def test_stop_from_initial_status_callback_is_not_erased(monkeypatch):
+    from ninja_daily import runtime
+    class StopOnStatus(Bridge):
+        def onStatus(self,value): api.stop()
+    class Engine:
+        def __init__(self,*args,**kwargs): pytest.fail('stopped run cannot construct engine')
+    import pytest
+    monkeypatch.setattr(runtime,'Engine',Engine)
+    monkeypatch.setattr(api,'_quarantined',[])
+    result=json.loads(api.run(ROOT,'unused',StopOnStatus(),'{'+'"tasks":["mail"]}'))
+    assert result['state']=='stopped'

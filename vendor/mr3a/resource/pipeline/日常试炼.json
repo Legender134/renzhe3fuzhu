@@ -385,11 +385,36 @@
         "roi": [
           790,
           90,
-          350,
+          160,
           95
         ],
         "expected": [
-          "^卫鲤\\s*(?:Lv|V)[.]?120/120$"
+          "^卫鲤$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_actor_level": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          900,
+          90,
+          240,
+          75
+        ],
+        "expected": [
+          "^(?:Lv|Ly|V)[.]?120/120$"
         ],
         "threshold": 0.8
       }
@@ -434,6 +459,7 @@
       "param": {
         "all_of": [
           "日常试炼_actor_name",
+          "日常试炼_actor_level",
           "日常试炼_actor_style"
         ],
         "box_index": 0
