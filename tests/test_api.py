@@ -23,6 +23,13 @@ def test_new_run_early_journal_failure_does_not_inherit_prior_run_fields(tmp_pat
     assert 'journal' not in result and 'daily_budget' not in result
     assert result['task_name']=='' and result['total']==1
 
+def test_invalid_request_does_not_inherit_prior_run_fields():
+    api._publish(journal={'run_id':'old'},daily_budget={'limits':{'rice':99}},task_name='old',total=9)
+    result=json.loads(api.run(ROOT,'unused',Bridge(),'{'+'"tasks":"unknown"}'))
+    assert result['state']=='failed' and '任务列表' in result['message']
+    assert 'journal' not in result and 'daily_budget' not in result
+    assert result['task_name']=='' and result['total']==0
+
 def test_zero_budget_only_request_needs_no_native_runtime():
     result=json.loads(api.run(ROOT,'not-a-library',Bridge(),'{"tasks":["patrol"],"budgets":{"rice":0}}'))
     assert result['state']=='finished'
@@ -89,3 +96,18 @@ def test_user_stop_marks_every_unstarted_selection_without_executing_it(monkeypa
     assert executed==['mail']
     assert [r['state'] for r in result['results']]==['stopped','skipped','skipped']
     assert all('用户停止' in r['reason'] for r in result['results'][1:])
+
+def test_user_stop_during_capture_reports_user_stop_not_capture_failure(monkeypatch):
+    from ninja_daily import runtime
+    class Engine:
+        def __init__(self,*args,**kwargs): pass
+        def stop(self,*args): pass
+        def execute(self,item):
+            api.stop()
+            raise RuntimeError('日常试炼截图失败')
+    monkeypatch.setattr(runtime,'Engine',Engine)
+    monkeypatch.setattr(api,'_quarantined',[])
+    result=json.loads(api.run(ROOT,'unused',Bridge(),'{'+'"tasks":["mail"]}'))
+    assert result['state']=='stopped' and result['message']=='用户停止'
+    assert result['results'][0]['state']=='stopped'
+    assert result['results'][0]['reason']=='用户停止'

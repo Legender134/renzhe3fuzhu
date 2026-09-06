@@ -93,10 +93,11 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
     if not _operation.acquire(False): return _json(dict(state='busy',task=None,message='已有任务或诊断正在运行',results=[]))
     results=[]; items=[]; current=None; ledger=BudgetLedger({}); journal=None; run_meta=None; started=time.monotonic()
     try:
+        _begin_run(bridge,0,ledger.snapshot())
         if _quarantined: raise RuntimeError('先前引擎未停止，请重启应用')
         _stop.clear()
         request=validate_request(json.loads(request_json))
-        _begin_run(bridge,len(request['tasks']),ledger.snapshot())
+        _publish(bridge,total=len(request['tasks']))
         deadline=started+request.get('time_limit_seconds',1200)
         if storage_root is not None:
             from .journal import Journal
@@ -149,11 +150,12 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
             try: _engine.stop()
             except Exception: pass
             _quarantined.append(_engine)
+        failure_reason='用户停止' if _stop.is_set() else str(exc)
         if current:
-            results.append(dict(id=current['id'],name=current['name'],state='stopped' if _stop.is_set() else 'failed',reason=str(exc),evidence=[]))
+            results.append(dict(id=current['id'],name=current['name'],state='stopped' if _stop.is_set() else 'failed',reason=failure_reason,evidence=[]))
         _append_unstarted(items,results,'运行已中断，未开始此项。')
         final='stopped' if _stop.is_set() else 'failed'
-        fields=dict(state=final,task=None,message=str(exc),results=results,budget=ledger.snapshot())
+        fields=dict(state=final,task=None,message=failure_reason,results=results,budget=ledger.snapshot())
         if journal and run_meta:
             try: fields['journal']=journal.finish_run(run_meta['run_id'],results,final,time.monotonic()-started)
             except Exception as journal_exc: fields['journal_error']=str(journal_exc)

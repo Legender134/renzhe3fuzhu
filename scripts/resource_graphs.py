@@ -128,7 +128,7 @@ def daily_trial_nodes(source):
     add('daily_card',deepcopy(daily['点击每日悬赏']['recognition']))
     add('bounty_lobby',ocr([70,0,300,105],r'^每日悬赏$'))
     for count in range(5): add('remaining_%d'%count,ocr([85,145,250,60],r'^今日奖励剩余次数[:：]%d$'%count))
-    add('actor_name',ocr([790,90,350,95],r'^卫鲤\s*Lv[.]?120/120$'))
+    add('actor_name',ocr([790,90,350,95],r'^卫鲤\s*(?:Lv|V)[.]?120/120$'))
     add('actor_style',ocr([900,130,220,65],r'^流派[·.]?[剑创]心$'))
     both('actor_weili_jianxin','actor_name','actor_style')
     add('room_not_ready',ocr([930,610,340,100],r'^准备$'))

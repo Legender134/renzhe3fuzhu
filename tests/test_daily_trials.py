@@ -282,7 +282,8 @@ def test_stop_before_join_never_dispatches_join():
 @pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
 @pytest.mark.parametrize('file,node',[
  ('home.png','日常试炼_home_actor'),('home.png','日常试炼_home_gathering'),
- ('current_roster_probe.png','日常试炼_actor_weili_jianxin'),('gathering.png','日常试炼_gathering_bounty'),
+ ('current_roster_probe.png','日常试炼_actor_weili_jianxin'),
+ ('candidate4_actor_failed.png','日常试炼_actor_weili_jianxin'),('gathering.png','日常试炼_gathering_bounty'),
  ('gathering.png','日常试炼_left_endpoint'),('gathering_right.png','日常试炼_right_endpoint'),
  ('bounty_menu.png','日常试炼_daily_card'),('bounty_join.png','日常试炼_join_A'),
  ('bounty_reopen.png','日常试炼_join_expired'),
@@ -315,6 +316,30 @@ def test_native_private_positive_predicates(tmp_path,file,node):
         assert 0 <= hits[0].box.x < 420 and 610 <= hits[0].box.y < 710
     if node=='日常试炼_ranking_button':
         assert 585 <= hits[0].box.x < 715 and 645 <= hits[0].box.y < 710
+
+@pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
+def test_native_actor_variant_still_rejects_missing_actor_or_level(tmp_path):
+    import cv2,numpy as np
+    from ninja_daily.runtime import Engine,bounded
+    from maa.pipeline import JAnd
+    class Bridge:
+        def isReady(self): return True
+        def isStopped(self): return False
+        def isGameForeground(self): return True
+    engine=Engine(REPO/'app/src/main/assets/mr3a',os.environ['MAA_NATIVE_DIR'],Bridge(),None,log_dir=tmp_path/'logs')
+    image=cv2.imdecode(np.frombuffer((REPO/'.local/daily-core-device/candidate4_actor_failed.png').read_bytes(),np.uint8),1)
+    image=cv2.resize(image,(1280,720))
+    data=engine.resource.get_node_data('日常试炼_actor_weili_jianxin')
+    recognition=JAnd(**data['recognition']['param'])
+    def hit(frame):
+        detail=bounded(engine.tasker.post_recognition('And',recognition,frame),20,require_success=False).get()
+        return any(n.recognition and n.recognition.hit for n in detail.nodes)
+    assert hit(image)
+    # Keep the independent style ROI (y >= 130) intact in both mutations.
+    missing_actor=image.copy(); cv2.rectangle(missing_actor,(790,90),(900,129),(0,0,0),-1)
+    missing_level=image.copy(); cv2.rectangle(missing_level,(940,90),(1140,129),(0,0,0),-1)
+    assert not hit(missing_actor)
+    assert not hit(missing_level)
 
 @pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
 def test_native_predicates_reject_blank_and_wrong_scope(tmp_path):
@@ -367,3 +392,14 @@ def test_bounty_parent_requires_scoped_title_and_daily_card():
     title=nodes['日常试炼_bounty_parent_title']['recognition']['param']
     assert title['roi']==[75,0,320,100]
     assert title['expected']==['^悬赏[令合]$']
+
+def test_actor_ocr_variant_keeps_exact_actor_and_full_level_boundary():
+    import json,re
+    nodes=json.loads((REPO/'vendor/mr3a/resource/pipeline/日常试炼.json').read_text('utf-8'))
+    actor=nodes['日常试炼_actor_name']['recognition']['param']
+    assert actor['roi']==[790,90,350,95]
+    pattern=re.compile(actor['expected'][0])
+    assert pattern.fullmatch('卫鲤Lv.120/120')
+    assert pattern.fullmatch('卫鲤V.120/120')
+    assert not pattern.fullmatch('卫鲤V.119/120')
+    assert not pattern.fullmatch('卫鲤鱼V.120/120')
