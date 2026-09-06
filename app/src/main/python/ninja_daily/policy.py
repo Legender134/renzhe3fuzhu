@@ -74,17 +74,21 @@ def guard_overrides(value):
     return result
 
 def validate_request(request):
-    if not isinstance(request, dict) or set(request) - {'tasks','options','budgets','viewport'}:
+    if not isinstance(request, dict) or set(request) - {'tasks','options','budgets','daily_budgets','viewport','time_limit_seconds','skip_completed'}:
         raise ValueError('未知请求字段')
     tasks = request.get('tasks')
     if not isinstance(tasks,list) or not tasks or len(tasks)>19 or len(set(tasks)) != len(tasks):
         raise ValueError('任务列表必须非空、唯一且最多19项')
     if any(not isinstance(x,str) for x in tasks): raise ValueError('任务ID必须为字符串')
-    for name in ('options','budgets'):
+    for name in ('options','budgets','daily_budgets'):
         if not isinstance(request.get(name,{}),dict): raise ValueError(name+'必须是对象')
     if set(request.get('options',{}))-set(tasks): raise ValueError('选项只允许属于已选择任务')
     budgets=request.get('budgets',{})
     validate_limits(budgets)
+    validate_limits(request.get('daily_budgets',{}))
+    seconds=request.get('time_limit_seconds',1200)
+    if type(seconds) is not int or not 60 <= seconds <= 3600: raise ValueError('时间限制必须为60到3600秒整数')
+    if type(request.get('skip_completed',False)) is not bool: raise ValueError('跳过已完成必须为布尔值')
     viewport=request.get('viewport')
     if viewport is not None and (not isinstance(viewport,list) or len(viewport)!=4 or any(type(x) is not int for x in viewport)):
         raise ValueError('视口必须为四个整数')

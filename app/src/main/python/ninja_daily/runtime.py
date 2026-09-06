@@ -32,12 +32,14 @@ def bounded(job,seconds,session=None,require_success=True):
     return job
 
 class Engine:
-    def __init__(self,root,library_dir,bridge,stop_event,viewport=None,notify=None,log_dir=None,ledger=None):
+    def __init__(self,root,library_dir,bridge,stop_event,viewport=None,notify=None,log_dir=None,ledger=None,
+                 deadline=None,day=None,day_provider=None):
         self.root=Path(root)
+        self.deadline=deadline
         self.version=load_native(library_dir,log_dir or self.root.parent/'logs')
         from maa.resource import Resource
         from maa.tasker import Tasker
-        self.session=BridgeSession(bridge,viewport,stop_event)
+        self.session=BridgeSession(bridge,viewport,stop_event,deadline,day,day_provider)
         self.resource=Resource()
         self.callbacks=register_callbacks(self.resource,self.session,self.root,ledger)
         bounded(self.resource.post_bundle(self.root/'resource'),90)
@@ -62,12 +64,15 @@ class Engine:
 
     def execute(self,item):
         job=self.tasker.post_task(item['entry'],item['overrides'])
-        deadline=time.monotonic()+180
+        task_deadline=time.monotonic()+180
+        overall_deadline=getattr(self,'deadline',None)
+        deadline=min(task_deadline,overall_deadline) if overall_deadline is not None else task_deadline
         timed_out=False
         while not job.done:
             if self.session.stopped() or self.session.failure or time.monotonic()>deadline:
                 timed_out=time.monotonic()>deadline
-                self.stop('单项任务超时' if timed_out else (self.session.failure or '已停止'))
+                overall_timeout=timed_out and overall_deadline is not None and deadline==overall_deadline
+                self.stop('运行时间预算已到' if overall_timeout else ('单项任务超时' if timed_out else (self.session.failure or '已停止')))
                 # Native callbacks remain alive until job drains; no gestures can pass.
                 drain=time.monotonic()+5
                 while not job.done and time.monotonic()<drain: time.sleep(.05)
@@ -81,7 +86,7 @@ class Engine:
         if item['id'] in TASK_COSTS and result['state'] not in ('failed','stopped'):
             result=getattr(self.session,'resource_result',dict(state='checked_unverified',reason='没有限定消费回执。',evidence=[]))
         if self.session.failure: result['reason']=self.session.failure
-        if timed_out: result['reason']='单项任务超过180秒，已停止。'
+        if timed_out: result['reason']='运行时间预算已到，已停止。' if overall_timeout else '单项任务超过180秒，已停止。'
         return dict(id=item['id'],name=item['name'],**result)
 
     def diagnose(self):

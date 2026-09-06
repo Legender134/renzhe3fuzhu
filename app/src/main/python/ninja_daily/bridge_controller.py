@@ -4,9 +4,10 @@ import threading
 from .viewport import Viewport
 
 class BridgeSession:
-    def __init__(self,bridge,viewport=None,stop_event=None):
+    def __init__(self,bridge,viewport=None,stop_event=None,deadline=None,day=None,day_provider=None,clock=None):
         self.bridge=bridge; self.rect=viewport; self.stop_event=stop_event
-        self.viewport=None; self.frame_at=0; self.clock=time.monotonic; self.failure=''
+        self.viewport=None; self.frame_at=0; self.clock=clock or time.monotonic; self.failure=''
+        self.deadline=deadline; self.day=day; self.day_provider=day_provider
         self.capture_metrics={}
         self._gesture_blocked=threading.Event()
         self._cancellation_reason='引擎已停止'
@@ -25,6 +26,10 @@ class BridgeSession:
         if not self.bridge.isReady(): raise RuntimeError('无障碍权限不可用')
         if not self.bridge.isGameForeground(): raise RuntimeError('游戏不在前台')
         if self.failure: raise RuntimeError(self.failure)
+        if self.deadline is not None and self.clock() >= self.deadline:
+            self.block_gestures('运行时间预算已到，已停止'); raise RuntimeError(self._cancellation_reason)
+        if self.day is not None and self.day_provider and self.day_provider() != self.day:
+            self.block_gestures('运行跨越每日边界，已停止'); raise RuntimeError(self._cancellation_reason)
         if gesture and (self.viewport is None or self.clock()-self.frame_at>2): raise RuntimeError('截图已过期')
 
     def capture(self,diagnostic=False):

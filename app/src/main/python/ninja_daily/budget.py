@@ -18,10 +18,11 @@ def validate_limits(value, exact=False):
 
 
 class BudgetLedger:
-    def __init__(self, limits):
+    def __init__(self, limits, reserve_callback=None):
         self._limits = validate_limits(limits)
         self._reserved = dict.fromkeys(RESOURCES,0)
         self._actions = []
+        self._reserve_callback = reserve_callback
         self._lock = threading.Lock()
 
     def _check(self, task, resource, amount):
@@ -39,6 +40,8 @@ class BudgetLedger:
     def reserve(self, task, resource, amount):
         with self._lock:
             self._check(task, resource, amount)
+            if self._reserve_callback:
+                self._reserve_callback(task, resource, amount)
             self._reserved[resource] += amount
             self._actions.append(dict(task=task,resource=resource,amount=amount))
 

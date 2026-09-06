@@ -54,4 +54,6 @@ def retry_request(request, report):
         result['budgets'] = budgets
     if 'viewport' in request:
         result['viewport'] = deepcopy(request['viewport'])
+    for name in ('daily_budgets','time_limit_seconds','skip_completed'):
+        if name in request: result[name]=deepcopy(request[name])
     return validate_request(result)

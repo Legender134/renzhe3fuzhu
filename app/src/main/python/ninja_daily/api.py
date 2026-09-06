@@ -1,12 +1,13 @@
 """JSON-string entry points for the Java worker. stop() is concurrency safe."""
 import json
 import threading
+import time
 from copy import deepcopy
 from pathlib import Path
 from .catalog import load_catalog
 from .policy import prepare_task,validate_request
 from .retry import retry_request
-from .budget import BudgetLedger, TASK_COSTS
+from .budget import BudgetLedger, TASK_COSTS, validate_limits
 
 _lock=threading.Lock()
 _operation=threading.Lock()
@@ -61,38 +62,76 @@ def retry(request_json,report_json):
     except Exception as exc:
         return _json(dict(state='failed',message='重试记录无效：'+str(exc),candidates=[]))
 
-def run(data_root,library_dir,bridge,request_json):
+def dashboard(data_root,storage_root):
+    try:
+        from .journal import Journal
+        return _json(Journal(storage_root,recover=False).dashboard(load_catalog(data_root)))
+    except Exception as exc: return _json(dict(error=str(exc)))
+
+def set_task_state(data_root,storage_root,task_id,state):
+    if not _operation.acquire(False): return _json(dict(state='busy',message='运行期间不能修改任务状态'))
+    try:
+        if not any(x['id']==task_id for x in load_catalog(data_root)): raise ValueError('未知任务：'+task_id)
+        from .journal import Journal
+        value=Journal(storage_root,recover=False).set_task_state(task_id,state)
+        return _json(dict(id=task_id,**value))
+    except Exception as exc: return _json(dict(state='failed',message=str(exc)))
+    finally: _operation.release()
+
+def run(data_root,library_dir,bridge,request_json,storage_root=None):
     global _engine
     if not _operation.acquire(False): return _json(dict(state='busy',task=None,message='已有任务或诊断正在运行',results=[]))
-    results=[]; items=[]; current=None; ledger=BudgetLedger({})
+    results=[]; items=[]; current=None; ledger=BudgetLedger({}); journal=None; run_meta=None; started=time.monotonic()
     try:
         if _quarantined: raise RuntimeError('先前引擎未停止，请重启应用')
         _stop.clear()
         request=validate_request(json.loads(request_json))
-        ledger=BudgetLedger(request.get('budgets',{}))
+        deadline=started+request.get('time_limit_seconds',1200)
+        if storage_root is not None:
+            from .journal import Journal
+            journal=Journal(storage_root); run_meta=journal.start_run(request)
+            callback=lambda task,resource,amount:journal.reserve(run_meta['run_id'],task,resource,amount,request.get('daily_budgets',{}))
+        else: callback=None
+        ledger=BudgetLedger(request.get('budgets',{}),reserve_callback=callback)
         items=[prepare_task(data_root,id_,request.get('options',{}).get(id_,{}),request.get('budgets',{})) for id_ in request['tasks']]
+        if journal and request.get('skip_completed'):
+            for item in items:
+                if journal.task_state(item['id'])['state']=='completed': item.update(state='skipped',reason='今日本地记录已完成。',journal_completed=True)
         _publish(bridge,state='running',task=None,task_name='',total=len(items),message='准备离线资源',results=[],budget=ledger.snapshot())
         from .runtime import Engine
         for item in items:
-            if _stop.is_set() or bridge.isStopped(): break
+            if _stop.is_set() or bridge.isStopped() or time.monotonic()>=deadline or (journal and journal.current_day()!=run_meta['day']): break
             if item['state']=='ready' and item['id'] in TASK_COSTS:
                 try: ledger.available(item['id'])
                 except ValueError as exc: item.update(state='skipped',reason=str(exc))
             if item['state']!='ready':
-                results.append(dict(id=item['id'],name=item['name'],state=item['state'],reason=item['reason'],evidence=[]))
+                result=dict(id=item['id'],name=item['name'],state=item['state'],reason=item['reason'],evidence=[])
+                results.append(result)
+                if journal: journal.record_outcome(run_meta['run_id'],result)
                 continue
             _publish(bridge,task=item['id'],task_name=item['name'],message=item['name'],results=deepcopy(results))
             current=item
             # Fresh native Resource/Tasker and callback state for EACH task.
             _engine=Engine(data_root,library_dir,bridge,_stop,request.get('viewport'),
-                           lambda name:_publish(bridge,message=name,budget=ledger.snapshot()),ledger=ledger)
+                           lambda name:_publish(bridge,message=name,budget=ledger.snapshot()),ledger=ledger,
+                           deadline=deadline,day=run_meta['day'] if run_meta else None,
+                           day_provider=journal.current_day if journal else None)
             result=_engine.execute(item); results.append(result)
+            if journal: journal.record_outcome(run_meta['run_id'],result)
             current=None
             if result['state'] in ('failed','stopped'): break
             _engine=None
-        final='stopped' if _stop.is_set() or bridge.isStopped() else ('failed' if any(x['state']=='failed' for x in results) else 'finished')
-        _append_unstarted(items,results,'用户停止，未开始此项。' if final=='stopped' else '前项失败，未开始此项。')
-        return _publish(bridge,state=final,task=None,message='运行结束',results=results,budget=ledger.snapshot())
+        limit_stop=time.monotonic()>=deadline or (journal and journal.current_day()!=run_meta['day'])
+        final='stopped' if _stop.is_set() or bridge.isStopped() or limit_stop else ('failed' if any(x['state']=='failed' for x in results) else 'finished')
+        reason='时间或每日边界已到，未开始此项。' if limit_stop else ('用户停止，未开始此项。' if final=='stopped' else '前项失败，未开始此项。')
+        _append_unstarted(items,results,reason)
+        journal_result=journal.finish_run(run_meta['run_id'],results,final,time.monotonic()-started) if journal else None
+        fields=dict(state=final,task=None,message='运行结束',results=results,budget=ledger.snapshot())
+        if journal:
+            daily_limits=validate_limits(request.get('daily_budgets',{})); daily_reserved=journal.dashboard([])['daily_reserved']
+            fields.update(daily_budget=dict(limits=daily_limits,reserved=daily_reserved,
+                                            remaining={k:daily_limits[k]-daily_reserved[k] for k in daily_limits}),journal=journal_result)
+        return _publish(bridge,**fields)
     except Exception as exc:
         if _engine:
             try: _engine.stop()
@@ -101,7 +140,12 @@ def run(data_root,library_dir,bridge,request_json):
         if current:
             results.append(dict(id=current['id'],name=current['name'],state='stopped' if _stop.is_set() else 'failed',reason=str(exc),evidence=[]))
         _append_unstarted(items,results,'运行已中断，未开始此项。')
-        return _publish(bridge,state='stopped' if _stop.is_set() else 'failed',task=None,message=str(exc),results=results,budget=ledger.snapshot())
+        final='stopped' if _stop.is_set() else 'failed'
+        fields=dict(state=final,task=None,message=str(exc),results=results,budget=ledger.snapshot())
+        if journal and run_meta:
+            try: fields['journal']=journal.finish_run(run_meta['run_id'],results,final,time.monotonic()-started)
+            except Exception as journal_exc: fields['journal_error']=str(journal_exc)
+        return _publish(bridge,**fields)
     finally:
         _engine=None; _operation.release()
 
