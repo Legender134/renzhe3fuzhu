@@ -81,6 +81,57 @@ def test_failed_first_task_marks_remaining_selected_tasks_as_unstarted(monkeypat
     assert [r['id'] for r in result['results']]==['mail','rank','rice']
     assert all('未开始' in r['reason'] for r in result['results'][1:])
 
+def test_outcome_write_failure_keeps_unique_results_and_reserved_capacity(tmp_path,monkeypatch):
+    import pytest
+    from ninja_daily import runtime
+    from ninja_daily.journal import Journal
+    executed=[]
+    class Engine:
+        def __init__(self,*args,**kwargs): self.ledger=kwargs['ledger']
+        def execute(self,item):
+            executed.append(item['id'])
+            self.ledger.reserve('patrol','patrol_rations',2)
+            return dict(id=item['id'],name=item['name'],state='completed',reason='done',evidence=[])
+        def stop(self): pass
+    original_write=Journal._write
+    failed=False
+    def fail_first_outcome_write(journal):
+        nonlocal failed
+        active=journal.data['active_run']
+        if not failed and active and active['results']:
+            failed=True
+            raise OSError('transient outcome write failure')
+        return original_write(journal)
+    monkeypatch.setattr(runtime,'Engine',Engine)
+    monkeypatch.setattr(Journal,'_write',fail_first_outcome_write)
+    monkeypatch.setattr(api,'_quarantined',[])
+    request={'tasks':['patrol','rank'],'budgets':{'patrol_rations':2},'daily_budgets':{'patrol_rations':2}}
+    result=json.loads(api.run(ROOT,'unused',Bridge(),json.dumps(request),str(tmp_path)))
+
+    assert result['state']=='failed' and 'transient outcome write failure' in result['message']
+    assert [(row['id'],row['state']) for row in result['results']]==[('patrol','completed'),('rank','skipped')]
+    assert result['results'][0]['reason']=='done'
+    assert result['results'][1]['unstarted'] is True
+    assert executed==['patrol']
+    reserved={'rice':0,'buns':0,'coins':0,'patrol_rations':2}
+    assert result['budget']['reserved']==reserved
+    assert result['budget']['remaining']=={'rice':0,'buns':0,'coins':0,'patrol_rations':0}
+    reopened=Journal(tmp_path)
+    assert reopened.data['active_run'] is None
+    history=reopened.data['recent_runs']
+    assert len(history)==1 and history[0]['state']=='failed'
+    assert history[0]['results']==result['results']
+    assert reopened.daily_snapshot()['reserved']==reserved
+    dashboard=json.loads(api.dashboard(ROOT,str(tmp_path)))
+    assert dashboard['recent_runs']==history and dashboard['daily_reserved']==reserved
+    states={row['id']:row['state'] for row in dashboard['tasks']}
+    assert states['patrol']=='completed' and states['rank']=='unknown'
+    next_run=reopened.start_run(request)
+    with pytest.raises(ValueError,match='每日剩余额度不足'):
+        reopened.reserve(next_run['run_id'],'patrol','patrol_rations',2,request['daily_budgets'])
+    assert reopened.daily_snapshot()['reserved']==reserved
+
+
 def test_user_stop_marks_every_unstarted_selection_without_executing_it(monkeypatch):
     from ninja_daily import runtime
     executed=[]

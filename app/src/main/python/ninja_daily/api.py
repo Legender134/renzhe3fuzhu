@@ -130,8 +130,9 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
                            deadline=deadline,day=run_meta['day'] if run_meta else None,
                            day_provider=journal.current_day if journal else None,journal=journal)
             result=_engine.execute(item); results.append(result)
-            if journal: journal.record_outcome(run_meta['run_id'],result)
+            # The task has an outcome even if persisting it fails.
             current=None
+            if journal: journal.record_outcome(run_meta['run_id'],result)
             if result['state'] in ('failed','stopped'): break
             _engine=None
         limit_stop=time.monotonic()>=deadline or (journal and journal.current_day()!=run_meta['day'])
