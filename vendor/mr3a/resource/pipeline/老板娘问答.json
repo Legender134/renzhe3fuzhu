@@ -1,0 +1,601 @@
+{
+  "老板娘问答entry": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "next": [
+      "离线问答页面",
+      "离线问答入口",
+      "离线问答进入竞技场",
+      "离线问答进入决斗场"
+    ]
+  },
+  "离线问答主页": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          4,
+          136,
+          434,
+          459
+        ],
+        "template": [
+          "主页面.png"
+        ],
+        "green_mask": true
+      }
+    }
+  },
+  "离线问答决斗场图标": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          716,
+          358,
+          454,
+          360
+        ],
+        "template": [
+          "决斗场.png"
+        ],
+        "green_mask": true
+      }
+    }
+  },
+  "离线问答进入决斗场": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答主页",
+          "离线问答决斗场图标"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target_offset": [
+          90,
+          -18,
+          -38,
+          -8
+        ]
+      }
+    },
+    "next": [
+      "离线问答进入竞技场"
+    ]
+  },
+  "离线问答决斗场页面": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          42,
+          0,
+          320,
+          119
+        ],
+        "template": [
+          "决斗场主页.png"
+        ]
+      }
+    }
+  },
+  "离线问答竞技场图标": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          8,
+          70,
+          1270,
+          249
+        ],
+        "template": [
+          "竞技场.png"
+        ],
+        "green_mask": true
+      }
+    }
+  },
+  "离线问答进入竞技场": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答决斗场页面",
+          "离线问答竞技场图标"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线问答入口"
+    ]
+  },
+  "离线问答入口": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1011,
+          47,
+          154,
+          70
+        ],
+        "expected": [
+          "^老板娘问答$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线问答页面"
+    ],
+    "max_hit": 1
+  },
+  "离线问答页面": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          37,
+          2,
+          414,
+          105
+        ],
+        "template": [
+          "老板娘问答页面.png"
+        ]
+      }
+    },
+    "next": [
+      "离线问答领取奖励",
+      "离线问答全部答完",
+      "离线问答准备好了",
+      "离线问答题目就绪"
+    ]
+  },
+  "离线问答准备字样": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          849,
+          406,
+          270,
+          94
+        ],
+        "expected": [
+          "^准备好了$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线问答准备好了": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答页面",
+          "离线问答准备字样"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线问答题目就绪"
+    ],
+    "max_hit": 1
+  },
+  "离线问答题号": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          404,
+          87,
+          831,
+          213
+        ],
+        "expected": [
+          "第\\s*(?:10|[1-9])\\s*/\\s*10\\s*问"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线问答题目就绪": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 500,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答页面",
+          "离线问答题号"
+        ],
+        "box_index": 0
+      }
+    },
+    "next": [
+      "离线问答选择答案"
+    ]
+  },
+  "离线问答题目OCR": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          400,
+          80,
+          840,
+          220
+        ],
+        "order_by": "Vertical"
+      }
+    }
+  },
+  "离线问答选项OCR": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          610,
+          320,
+          600,
+          260
+        ],
+        "order_by": "Vertical"
+      }
+    }
+  },
+  "离线问答选择答案": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 1000,
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "OfflineQuizAnswer"
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线问答任务出错",
+      "离线问答回答正确"
+    ]
+  },
+  "离线问答任务出错": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          624,
+          322,
+          589,
+          256
+        ],
+        "template": [
+          "老板娘问答回答错误.png"
+        ]
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
+  },
+  "离线问答回答正确": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 1000,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          624,
+          322,
+          589,
+          256
+        ],
+        "template": [
+          "老板娘问答回答正确.png"
+        ]
+      }
+    },
+    "next": [
+      "离线问答页面"
+    ]
+  },
+  "离线问答完成字样": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          590,
+          225,
+          450,
+          65
+        ],
+        "expected": [
+          ".*全部答完了.*"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线问答全部答完": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答页面",
+          "离线问答完成字样"
+        ],
+        "box_index": 0
+      }
+    },
+    "next": [
+      "离线问答退出"
+    ]
+  },
+  "离线问答返回图标": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          0,
+          0,
+          125,
+          100
+        ],
+        "template": [
+          "返回按钮.png"
+        ]
+      }
+    }
+  },
+  "离线问答退出": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答页面",
+          "离线问答返回图标"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线问答退出完成"
+    ]
+  },
+  "离线问答退出完成": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1011,
+          47,
+          154,
+          70
+        ],
+        "expected": [
+          "老板娘问答"
+        ]
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
+  },
+  "离线问答领取字样": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          877,
+          401,
+          232,
+          105
+        ],
+        "expected": [
+          "^领取奖励$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线问答领取奖励": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答页面",
+          "离线问答领取字样"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线问答奖励确认"
+    ],
+    "max_hit": 1
+  },
+  "离线问答奖励标题": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          350,
+          120,
+          580,
+          210
+        ],
+        "expected": [
+          "^(?:获得奖励|恭喜获得)$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线问答确定字样": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          533,
+          604,
+          211,
+          79
+        ],
+        "expected": [
+          "^确定$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线问答奖励确认": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答奖励标题",
+          "离线问答确定字样"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线问答页面"
+    ]
+  }
+}

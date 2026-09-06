@@ -13,7 +13,7 @@ class GuardedContext:
         # Only the retained Count callback accesses task_detail through argv.
         raise AttributeError('Callback context operation is not permitted: '+name)
 
-def register_callbacks(resource,session):
+def register_callbacks(resource,session,root=None):
     from maa.custom_action import CustomAction
     from maa.custom_recognition import CustomRecognition
     from mr3a_registry import Registry
@@ -59,6 +59,11 @@ def register_callbacks(resource,session):
     for name in ('Count',):
         instance=Recognition(Registry.recognitions[name]()); retained.append(instance)
         if not resource.register_custom_recognition(name,instance): raise RuntimeError('注册识别失败：'+name)
+    from pathlib import Path
+    from .quiz import make_recognition
+    quiz=Recognition(make_recognition(root or Path(__file__).resolve().parents[2]/'assets/mr3a'))
+    retained.append(quiz)
+    if not resource.register_custom_recognition('OfflineQuizAnswer',quiz): raise RuntimeError('注册离线问答识别失败')
     for name,wrapped in [('ResetCount',Registry.actions['ResetCount']()),('DisableNode',DisableNode())]:
         instance=Action(wrapped); retained.append(instance)
         if not resource.register_custom_action(name,instance): raise RuntimeError('注册动作失败：'+name)

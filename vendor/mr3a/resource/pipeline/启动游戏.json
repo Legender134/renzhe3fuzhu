@@ -1,0 +1,325 @@
+{
+  "启动游戏entry": {
+    "timeout": 30000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "next": [
+      "启动游戏到了主页面",
+      "离线启动登录",
+      "离线启动签到领取",
+      "离线启动签到首日领取",
+      "离线启动签到关闭"
+    ]
+  },
+  "启动游戏到了主页面": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          4,
+          136,
+          434,
+          459
+        ],
+        "template": [
+          "主页面.png"
+        ],
+        "green_mask": true
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
+  },
+  "离线启动登录": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 1500,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          446,
+          376,
+          395,
+          208
+        ],
+        "template": [
+          "登录.png"
+        ]
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "启动游戏entry"
+    ],
+    "max_hit": 1
+  },
+  "离线启动签到页面": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": [
+          "每日签到.png"
+        ]
+      }
+    }
+  },
+  "离线启动签到上层勾勾": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          150,
+          224,
+          820,
+          368
+        ],
+        "template": [
+          "签到勾勾.png"
+        ],
+        "green_mask": true,
+        "order_by": "Horizontal",
+        "index": -1
+      }
+    }
+  },
+  "离线启动签到没有上层勾勾": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          150,
+          224,
+          820,
+          368
+        ],
+        "template": [
+          "签到勾勾.png"
+        ],
+        "green_mask": true,
+        "order_by": "Horizontal",
+        "index": -1
+      }
+    },
+    "inverse": true
+  },
+  "离线启动签到没有右侧勾勾": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          960,
+          319,
+          249,
+          271
+        ],
+        "template": [
+          "签到勾勾.png"
+        ],
+        "green_mask": true
+      }
+    },
+    "inverse": true
+  },
+  "离线启动签到领取": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动签到页面",
+          "离线启动签到上层勾勾",
+          "离线启动签到没有右侧勾勾"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target_offset": [
+          117,
+          -115,
+          38,
+          50
+        ]
+      }
+    },
+    "next": [
+      "离线启动签到奖励确认"
+    ],
+    "max_hit": 1
+  },
+  "离线启动签到首日领取": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动签到页面",
+          "离线启动签到没有上层勾勾",
+          "离线启动签到没有右侧勾勾"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [
+          227,
+          389,
+          1,
+          1
+        ]
+      }
+    },
+    "next": [
+      "离线启动签到奖励确认"
+    ],
+    "max_hit": 1
+  },
+  "离线启动奖励标题": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          350,
+          120,
+          580,
+          210
+        ],
+        "expected": [
+          "^(?:获得奖励|恭喜获得)$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动奖励确定字样": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          519,
+          596,
+          241,
+          95
+        ],
+        "expected": [
+          "^确定$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动签到奖励确认": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动奖励标题",
+          "离线启动奖励确定字样"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线启动签到关闭",
+      "启动游戏到了主页面"
+    ]
+  },
+  "离线启动签到叉叉": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          833,
+          5,
+          440,
+          441
+        ],
+        "template": [
+          "叉叉0.png",
+          "叉叉1.png",
+          "叉叉2.png",
+          "叉叉3.png"
+        ],
+        "green_mask": true
+      }
+    }
+  },
+  "离线启动签到关闭": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动签到页面",
+          "离线启动签到叉叉"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "启动游戏到了主页面"
+    ],
+    "max_hit": 1
+  }
+}

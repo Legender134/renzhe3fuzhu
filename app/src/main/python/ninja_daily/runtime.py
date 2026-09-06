@@ -39,7 +39,7 @@ class Engine:
         from maa.tasker import Tasker
         self.session=BridgeSession(bridge,viewport,stop_event)
         self.resource=Resource()
-        self.callbacks=register_callbacks(self.resource,self.session)
+        self.callbacks=register_callbacks(self.resource,self.session,self.root)
         bounded(self.resource.post_bundle(self.root/'resource'),90)
         self.controller=make_controller(self.session)
         if not self.controller.set_screenshot_use_raw_size(True): raise RuntimeError('无法设置原始截图尺寸')

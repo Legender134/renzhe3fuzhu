@@ -71,8 +71,8 @@ def validate_request(request):
     if not isinstance(request, dict) or set(request) - {'tasks','options','budgets','viewport'}:
         raise ValueError('未知请求字段')
     tasks = request.get('tasks')
-    if not isinstance(tasks,list) or not tasks or len(tasks)>17 or len(set(tasks)) != len(tasks):
-        raise ValueError('任务列表必须非空、唯一且最多17项')
+    if not isinstance(tasks,list) or not tasks or len(tasks)>18 or len(set(tasks)) != len(tasks):
+        raise ValueError('任务列表必须非空、唯一且最多18项')
     if any(not isinstance(x,str) for x in tasks): raise ValueError('任务ID必须为字符串')
     for name in ('options','budgets'):
         if not isinstance(request.get(name,{}),dict): raise ValueError(name+'必须是对象')

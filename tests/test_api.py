@@ -9,7 +9,7 @@ class Bridge:
     def onStatus(self,value): pass
 
 def test_catalog_public_json_and_unknown_request_rejection():
-    assert len(json.loads(api.catalog(ROOT))['tasks'])==17
+    assert len(json.loads(api.catalog(ROOT))['tasks'])==18
     result=json.loads(api.run(ROOT,'not-a-library',Bridge(),'{"tasks":["unknown"]}'))
     assert result['state']=='failed'
     assert '未知任务' in result['message']

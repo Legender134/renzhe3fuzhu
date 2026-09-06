@@ -3,7 +3,7 @@ from pathlib import Path
 
 IDS = ['launch', 'patrol', 'arena', 'rice', 'house', 'village', 'shop',
        'summon', 'bounty', 'narrow', '3v3', 'rewards', 'close']
-SUPPORTED = {'rice', 'house', 'summon', 'rewards', 'mail', 'rank', 'battle_pass', 'patrol_rewards'}
+SUPPORTED = {'launch', 'quiz', 'rice', 'house', 'summon', 'rewards', 'mail', 'rank', 'battle_pass', 'patrol_rewards'}
 EMULATOR_SCOPE = {
     'rice':'已实测领取及无奖励重复检查，均返回主页。',
     'house':'已实测领奖及已领后重复检查；取消继续修炼仅记录帧验证。',
@@ -15,9 +15,10 @@ EMULATOR_SCOPE = {
     'rewards':'已在全部ADB断开时检查邮件、忍阶、战令并返回；本次无新领奖确认。',
 }
 REASONS = {
-    'launch': '请手动登录官服并进入主界面。',
+    'launch': '仅处理当前已登录官服账号、普通登录和已知签到上排；下排及活动签到暂不支持，未知弹窗停止。',
+    'quiz': '离线题库精确匹配老板娘问答；未知或歧义题目停止，不猜题。',
     'patrol': '暂不支持开始巡逻：需要特制兵粮丸，可能另加食物；可单独领取已完成奖励。',
-    'arena': '暂不支持自动跑酷、复活和问答。',
+    'arena': '暂不支持自动跑酷和复活；老板娘问答可单独运行。',
     'village': '忍村扫荡需要饭团，暂未接入自动扫荡；请手动操作。',
     'shop': '暂不支持自动购买，请手动挑选物品。',
     'bounty': '悬赏钥匙、组队邀请及战斗回调暂不支持。',
@@ -37,7 +38,8 @@ def load_catalog(root):
             result[-1]['reason']='仅领取已完成修炼奖励；自动开始和继续修炼不可用。'
     for id_, name, entry in [('mail','领取邮件','领取邮件entry'), ('rank','忍阶奖励','忍阶任务entry'),
                              ('battle_pass','战令免费奖励','领取战令entry'),
-                             ('patrol_rewards','领取已完成巡逻奖励','通灵巡逻entry')]:
+                             ('patrol_rewards','领取已完成巡逻奖励','通灵巡逻entry'),
+                             ('quiz','老板娘问答','老板娘问答entry')]:
         result.append(_item(id_, name, entry, False, []))
     return result
 

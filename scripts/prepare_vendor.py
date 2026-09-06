@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
+from copy import deepcopy
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMIT = 'e0c17b978aa350da823721f7cbdc8b0b65620d46'
@@ -45,6 +46,82 @@ logger = getLogger("mr3a")
                 header+='\n@AgentServer.%s("%s")\n%s\n' % (kind,node.name,ast.get_source_segment(text,node))
     return header
 
+
+def free_graphs(source):
+    """Explicit local graphs, deriving only reviewed visual definitions from MR3A.
+
+    No upstream startup/arena edges or action callbacks are imported. Unknown
+    dialogs have no edge; every local node overrides the broad default recovery.
+    """
+    pipeline=source/'assets/resource/pipeline'
+    launch=json.loads((pipeline/'启动游戏.json').read_text('utf-8'))
+    arena=json.loads((pipeline/'竞技场.json').read_text('utf-8'))
+    def visual(nodes,name): return deepcopy(nodes[name]['recognition'])
+    def node(reco=None,action=None,next_=None,**extra):
+        value=dict(timeout=15000,on_error=[],pre_delay=0,post_delay=300)
+        if reco: value['recognition']=reco
+        if action: value['action']=action
+        if next_ is not None: value['next']=next_
+        return dict(value,**extra)
+    def both(*names,box=0): return {'type':'And','param':{'all_of':list(names),'box_index':box}}
+    def ocr(roi,text): return {'type':'OCR','param':{'roi':roi,'expected':[text],'threshold':.8}}
+    click={'type':'Click'}; stop={'type':'StopTask'}
+    home=visual(launch,'启动游戏到了主页面')
+    s={
+        '启动游戏entry':node(next_=['启动游戏到了主页面','离线启动登录','离线启动签到领取','离线启动签到首日领取','离线启动签到关闭'],timeout=30000),
+        '启动游戏到了主页面':node(home,stop),
+        '离线启动登录':node(visual(launch,'点击登录'),click,['启动游戏entry'],max_hit=1,post_delay=1500),
+        '离线启动签到页面':node(visual(launch,'每日签到')),
+        '离线启动签到上层勾勾':node(visual(launch,'识别上层勾勾')),
+        '离线启动签到没有上层勾勾':node(visual(launch,'识别上层勾勾'),inverse=True),
+        '离线启动签到没有右侧勾勾':node(visual(launch,'最右侧有勾勾'),inverse=True),
+        '离线启动签到领取':node(both('离线启动签到页面','离线启动签到上层勾勾','离线启动签到没有右侧勾勾',box=1),
+            deepcopy(launch['识别上层勾勾']['action']),['离线启动签到奖励确认'],max_hit=1),
+        '离线启动签到首日领取':node(both('离线启动签到页面','离线启动签到没有上层勾勾','离线启动签到没有右侧勾勾'),
+            deepcopy(launch['上层没有勾勾则点左上角']['action']),['离线启动签到奖励确认'],max_hit=1),
+        '离线启动奖励标题':node(ocr([350,120,580,210],r'^(?:获得奖励|恭喜获得)$')),
+        '离线启动奖励确定字样':node(ocr([519,596,241,95],r'^确定$')),
+        '离线启动签到奖励确认':node(both('离线启动奖励标题','离线启动奖励确定字样',box=1),click,
+            ['离线启动签到关闭','启动游戏到了主页面']),
+        '离线启动签到叉叉':node({'type':'TemplateMatch','param':{'roi':[833,5,440,441],
+            'template':['叉叉0.png','叉叉1.png','叉叉2.png','叉叉3.png'],'green_mask':True}}),
+        '离线启动签到关闭':node(both('离线启动签到页面','离线启动签到叉叉',box=1),click,['启动游戏到了主页面'],max_hit=1),
+    }
+    q={
+        '老板娘问答entry':node(next_=['离线问答页面','离线问答入口','离线问答进入竞技场','离线问答进入决斗场']),
+        '离线问答主页':node(home),
+        '离线问答决斗场图标':node(visual(arena,'点击决斗场_jjc')),
+        '离线问答进入决斗场':node(both('离线问答主页','离线问答决斗场图标',box=1),
+            deepcopy(arena['点击决斗场_jjc']['action']),['离线问答进入竞技场']),
+        '离线问答决斗场页面':node(visual(arena,'进入了决斗场_jjc')),
+        '离线问答竞技场图标':node(visual(arena,'点击竞技场')),
+        '离线问答进入竞技场':node(both('离线问答决斗场页面','离线问答竞技场图标',box=1),click,['离线问答入口']),
+        '离线问答入口':node(ocr([1011,47,154,70],r'^老板娘问答$'),click,['离线问答页面'],max_hit=1),
+        '离线问答页面':node(visual(arena,'老板娘问答页面'),next_=[
+            '离线问答领取奖励','离线问答全部答完','离线问答准备好了','离线问答题目就绪']),
+        '离线问答准备字样':node(ocr([849,406,270,94],r'^准备好了$')),
+        '离线问答准备好了':node(both('离线问答页面','离线问答准备字样',box=1),click,['离线问答题目就绪'],max_hit=1),
+        '离线问答题号':node(ocr([404,87,831,213],r'第\s*(?:10|[1-9])\s*/\s*10\s*问')),
+        '离线问答题目就绪':node(both('离线问答页面','离线问答题号'),next_=['离线问答选择答案'],post_delay=500),
+        '离线问答题目OCR':node(visual(arena,'问答_题目OCR')),
+        '离线问答选项OCR':node(visual(arena,'问答_选项OCR')),
+        '离线问答选择答案':node({'type':'Custom','param':{'custom_recognition':'OfflineQuizAnswer'}},click,
+            ['离线问答任务出错','离线问答回答正确'],post_delay=1000),
+        '离线问答任务出错':node(visual(arena,'老板娘问答回答错误'),stop),
+        '离线问答回答正确':node(visual(arena,'老板娘问答回答正确'),next_=['离线问答页面'],post_delay=1000),
+        '离线问答完成字样':node(ocr([590,225,450,65],r'.*全部答完了.*')),
+        '离线问答全部答完':node(both('离线问答页面','离线问答完成字样'),next_=['离线问答退出']),
+        '离线问答返回图标':node(visual(arena,'问答退出')),
+        '离线问答退出':node(both('离线问答页面','离线问答返回图标',box=1),click,['离线问答退出完成']),
+        '离线问答退出完成':node(visual(arena,'老板娘问答图标'),stop),
+        '离线问答领取字样':node(ocr([877,401,232,105],r'^领取奖励$')),
+        '离线问答领取奖励':node(both('离线问答页面','离线问答领取字样',box=1),click,['离线问答奖励确认'],max_hit=1),
+        '离线问答奖励标题':node(ocr([350,120,580,210],r'^(?:获得奖励|恭喜获得)$')),
+        '离线问答确定字样':node(ocr([533,604,211,79],r'^确定$')),
+        '离线问答奖励确认':node(both('离线问答奖励标题','离线问答确定字样',box=1),click,['离线问答页面']),
+    }
+    return {'启动游戏':s,'老板娘问答':q}
+
 def curate(source,vendor):
     if source.name!='MR3A-'+COMMIT: raise ValueError('Only the fixed MR3A source directory is accepted')
     copy(source/'LICENSE',vendor/'LICENSE')
@@ -62,6 +139,10 @@ def curate(source,vendor):
         path=source/'assets/resource/pipeline'/(name+'.json')
         walk(json.loads(path.read_text('utf-8')))
         copy(path,vendor/'resource/pipeline'/(name+'.json'))
+    for name,graph in free_graphs(source).items():
+        walk(graph)
+        write_json(vendor/'resource/pipeline'/(name+'.json'),graph)
+    copy(source/'assets/resource/data/老板娘问答.json',vendor/'resource/data/老板娘问答.json')
     images=source/'assets/resource/image'
     for name in sorted(templates):
         matches=list(images.rglob(name))
@@ -72,7 +153,9 @@ def curate(source,vendor):
     (vendor/'callbacks.py').write_text(curated_callbacks(source),encoding='utf-8')
     write_json(vendor/'provenance.json',dict(project='MR3A',
         source='https://github.com/originalsage/MR3A',commit=COMMIT,license='MIT',
-        changes=['Curated 10 pipeline files and their referenced images',
+        changes=['Curated 10 original pipeline files plus two explicit local free startup/quiz graphs and referenced images',
+                 'Startup/quiz recognizers derive from upstream startup/arena definitions; no original edges or learning modules imported',
+                 '409-row resource/data/老板娘问答.json copied byte-for-byte; runtime matching is local exact-only and read-only',
                  'Only Count and ResetCount callbacks retained; decorators use in-process registry',
                  'Runtime policy removes paid, gift, consumption and unsafe branch execution'],
         files={str(p.relative_to(vendor)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest()
