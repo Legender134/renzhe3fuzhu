@@ -127,7 +127,8 @@ def daily_trial_nodes(source):
     add('gathering_bounty',deepcopy(daily['每日悬赏点击悬赏令页面']['recognition']))
     add('daily_card',deepcopy(daily['点击每日悬赏']['recognition']))
     add('bounty_lobby',ocr([70,0,300,105],r'^每日悬[赏賞]$'))
-    for count in range(5): add('remaining_%d'%count,ocr([85,145,250,60],r'^今日奖励剩余次数[:：]%d$'%count))
+    # End before the adjacent acquisition plus; its arc can OCR as a trailing （.
+    for count in range(5): add('remaining_%d'%count,ocr([85,145,230,60],r'^今日奖励剩余次数[:：]%d$'%count))
     add('actor_name',ocr([790,90,160,95],r'^卫鲤$'))
     add('actor_level',ocr([900,90,240,75],r'^(?:Lv|Ly|V)[.]?120/120$'))
     add('actor_style',ocr([900,130,220,65],r'^流派[·.]?[剑创]心$'))

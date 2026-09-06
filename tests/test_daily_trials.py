@@ -323,6 +323,9 @@ def test_stop_before_join_never_dispatches_join():
  ('bounty_wait3.png','日常试炼_reward_receipt'),('bounty_wait3.png','日常试炼_receipt_dismiss'),
  ('bounty_result2.png','日常试炼_ranking_A'),('bounty_result2.png','日常试炼_ranking_button'),
  ('bounty_daily_ready.png','日常试炼_remaining_4'),('bounty_collapse_invite.png','日常试炼_remaining_3'),
+ ('candidate7_counter_failed.png','日常试炼_remaining_1'),
+ ('skill_probe_remaining1_stable.png','日常试炼_remaining_1'),
+ ('readonly_2ca_frames/frame-005.png','日常试炼_remaining_1'),
  ('bounty_return_ready.png','日常试炼_known_invite'),
  ('readonly_2ca_frames/frame-007.png','日常试炼_bounty_parent')])
 def test_native_private_positive_predicates(tmp_path,file,node):
@@ -380,6 +383,53 @@ def test_daily_lobby_and_expired_toast_match_only_observed_complete_text():
     assert toast.fullmatch('加入失败，队伍已经开始战斗')
     for text in ('加入失败','队伍已经开始战斗','加入失败，未知原因','已失效'):
         assert not toast.fullmatch(text)
+
+def test_remaining_counter_requires_complete_label_and_one_exact_digit():
+    import re
+    nodes=json.loads((REPO/'vendor/mr3a/resource/pipeline/日常试炼.json').read_text('utf-8'))
+    patterns=[re.compile(nodes['日常试炼_remaining_%d'%count]['recognition']['param']['expected'][0]) for count in range(5)]
+    for count in range(5):
+        for colon in (':','：'):
+            assert [i for i,p in enumerate(patterns) if p.fullmatch('今日奖励剩余次数%s%d'%(colon,count))]==[count]
+    for text in ('今日奖励剩余次数：','1','今日奖励剩余次数：11','今日奖励剩余次数：10',
+                 '今日奖励剩余次数：14','今日奖励剩余次数：5','今日奖励剩余次数：1（','奖励剩余次数：1'):
+        assert not any(p.fullmatch(text) for p in patterns),text
+
+@pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
+def test_native_counter_rejects_missing_relocated_and_multidigit_text(tmp_path):
+    import cv2,numpy as np
+    from ninja_daily.runtime import Engine,bounded
+    from maa.pipeline import JOCR
+    class Bridge:
+        def isReady(self): return True
+        def isStopped(self): return False
+        def isGameForeground(self): return True
+        def tap(self,*a): pytest.fail('recognition cannot gesture')
+        def swipe(self,*a): pytest.fail('recognition cannot gesture')
+    engine=Engine(REPO/'app/src/main/assets/mr3a',os.environ['MAA_NATIVE_DIR'],Bridge(),None,log_dir=tmp_path/'logs')
+    image=cv2.imdecode(np.frombuffer((REPO/'.local/daily-core-device/candidate7_counter_failed.png').read_bytes(),np.uint8),1)
+    image=cv2.resize(image,(1280,720))
+    recognitions=[JOCR(**engine.resource.get_node_data('日常试炼_remaining_%d'%count)['recognition']['param']) for count in range(5)]
+    def counts(frame):
+        hits=[]
+        for count,reco in enumerate(recognitions):
+            detail=bounded(engine.tasker.post_recognition('OCR',reco,frame),20,require_success=False).get()
+            if any(n.recognition and n.recognition.hit for n in detail.nodes): hits.append(count)
+        return hits
+    assert counts(image)==[1]
+    missing=image.copy(); missing[145:205,85:315]=0
+    moved=missing.copy(); moved[445:505,785:1015]=image[145:205,85:315]
+    # Duplicate the actual digit beside itself. Keep both digits inside the
+    # counter area so cropping cannot turn this unsupported 11 into a valid 1.
+    multiple=image.copy(); multiple[150:195,288:315]=image[195:196,288:315]
+    digit=image[150:195,294:309].copy()
+    multiple[150:195,288:300]=cv2.resize(digit,(12,45))
+    multiple[150:195,302:314]=cv2.resize(digit,(12,45))
+    # Prove the negative fixture is readable 11, not merely damaged text.
+    probe=JOCR(roi=[85,145,230,60],expected=[r'^今日奖励剩余次数[:：]11$'],threshold=.8)
+    detail=bounded(engine.tasker.post_recognition('OCR',probe,multiple),20,require_success=False).get()
+    assert any(n.recognition and n.recognition.hit for n in detail.nodes)
+    for frame in (missing,moved,multiple): assert counts(frame)==[]
 
 @pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
 def test_native_actor_compound_rejects_missing_actor_level_or_style(tmp_path):
