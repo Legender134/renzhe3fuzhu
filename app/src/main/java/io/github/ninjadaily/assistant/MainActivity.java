@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.MotionEvent;
@@ -15,6 +16,11 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import org.json.JSONArray;
@@ -27,14 +33,20 @@ import java.util.Map;
 public final class MainActivity extends Activity implements RunCoordinator.Listener {
     static volatile boolean selfTestVisible;
     private RunCoordinator coordinator;
-    private TextView state,permission,results;
-    private LinearLayout tasks;
+    private TextView state,permission,results,today,history,receipts,selectedPlan;
+    private LinearLayout tasks,todayControls,receiptControls;
     private String renderedCatalog="";
     private final Map<String,CheckBox> selections=new LinkedHashMap<>();
     private final Map<String,Boolean> support=new LinkedHashMap<>();
     private final Map<String,Boolean> requiresBudget=new LinkedHashMap<>();
+    private final Map<String,Boolean> experimental=new LinkedHashMap<>();
     private EditText viewport;
     private final Map<String,EditText> budgets=new LinkedHashMap<>();
+    private final Map<String,EditText> dailyBudgets=new LinkedHashMap<>();
+    private final TodayPlan plan=new TodayPlan();
+    private final Map<String,Map<String,Spinner>> optionInputs=new LinkedHashMap<>();
+    private CheckBox skipCompleted;
+    private RadioGroup timeLimit;
     private SharedPreferences prefs;
     private boolean showingTest;
     private int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
@@ -58,7 +70,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         Button view=new Button(this); view.setText(value); view.setAllCaps(false); view.setOnClickListener(action); parent.addView(view); return view;
     }
     private void showMain() {
-        showingTest=false; selfTestVisible=false; selections.clear(); support.clear(); requiresBudget.clear(); budgets.clear(); renderedCatalog="";
+        showingTest=false; selfTestVisible=false; selections.clear(); support.clear(); requiresBudget.clear(); experimental.clear(); budgets.clear(); dailyBudgets.clear(); optionInputs.clear(); plan.clear(); renderedCatalog="";
         ScrollView scroll=new ScrollView(this); LinearLayout body=base(); scroll.addView(body); setContentView(scroll);
         text(body,"忍者日常助手",26);
         text(body,"全部在本机运行。保持游戏横屏、前台、解锁。免费项目及明确设置预算的限定资源项目可用；不购买、不送礼、不使用钥匙。",15);
@@ -67,16 +79,33 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         button(body,"检查离线资源与截图",v -> { save(); coordinator.start("",true); });
         button(body,"打开游戏并只读检查主页（不点击）",v -> { save(); coordinator.start("",true,true); });
         button(body,"应用内截图与手势自检",v -> { if (!coordinator.busy()) showTest(); });
+        text(body,"今日面板（本机记录）",21);
+        text(body,"以下状态来自助手在本机的观察或你的手动修正，不代表实时查询游戏服务器。每日边界为 05:00 UTC+8。",14);
+        today=text(body,"正在读取今日本地记录…",14);
+        todayControls=new LinearLayout(this); todayControls.setOrientation(LinearLayout.VERTICAL); body.addView(todayControls);
+        button(body,"刷新今日本地记录",v -> coordinator.refreshDashboard());
         text(body,"日常项目",21); text(body,"已导入 ≠ 模拟器验证 ≠ 真机验证。未验证项目会明确标注。",14);
         button(body,"免费日常预设",v -> selectFreePreset());
         button(body,"清空选择",v -> clearSelections());
+        selectedPlan=text(body,"执行顺序：尚未选择",14);
         tasks=new LinearLayout(this); tasks.setOrientation(LinearLayout.VERTICAL); body.addView(tasks);
+        skipCompleted=new CheckBox(this); skipCompleted.setText("明确跳过今日本机已完成项目"); skipCompleted.setChecked(prefs.getBoolean("skip_completed",false)); body.addView(skipCompleted);
+        text(body,"运行时长（到限即停止）",19);
+        timeLimit=new RadioGroup(this); timeLimit.setOrientation(RadioGroup.HORIZONTAL); int savedMinutes=prefs.getInt("time_minutes",20);
+        for (int minutes:new int[]{10,20,40}) { RadioButton choice=new RadioButton(this); choice.setText(minutes+" 分钟"); choice.setTag(minutes); timeLimit.addView(choice); if (minutes==savedMinutes) choice.setChecked(true); }
+        body.addView(timeLimit);
         text(body,"本次运行用量上限",19);
         text(body,"默认均为 0，资源任务默认不选。饭团由修炼和扫荡共享；巡逻使用特制兵粮丸。修炼最多 1 次×5饭团，扫荡最多 2 次×5饭团，巡逻仅忍村 2小时、1次×2兵粮丸且不加食物。失败也保留预留额度，重试只用剩余预算；实际消费尚未验证。",14);
         String[][] names={{"rice","饭团（修炼和扫荡共用）"},{"patrol_rations","特制兵粮丸（巡逻）"},{"buns","包子（未开放消费）"},{"coins","忍币（未开放消费）"}};
         for (String[] item:names) {
             text(body,item[1],14); EditText e=new EditText(this); e.setSingleLine(true); e.setInputType(2);
             e.setText(prefs.getString("budget_"+item[0],"0")); body.addView(e); budgets.put(item[0],e);
+        }
+        text(body,"每日累计用量上限",19);
+        text(body,"与本次上限相互独立，默认也为 0；本机预留会跨重启和重试保留，不等于游戏已实际扣除。",14);
+        for (String[] item:names) {
+            text(body,item[1],14); EditText e=new EditText(this); e.setSingleLine(true); e.setInputType(2);
+            e.setText(prefs.getString("daily_budget_"+item[0],"0")); body.addView(e); dailyBudgets.put(item[0],e);
         }
         text(body,"画面区域（可选）",19);
         text(body,"留空仅适用于完整 16:9 横屏。长屏请填写游戏画面的 x,y,宽,高（截图物理像素），例如 120,0,1280,720。尺寸可在诊断报告查看。",14);
@@ -88,41 +117,59 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         button(body,"重试上次未完成项",v -> retryLastRun());
         button(body,"立即停止",v -> coordinator.stop("用户停止"));
         text(body,"最近结果（仅保存在本机）",19); results=text(body,"",14); results.setTextIsSelectable(true);
+        text(body,"近期运行与待手动项目",19); history=text(body,"",14);
+        text(body,"本机奖励回执",19); receipts=text(body,"暂无可用回执",14); receiptControls=new LinearLayout(this); receiptControls.setOrientation(LinearLayout.VERTICAL); body.addView(receiptControls);
         button(body,"查看本机诊断详情",v -> new android.app.AlertDialog.Builder(this).setTitle("本机报告")
             .setMessage(coordinator.report.isEmpty()?"暂无报告":coordinator.report).setPositiveButton("关闭",null).show());
         updated();
     }
     private void renderTasks() {
         if (renderedCatalog.equals(coordinator.catalog)) return;
-        renderedCatalog=coordinator.catalog; tasks.removeAllViews(); selections.clear(); support.clear(); requiresBudget.clear();
+        renderedCatalog=coordinator.catalog; tasks.removeAllViews(); selections.clear(); support.clear(); requiresBudget.clear(); experimental.clear(); optionInputs.clear(); plan.clear();
         try {
             JSONArray list=new JSONObject(coordinator.catalog).getJSONArray("tasks");
             for (int i=0;i<list.length();i++) {
                 JSONObject task=list.getJSONObject(i); String id=task.getString("id"); boolean enabled=task.optBoolean("supported");
+                boolean isExperimental=task.optBoolean("experimental")||id.equals("bounty")||id.equals("treasure");
                 CheckBox check=new CheckBox(this); check.setText(task.getString("name")); check.setTextSize(17); check.setEnabled(enabled);
                 boolean budgeted=task.optBoolean("requires_budget");
-                check.setChecked(enabled && !budgeted && prefs.getBoolean("select_"+id,!id.equals("rewards")));
-                tasks.addView(check); selections.put(id,check); support.put(id,enabled); requiresBudget.put(id,budgeted);
+                check.setChecked(enabled && !budgeted && !isExperimental && prefs.getBoolean("select_"+id,!id.equals("rewards")));
+                if (check.isChecked()) plan.setSelected(id,true);
+                check.setOnCheckedChangeListener((v,checked) -> { plan.setSelected(id,checked); updatePlanLabel(); });
+                tasks.addView(check); selections.put(id,check); support.put(id,enabled); requiresBudget.put(id,budgeted); experimental.put(id,isExperimental);
+                LinearLayout order=new LinearLayout(this); order.setOrientation(LinearLayout.HORIZONTAL); tasks.addView(order);
+                button(order,"上移",v -> { plan.move(id,-1); updatePlanLabel(); });
+                button(order,"下移",v -> { plan.move(id,1); updatePlanLabel(); });
                 String reason=enabled?"已导入 · "+(task.optBoolean("emulator_verified")?"模拟器已验证":"模拟器待验证")+" · "+(task.optBoolean("phone_verified")?"真机已验证":"真机待验证")+"\n"+task.optString("reason","已开放但验证范围尚未说明"):task.optString("reason","暂不支持");
                 if(enabled && !task.optString("verification_scope").isEmpty()) reason+="\n"+task.optString("verification_scope");
                 text(tasks,reason,13);
-                if (id.equals("summon")) text(tasks,"固定选择：不使用忍币，不使用钥匙；仅免费次数。",13);
+                JSONObject optionSpec=task.optJSONObject("options");
+                if (optionSpec!=null) {
+                    Map<String,Spinner> taskInputs=new LinkedHashMap<>();
+                    for (java.util.Iterator<String> it=optionSpec.keys();it.hasNext();) {
+                        String name=it.next(); JSONArray allowed=optionSpec.optJSONArray(name); if (allowed==null || allowed.length()==0) continue;
+                        text(tasks,name,13); Spinner spinner=new Spinner(this); List<String> values=new ArrayList<>();
+                        for (int j=0;j<allowed.length();j++) values.add(allowed.optString(j));
+                        spinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values)); tasks.addView(spinner); taskInputs.put(name,spinner);
+                    }
+                    if (!taskInputs.isEmpty()) optionInputs.put(id,taskInputs);
+                }
                 if (id.equals("rewards")) text(tasks,"聚合邮件、忍阶和战令；与这三个单项只能选择一种。",13);
-            }
+            } updatePlanLabel();
         } catch (Exception e) { text(tasks,"任务目录尚未就绪",14); }
     }
     private void clearSelections() {
         for (CheckBox selection:selections.values()) selection.setChecked(false);
+        plan.clear(); updatePlanLabel();
     }
     private void selectFreePreset() {
         clearSelections();
-        CheckBox launch=selections.get("launch");
-        if (launch!=null && Boolean.TRUE.equals(support.get("launch"))) launch.setChecked(true);
-        for (Map.Entry<String,CheckBox> entry:selections.entrySet()) {
-            String id=entry.getKey();
-            if (!id.equals("launch") && !id.equals("rewards") && Boolean.TRUE.equals(support.get(id))
-                    && !Boolean.TRUE.equals(requiresBudget.get(id))) entry.getValue().setChecked(true);
-        }
+        List<TodayPlan.CatalogTask> catalog=new ArrayList<>();
+        for (String id:selections.keySet()) catalog.add(new TodayPlan.CatalogTask(id,Boolean.TRUE.equals(support.get(id)),Boolean.TRUE.equals(requiresBudget.get(id)),Boolean.TRUE.equals(experimental.get(id))));
+        for (String id:TodayPlan.freePreset(catalog)) selections.get(id).setChecked(true);
+    }
+    private void updatePlanLabel() {
+        if (selectedPlan!=null) selectedPlan.setText(plan.selected().isEmpty()?"执行顺序：尚未选择":"执行顺序："+String.join(" → ",plan.selected()));
     }
     private void retryLastRun() {
         try {
@@ -134,17 +181,18 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
     }
     private String request() throws Exception {
         JSONArray selected=new JSONArray();
-        for (Map.Entry<String,CheckBox> entry:selections.entrySet()) if (entry.getValue().isChecked() && support.get(entry.getKey())) selected.put(entry.getKey());
+        for (String id:plan.selected()) if (checked(id) && Boolean.TRUE.equals(support.get(id))) selected.put(id);
         if (selected.length()==0) throw new IllegalArgumentException("请至少选择一个可用项目");
         if (checked("rewards") && (checked("mail")||checked("rank")||checked("battle_pass"))) throw new IllegalArgumentException("聚合领奖与邮件、忍阶、战令单项请只选一种");
-        JSONObject budget=new JSONObject();
-        for (Map.Entry<String,EditText> e:budgets.entrySet()) {
-            int value; try { value=Integer.parseInt(e.getValue().getText().toString().trim()); } catch (NumberFormatException ex) { throw new IllegalArgumentException("预算请填写 0 或正整数"); }
-            if (value<0 || value>1000000) throw new IllegalArgumentException("预算必须在 0 到 1000000 之间"); budget.put(e.getKey(),value);
-        }
+        JSONObject budget=jsonLimits(budgets),dailyBudget=jsonLimits(dailyBudgets);
         JSONObject options=new JSONObject();
-        if (checked("summon")) options.put("summon",new JSONObject().put("忍币召唤白银武库","No"));
-        JSONObject value=new JSONObject().put("tasks",selected).put("budgets",budget).put("options",options);
+        for (String id:plan.selected()) if (checked(id) && optionInputs.containsKey(id)) {
+            JSONObject values=new JSONObject(); for (Map.Entry<String,Spinner> e:optionInputs.get(id).entrySet()) values.put(e.getKey(),String.valueOf(e.getValue().getSelectedItem())); options.put(id,values);
+        }
+        int minutes=20; int checkedId=timeLimit.getCheckedRadioButtonId();
+        if (checkedId!=-1) minutes=(Integer)findViewById(checkedId).getTag();
+        JSONObject value=new JSONObject().put("tasks",selected).put("budgets",budget).put("daily_budgets",dailyBudget)
+            .put("options",options).put("time_limit_seconds",TodayPlan.minutesToSeconds(minutes)).put("skip_completed",skipCompleted.isChecked());
         String raw=viewport.getText().toString().trim();
         if (!raw.isEmpty()) {
             String[] parts=raw.replace('，',',').split(",");
@@ -156,12 +204,18 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         }
         return value.toString();
     }
+    private JSONObject jsonLimits(Map<String,EditText> fields) throws Exception {
+        Map<String,String> raw=new LinkedHashMap<>(); for (Map.Entry<String,EditText> e:fields.entrySet()) raw.put(e.getKey(),e.getValue().getText().toString());
+        JSONObject result=new JSONObject(); for (Map.Entry<String,Integer> e:TodayPlan.parseLimits(raw).entrySet()) result.put(e.getKey(),e.getValue()); return result;
+    }
     private boolean checked(String id) { return selections.containsKey(id) && selections.get(id).isChecked(); }
     private void save() {
         if (showingTest || viewport==null) return;
-        SharedPreferences.Editor edit=prefs.edit().putString("viewport",viewport.getText().toString());
+        int minutes=20; int checkedId=timeLimit==null?-1:timeLimit.getCheckedRadioButtonId(); if (checkedId!=-1) minutes=(Integer)findViewById(checkedId).getTag();
+        SharedPreferences.Editor edit=prefs.edit().putString("viewport",viewport.getText().toString()).putBoolean("skip_completed",skipCompleted!=null && skipCompleted.isChecked()).putInt("time_minutes",minutes);
         for (Map.Entry<String,CheckBox> e:selections.entrySet()) edit.putBoolean("select_"+e.getKey(),e.getValue().isChecked());
-        for (Map.Entry<String,EditText> e:budgets.entrySet()) edit.putString("budget_"+e.getKey(),e.getValue().getText().toString()); edit.apply();
+        for (Map.Entry<String,EditText> e:budgets.entrySet()) edit.putString("budget_"+e.getKey(),e.getValue().getText().toString());
+        for (Map.Entry<String,EditText> e:dailyBudgets.entrySet()) edit.putString("daily_budget_"+e.getKey(),e.getValue().getText().toString()); edit.apply();
     }
     private String summary() {
         if (coordinator.report.isEmpty()) return "暂无结果。未执行不会显示为完成。";
@@ -184,9 +238,42 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         return "饭团 " + values.optLong("rice") + "，特制兵粮丸 " + values.optLong("patrol_rations")
             + "，包子 " + values.optLong("buns") + "，忍币 " + values.optLong("coins");
     }
+    private void renderDashboard() {
+        if (todayControls==null) return; todayControls.removeAllViews(); receiptControls.removeAllViews();
+        try {
+            JSONObject value=new JSONObject(coordinator.dashboard);
+            if (value.has("error")) { today.setText("今日本地记录不可用："+value.optString("error")); history.setText("暂无"); receipts.setText("暂无可用回执"); return; }
+            JSONObject reserved=value.optJSONObject("daily_reserved"); String remaining="请填写有效的每日上限以显示剩余量";
+            try { JSONObject limits=jsonLimits(dailyBudgets),left=new JSONObject(); for (String key:new String[]{"rice","patrol_rations","buns","coins"}) left.put(key,limits.optLong(key)-reserved.optLong(key)); remaining=budgetSummary(left); } catch (Exception ignored) {}
+            today.setText("账本日："+value.optString("day")+"；边界："+value.optString("boundary")+"\n今日已预留："+budgetSummary(reserved)+"\n按当前每日上限剩余："+remaining);
+            JSONArray taskRows=value.optJSONArray("tasks"); int pending=0;
+            if (taskRows!=null) for (int i=0;i<taskRows.length();i++) {
+                JSONObject row=taskRows.getJSONObject(i); String id=row.optString("id"),source=row.optString("source","local"),stateCode=row.optString("state","unknown");
+                String sourceLabel=source.equals("manual")?"手动":source.equals("observed")?"本机观察":"本机默认"; if (stateCode.equals("unknown")||stateCode.equals("checked_unverified")) pending++;
+                text(todayControls,row.optString("name",id)+"："+stateLabel(stateCode)+"（"+sourceLabel+"）"+(row.optString("reason").isEmpty()?"":"\n"+row.optString("reason")),13);
+                LinearLayout actions=new LinearLayout(this); actions.setOrientation(LinearLayout.HORIZONTAL); todayControls.addView(actions);
+                button(actions,"手动标记完成",v -> { if (!coordinator.setTaskState(id,"completed")) state.setText("运行或停止处理中，不能修改状态"); });
+                button(actions,"重置为未知",v -> { if (!coordinator.setTaskState(id,"unknown")) state.setText("运行或停止处理中，不能修改状态"); });
+            }
+            StringBuilder recent=new StringBuilder("待手动确认：").append(pending).append(" 项"); JSONArray runs=value.optJSONArray("recent_runs");
+            if (runs!=null) for (int i=Math.max(0,runs.length()-5);i<runs.length();i++) { JSONObject run=runs.getJSONObject(i); recent.append("\n").append(run.optString("day")).append(" · ").append(stateLabel(run.optString("state"))).append(" · ").append(run.optInt("elapsed_seconds")).append(" 秒"); JSONArray rows=run.optJSONArray("results"); if (rows!=null) for (int j=0;j<rows.length();j++) { JSONObject row=rows.getJSONObject(j); recent.append("\n  ").append(row.optString("name",row.optString("id"))).append("：").append(stateLabel(row.optString("state"))); } }
+            history.setText(recent.toString()); JSONArray receiptRows=value.optJSONArray("receipts"); receipts.setText(receiptRows==null || receiptRows.length()==0?"暂无可用回执":"仅在本应用私有目录预览，共 "+receiptRows.length()+" 张");
+            if (receiptRows!=null) for (int i=receiptRows.length()-1;i>=Math.max(0,receiptRows.length()-10);i--) { JSONObject row=receiptRows.getJSONObject(i); String path=row.optString("path"); button(receiptControls,row.optString("task_id")+" · "+row.optString("created_at"),v -> previewReceipt(path)); }
+        } catch (Exception e) { today.setText("今日本地记录格式异常"); history.setText("暂无"); receipts.setText("暂无可用回执"); }
+    }
+    private String stateLabel(String code) {
+        return switch(code) { case "completed","finished" -> "已完成"; case "checked_unverified" -> "已检查，未确认"; case "failed" -> "失败"; case "stopped" -> "已停止"; case "skipped" -> "已跳过"; case "interrupted" -> "曾中断"; case "blocked" -> "受阻"; default -> "未知"; };
+    }
+    private void previewReceipt(String relative) {
+        java.io.File file=TodayPlan.privateReceipt(coordinator.storageRoot(),relative);
+        if (file==null || !file.isFile()) { state.setText("本机回执路径无效或文件不存在"); return; }
+        android.graphics.Bitmap bitmap=BitmapFactory.decodeFile(file.getAbsolutePath()); if (bitmap==null) { state.setText("本机回执无法预览"); return; }
+        ImageView image=new ImageView(this); image.setImageBitmap(bitmap); image.setAdjustViewBounds(true);
+        new android.app.AlertDialog.Builder(this).setTitle("本机私有奖励回执").setView(image).setPositiveButton("关闭",null).show();
+    }
     @Override public void updated() {
         if (state==null) return; state.setText(coordinator.status);
-        if (!showingTest) { permission.setText(AssistantAccessibilityService.current==null?"无障碍：未开启":"无障碍：已连接"); renderTasks(); results.setText(summary()); }
+        if (!showingTest) { permission.setText(AssistantAccessibilityService.current==null?"无障碍：未开启":"无障碍：已连接"); renderTasks(); renderDashboard(); results.setText(summary()); }
     }
     @Override protected void onResume() { super.onResume(); coordinator.listener=this; selfTestVisible=showingTest; updated(); }
     @Override protected void onPause() {

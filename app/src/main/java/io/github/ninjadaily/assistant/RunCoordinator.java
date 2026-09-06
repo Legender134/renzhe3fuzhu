@@ -40,13 +40,16 @@ final class RunCoordinator {
     volatile ControlBridge bridge;
     volatile Listener listener;
     volatile String catalog="{\"tasks\":[]}";
+    volatile String dashboard="{}";
     volatile String status="正在准备离线资源…";
     volatile String report="";
     volatile String retryPair="";
     volatile String dataRoot;
+    private final File storageRoot;
     private volatile PyObject api;
     private RunCoordinator(Context c) {
         context=c;
+        storageRoot=new File(c.getFilesDir(),"daily");
         preferences=c.getSharedPreferences("assistant",0);
         report=preferences.getString("lastReport","");
         retryPair=preferences.getString("retryPair","");
@@ -56,12 +59,32 @@ final class RunCoordinator {
                 if (!Python.isStarted()) Python.start(new AndroidPlatform(context));
                 api=Python.getInstance().getModule("ninja_daily.api");
                 catalog=api.callAttr("catalog",dataRoot).toString();
+                loadDashboard();
                 status="就绪，请先授权并检查运行环境";
             } catch (Exception e) { status="准备失败："+e.getMessage(); }
             notifyUi();
         });
     }
     boolean busy() { return busy.get(); }
+    File storageRoot() { return storageRoot; }
+    private void loadDashboard() {
+        if (api!=null && dataRoot!=null) dashboard=api.callAttr("dashboard",dataRoot,storageRoot.getAbsolutePath()).toString();
+    }
+    void refreshDashboard() {
+        worker.execute(() -> { try { loadDashboard(); } catch (Exception e) { status="今日本地记录读取失败："+e.getMessage(); } notifyUi(); });
+    }
+    boolean setTaskState(String taskId,String value) {
+        if (api==null || busy.get() || pendingStops.get()!=0 || !busy.compareAndSet(false,true)) return false;
+        worker.execute(() -> {
+            try {
+                JSONObject result=new JSONObject(api.callAttr("set_task_state",dataRoot,storageRoot.getAbsolutePath(),taskId,value).toString());
+                if (result.optString("state").equals("failed") || result.optString("state").equals("busy")) status=result.optString("message","修改失败");
+                else { status=value.equals("completed")?"已在本机标记完成":"已在本机重置为未知"; loadDashboard(); }
+            } catch (Exception e) { status="修改今日本地记录失败："+e.getMessage(); }
+            finally { busy.set(false); notifyUi(); }
+        });
+        return true;
+    }
     static String encodeRetryPair(String request,String report) {
         return request.length()+":"+request+report;
     }
@@ -177,7 +200,7 @@ final class RunCoordinator {
                 if (!s.showOverlay(b)) throw new IllegalStateException("无法显示停止按钮");
                 result=api.callAttr(diagnosis?"diagnose":"run",diagnosis?
                     new Object[]{dataRoot,context.getApplicationInfo().nativeLibraryDir,b}:
-                    new Object[]{dataRoot,context.getApplicationInfo().nativeLibraryDir,b,submittedRequest}).toString();
+                    new Object[]{dataRoot,context.getApplicationInfo().nativeLibraryDir,b,submittedRequest,storageRoot.getAbsolutePath()}).toString();
                 JSONObject info=new JSONObject(result);
                 info.put("device",device(s)); result=info.toString(2);
                 if (!diagnosis) completedRequest=submittedRequest;
@@ -226,7 +249,11 @@ final class RunCoordinator {
             JSONObject value=new JSONObject(result);
             status=value.optString("state").equals("failed")?"检查或运行失败，请查看本机报告":"已结束，请查看各项结果";
         } catch (Exception e) { status="运行已结束，报告保存失败："+e.getMessage(); }
-        finally { busy.set(false); notifyUi(); }
+        finally {
+            busy.set(false);
+            try { loadDashboard(); } catch (Exception e) { status+="；今日本地记录刷新失败："+e.getMessage(); }
+            notifyUi();
+        }
     }
     boolean selfTest(MainActivity.TestSurface surface) {
         if (api==null || pendingStops.get()!=0 || !busy.compareAndSet(false,true)) return false;
