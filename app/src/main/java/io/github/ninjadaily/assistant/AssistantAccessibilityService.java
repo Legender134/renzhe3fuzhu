@@ -26,7 +26,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 
 public final class AssistantAccessibilityService extends AccessibilityService {
     static final String GAME="com.pandadastudio.ninjamustdie3";
@@ -92,7 +91,7 @@ public final class AssistantAccessibilityService extends AccessibilityService {
         long started=SystemClock.uptimeMillis();
         failure=""; screenshotCallbackMs=-1; imageEncodeMs=-1; captureTotalMs=-1;
         CountDownLatch done=new CountDownLatch(1);
-        AtomicReference<byte[]> result=new AtomicReference<>();
+        FrameHandoff result=new FrameHandoff();
         AtomicBoolean expired=new AtomicBoolean();
         int[] before=geometry();
         main.post(() -> {
@@ -128,7 +127,7 @@ public final class AssistantAccessibilityService extends AccessibilityService {
                                     if (!expired.get() && targetAllowed(b)) {
                                         frameWidth=now[0]; frameHeight=now[1];
                                         gate.frame(b.token,now[0],now[1],now[2],started);
-                                        result.set(encoded);
+                                        result.publish(encoded,()->losslessFrame.release(b.token));
                                     } else losslessFrame.release(b.token);
                                 } finally { bitmap.recycle(); }
                             } catch (OutOfMemoryError e) { gate.stop(); failure="截图内存不足，已停止"; }
@@ -141,11 +140,10 @@ public final class AssistantAccessibilityService extends AccessibilityService {
             },wait);
         });
         try {
-            if (!done.await(1650,TimeUnit.MILLISECONDS)) { expired.set(true); gate.stop(); failure="截图超时"; }
-        } catch (InterruptedException e) { Thread.currentThread().interrupt(); expired.set(true); gate.stop(); }
+            if (!done.await(1650,TimeUnit.MILLISECONDS)) { expired.set(true); result.expire(); gate.stop(); failure="截图超时"; }
+        } catch (InterruptedException e) { Thread.currentThread().interrupt(); expired.set(true); result.expire(); gate.stop(); }
         captureTotalMs=SystemClock.uptimeMillis()-started;
-        if(expired.get() && result.get()!=null) losslessFrame.release(b.token);
-        return expired.get()?null:result.get();
+        return result.take();
     }
     void releaseCapture(ControlBridge b) { losslessFrame.release(b.token); }
     private boolean canGesture(ControlBridge b,int x1,int y1,int x2,int y2) {
