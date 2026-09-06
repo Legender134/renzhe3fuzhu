@@ -11,6 +11,10 @@ import re
 ROUND = re.compile(r'^\s*第\s*(?:10|[1-9])\s*/\s*10\s*问\s*[:：]?\s*')
 OPTION = re.compile(r'^[A-Da-d]\s*[.、:)]\s*')
 WIDTH = str.maketrans({chr(c):chr(c-0xFEE0) for c in range(0xFF01,0xFF5F)})
+# Full-question OCR alias visually verified on 2026-09-06 MuMu frame
+# expansion-033-q7.png: game text is 属于; OCR read 属干 (score 0.929).
+# This is not a general character replacement or fuzzy matching rule.
+QUESTION_ALIASES = {'以下哪个忍术是属干神乐·琳的?':'以下哪个忍术是属于神乐·琳的?'}
 
 
 def normalize(text):
@@ -25,6 +29,14 @@ def load_bank(root):
         not isinstance(row,dict) or any(not isinstance(row.get(k),str) or not row[k].strip()
                                         for k in ('问题','答案')) for row in rows):
         raise ValueError('本地问答题库格式错误')
+    # Pinned MR3A contains one legacy undotted duplicate. The original canonical
+    # row and the 2026-09-06 manual green-tick frame expansion-032-q6-manual-check.png
+    # verify 善·达摩. Correct only that exact legacy pair, in memory; source bytes
+    # and other conflicting answers remain unchanged and are still rejected.
+    if {'问题':'恶达摩可以和下列哪个宝物组成套装？','答案':'善·达摩'} in rows:
+        for row in rows:
+            if row == {'问题':'恶达摩可以和下列哪个宝物组成套装?','答案':'善达摩'}:
+                row['答案']='善·达摩'
     return rows
 
 
@@ -32,7 +44,8 @@ def select_answer(question, options, bank):
     question = ROUND.sub('',normalize(question),count=1)
     key = normalize(question)
     if not key: return None
-    answers = {normalize(row['答案']) for row in bank if normalize(row['问题']) == key}
+    keys={key,QUESTION_ALIASES.get(key,key)}
+    answers = {normalize(row['答案']) for row in bank if normalize(row['问题']) in keys}
     if len(answers) != 1: return None
     answer = answers.pop()
     matches = []

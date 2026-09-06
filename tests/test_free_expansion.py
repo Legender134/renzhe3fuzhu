@@ -78,6 +78,46 @@ def test_full_pinned_question_bank_is_read_only_and_has_409_rows():
     assert quiz.select_answer('第1/10问：'+bank[0]['问题'], [('A.3把',[650,350,80,30])], bank) == [650,350,80,30]
 
 
+def test_production_q6_uses_verified_dotted_answer_without_changing_raw_bank():
+    import hashlib
+    quiz=quiz_module(); path=VENDOR/'resource/data/老板娘问答.json'
+    raw=path.read_bytes()
+    question='恶达摩可以和下列哪个宝物组成套装?'
+    options=[('A.善·达摩',[827,350,166,36]),('B.姬·达摩',[827,420,166,36]),('C.鬼·达摩',[827,490,166,36])]
+    assert quiz.select_answer('第6/10问:'+question,options,quiz.load_bank(VENDOR)) == [827,350,166,36]
+    # Loading an in-memory correction cannot rewrite the pinned source or turn
+    # its genuinely conflicting raw rows into a general match override.
+    assert quiz.select_answer(question,options,json.loads(raw)) is None
+    assert path.read_bytes() == raw
+    assert hashlib.sha256(raw).hexdigest() == '59126a459d445a8cb0b8598323ccffc7210479e9274d2a53aba9f4ccaf64b3fa'
+
+
+def test_q6_correction_does_not_resolve_unreviewed_conflicting_answers(tmp_path):
+    quiz=quiz_module(); question='恶达摩可以和下列哪个宝物组成套装?'
+    path=tmp_path/'resource/data/老板娘问答.json'; path.parent.mkdir(parents=True)
+    path.write_text(json.dumps([{'问题':question,'答案':'善·达摩'}, {'问题':question,'答案':'姬·达摩'}]),encoding='utf-8')
+    assert quiz.select_answer(question,[('善·达摩',[827,350,166,36])],quiz.load_bank(tmp_path)) is None
+
+
+def test_q7_observed_full_question_ocr_alias_matches_canonical_production_answer():
+    quiz=quiz_module(); bank=quiz.load_bank(VENDOR)
+    assert quiz.select_answer('第7/10问:以下哪个忍术是属干神乐·琳的?',
+        [('A.火龙炎弹',[827,350,166,36]),('B.魔风鬼轮',[827,420,166,36]),('C.冰天雪葬',[827,490,166,36])],bank) == [827,490,166,36]
+
+
+@pytest.mark.parametrize('question', ['以下哪个忍术不是属干神乐·琳的?', '以下哪个忍术是属干神乐琳的?',
+                                     '以下哪个忍术是属干神乐·琳的', '以下哪个忍术是属干神乐·苍牙的?'])
+def test_q7_alias_does_not_generalize_to_near_unknown_questions(question):
+    quiz=quiz_module()
+    assert quiz.select_answer(question,[('冰天雪葬',[827,490,166,36])],quiz.load_bank(VENDOR)) is None
+
+
+def test_q7_alias_cannot_hide_a_conflicting_exact_bank_row():
+    quiz=quiz_module(); observed='以下哪个忍术是属干神乐·琳的?'
+    bank=[{'问题':observed,'答案':'火龙炎弹'}, {'问题':'以下哪个忍术是属于神乐·琳的?','答案':'冰天雪葬'}]
+    assert quiz.select_answer(observed,[('冰天雪葬',[827,490,166,36])],bank) is None
+
+
 def test_launch_and_quiz_enabled_with_combat_still_blocked():
     items = {x['id']:x for x in load_catalog(VENDOR)}
     assert items['launch']['supported']
