@@ -103,8 +103,8 @@ def prepare_task(root, task_id, options, budgets):
     item['overrides']=guard_overrides({})
     if task_id=='bounty':
         item['entry']='悬赏试炼entry'
-        item['trial']={'mode':'public' if options.get('执行方式','只检查次数')=='公开队伍试运行' else 'readonly',
-                       'max_runs':int(options.get('最多完成局数','1')),
+        item['trial']={'mode':'public' if options.get('执行方式','只检查次数')=='公开队伍资格检查（不战斗）' else 'readonly',
+                       'max_runs':1,
                        'room_wait_seconds':int(options.get('等待队伍秒数','60'))}
         item['overrides']['悬赏试炼entry']={'action':{'type':'Custom','param':{
             'custom_action':'DailyTrialFlow','custom_action_param':{'task':'bounty',**item['trial']}}},'next':[],'on_error':[]}

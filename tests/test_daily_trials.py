@@ -6,7 +6,7 @@ from ninja_daily.daily_trials import DailyTrialFlow
 from ninja_daily.policy import prepare_task
 
 REPO=Path(__file__).resolve().parents[1]; ROOT=REPO/'vendor/mr3a'
-NAMES=['home_actor','home_gathering','back','gathering_bounty','daily_card','join_A','refresh','expired_close','invite_collapse']
+NAMES=['home_actor','home_gathering','back','gathering_bounty','daily_card','join_A','refresh','invite_collapse']
 BOXES={name:(20+i*100,20,40,40) for i,name in enumerate(NAMES)}
 
 class SceneSession:
@@ -29,11 +29,11 @@ class SceneSession:
 
 def scenes(count=4): return {
  'home':{'home','home_actor','home_gathering'}, 'actor':{'actor_weili_jianxin','back'},
- 'gathering':{'gathering','gathering_bounty','back'}, 'parent':{'bounty_parent','daily_card','back'},
+ 'gathering':{'gathering','left_endpoint','gathering_bounty','back'}, 'parent':{'bounty_parent','daily_card','back'},
  'lobby':{'bounty_lobby','remaining_%d'%count,'empty_lobby','refresh','back'},
  'list':{'bounty_lobby','remaining_%d'%count,'known_A_row','join_A','back'},
- 'room':{'room_not_ready','boss_A_80','back'}, 'expired':{'join_expired','expired_close'},
- 'right':{'gathering','back'}, 'left':{'gathering','back'},
+ 'room':{'room_not_ready','boss_A_80','back'}, 'expired':{'bounty_lobby','join_expired','refresh','back'},
+ 'right':{'gathering','right_endpoint','back'}, 'left':{'gathering','left_endpoint','gathering_bounty','back'},
  'invite':{'known_invite','friend_overlay','invite_collapse'},
  'unknown_invite':{'friend_overlay'},
 }
@@ -54,18 +54,24 @@ def runner(extra=None,count=4,initial='home'):
 
 def opts(mode='readonly',runs=1,wait=60): return {'mode':mode,'max_runs':runs,'room_wait_seconds':wait}
 
-def test_catalog_defaults_and_finite_options():
+def test_catalog_defaults_and_join_only_options_do_not_promise_completions():
     item=prepare_task(ROOT,'bounty',{}, {})
-    assert item['trial']==opts() and item['options']['最多完成局数']==['1','2','3','4']
+    assert item['trial']==opts() and '最多完成局数' not in item['options']
+    assert item['options']['执行方式']==['只检查次数','公开队伍资格检查（不战斗）']
     assert item['options']['等待队伍秒数']==['60','30','120']
 
 def test_readonly_follows_actual_home_actor_gathering_lobby_and_full_return():
     session,flow=runner()
     result=flow.run_bounty(opts())
     assert result['state']=='checked_unverified' and result['remaining']==4 and session.scene=='home'
-    assert session.calls==[("home","home_actor"),("actor","back"),("home","home_gathering"),
+    assert session.calls==[("home","home_gathering"),
       ("gathering","gathering_bounty"),("parent","daily_card"),("lobby","back"),
       ("parent","back"),("gathering","back")]
+
+def test_readonly_and_treasure_do_not_require_or_open_bounty_actor_scope():
+    session,flow=runner(); session.scenes['actor']=set()
+    assert flow.run_bounty(opts())['state']=='checked_unverified'
+    assert all(target!='home_actor' for _,target in session.calls)
 
 def test_public_refreshes_then_joins_known_room_but_never_prepares_and_uses_observed_exit():
     extra={('lobby','refresh'):'list',('list','join_A'):'room',('room','back'):'parent'}
@@ -76,11 +82,11 @@ def test_public_refreshes_then_joins_known_room_but_never_prepares_and_uses_obse
     assert all(target not in ('prepare','skill') for _,target in session.calls)
 
 def test_expired_join_is_closed_then_refreshed_before_second_join():
-    extra={('lobby','refresh'):'list',('list','join_A'):'expired',('expired','expired_close'):'lobby'}
+    extra={('lobby','refresh'):'list',('list','join_A'):'expired',('expired','refresh'):'lobby'}
     session,flow=runner(extra)
     result=flow.run_bounty(opts('public'))
     assert result['state']=='checked_unverified' and session.scene=='home'
-    assert session.calls.count(('lobby','refresh'))==2
+    assert ('expired','refresh') in session.calls
 
 def test_unknown_actor_or_boss_stops_before_room_action():
     session,flow=runner(); session.scenes['actor']={'back'}
@@ -106,12 +112,58 @@ def test_known_invite_is_collapsed_before_background_action_and_unknown_invite_s
     with pytest.raises(RuntimeError,match='未支持'): flow.run_bounty(opts())
     assert session.calls==[]
 
+def test_persistent_or_replaced_invite_never_allows_background_action():
+    session,flow=runner({('invite','invite_collapse'):'invite'},initial='invite')
+    with pytest.raises(RuntimeError,match='仍存在'): flow.run_bounty(opts())
+    assert all(target=='invite_collapse' for _,target in session.calls)
+    session,flow=runner({('invite','invite_collapse'):'unknown_invite'},initial='invite')
+    with pytest.raises(RuntimeError,match='未支持'): flow.run_bounty(opts())
+    assert session.calls==[('invite','invite_collapse')]
+    session,flow=runner({('invite','invite_collapse'):'home'}); original=session.capture; home_reads=[0]
+    def invite_on_final_capture():
+        if session.scene=='home':
+            home_reads[0]+=1
+            if home_reads[0]==2: session.scene='invite'
+        return original()
+    session.capture=invite_on_final_capture
+    flow.run_bounty(opts())
+    assert session.calls[:2]==[('invite','invite_collapse'),('home','home_gathering')]
+
+def test_final_recapture_must_keep_row_and_not_ready_room_authorizers():
+    session,flow=runner({('lobby','refresh'):'list',('list','join_A'):'room'})
+    original=session.capture; captures=[0]
+    def capture():
+        captures[0]+=1
+        if session.scene=='list' and captures[0]>13: session.scenes['list'].discard('known_A_row')
+        return original()
+    session.capture=capture
+    with pytest.raises(RuntimeError,match='授权画面'): flow.run_bounty(opts('public'))
+    assert ('list','join_A') not in session.calls
+    session,flow=runner({('lobby','refresh'):'list',('list','join_A'):'room'})
+    original=session.capture; room_reads=[0]
+    def room_change():
+        if session.scene=='room':
+            room_reads[0]+=1
+            if room_reads[0]>=2:
+                session.scenes['room'].discard('room_not_ready'); session.scenes['room'].add('room_prepared')
+        return original()
+    session.capture=room_change
+    with pytest.raises(RuntimeError,match='授权画面'): flow.run_bounty(opts('public'))
+    assert ('room','back') not in session.calls
+
 def test_treasure_scans_both_ends_and_returns_home_without_entry_click():
     extra={('gathering','swipe_right'):'right',('right','swipe_left'):'left',('left','back'):'home'}
     session,flow=runner(extra)
     result=flow.run_treasure()
     assert result['state']=='checked_unverified' and not result['available'] and session.scene=='home'
     assert ('gathering','swipe_right') in session.calls and ('right','swipe_left') in session.calls
+
+def test_treasure_noop_swipe_is_incomplete_and_alternate_panel_entry_is_found():
+    session,flow=runner({('gathering','swipe_right'):'gathering'})
+    with pytest.raises(RuntimeError,match='right_endpoint'): flow.run_treasure()
+    session,flow=runner({('gathering','swipe_right'):'right',('right','swipe_left'):'left',('left','back'):'home'})
+    session.scenes['right'].add('treasure_entry')
+    assert flow.run_treasure()['available'] is True
 
 def test_stop_before_join_never_dispatches_join():
     session,flow=runner({('lobby','refresh'):'list'})
@@ -128,7 +180,9 @@ def test_stop_before_join_never_dispatches_join():
 @pytest.mark.parametrize('file,node',[
  ('home.png','日常试炼_home_actor'),('home.png','日常试炼_home_gathering'),
  ('current_roster_probe.png','日常试炼_actor_weili_jianxin'),('gathering.png','日常试炼_gathering_bounty'),
+ ('gathering.png','日常试炼_left_endpoint'),('gathering_right.png','日常试炼_right_endpoint'),
  ('bounty_menu.png','日常试炼_daily_card'),('bounty_join.png','日常试炼_join_A'),
+ ('bounty_reopen.png','日常试炼_join_expired'),
  ('bounty_quick2.png','日常试炼_boss_A_80'),('bounty_quick2.png','日常试炼_room_not_ready'),
  ('bounty_wait3.png','日常试炼_reward_receipt'),('bounty_result2.png','日常试炼_ranking_A'),
  ('bounty_daily_ready.png','日常试炼_remaining_4'),('bounty_collapse_invite.png','日常试炼_remaining_3'),

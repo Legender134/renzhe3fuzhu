@@ -563,7 +563,7 @@
       "type": "DoNothing"
     }
   },
-  "日常试炼_known_A_row": {
+  "日常试炼_first_A_name": {
     "next": [],
     "on_error": [],
     "timeout": 1000,
@@ -573,10 +573,10 @@
       "type": "OCR",
       "param": {
         "roi": [
-          80,
-          170,
-          760,
-          250
+          160,
+          205,
+          190,
+          150
         ],
         "expected": [
           "^刀疤蝠$"
@@ -588,7 +588,7 @@
       "type": "DoNothing"
     }
   },
-  "日常试炼_join_A": {
+  "日常试炼_first_A_plus": {
     "next": [],
     "on_error": [],
     "timeout": 1000,
@@ -619,6 +619,47 @@
         ],
         "count": 900,
         "connected": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_known_A_row": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_bounty_lobby",
+          "日常试炼_first_A_name",
+          "日常试炼_first_A_plus"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_join_A": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_known_A_row",
+          "日常试炼_first_A_plus"
+        ],
+        "box_index": 1
       }
     },
     "action": {
@@ -685,38 +726,13 @@
       "type": "OCR",
       "param": {
         "roi": [
-          470,
-          250,
-          340,
-          180
+          0,
+          0,
+          1280,
+          720
         ],
         "expected": [
-          "^(?:已失效|加入失败.*)$"
-        ],
-        "threshold": 0.8
-      }
-    },
-    "action": {
-      "type": "DoNothing"
-    }
-  },
-  "日常试炼_expired_close": {
-    "next": [],
-    "on_error": [],
-    "timeout": 1000,
-    "pre_delay": 0,
-    "post_delay": 0,
-    "recognition": {
-      "type": "OCR",
-      "param": {
-        "roi": [
-          430,
-          430,
-          420,
-          180
-        ],
-        "expected": [
-          "^(?:确定|关闭)$"
+          "^(?:已失效|加入失败|队伍已经开始战斗)$"
         ],
         "threshold": 0.8
       }
@@ -1074,6 +1090,200 @@
           "^集会所$"
         ],
         "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_left_one": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          80,
+          1280,
+          500
+        ],
+        "expected": [
+          "^海音长鸣$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_left_two": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          80,
+          1280,
+          500
+        ],
+        "expected": [
+          "^四象探秘$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_left_three": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          80,
+          1280,
+          500
+        ],
+        "expected": [
+          "^悬赏令$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_right_one": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          80,
+          1280,
+          500
+        ],
+        "expected": [
+          "^创意工坊$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_right_two": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          80,
+          1280,
+          500
+        ],
+        "expected": [
+          "^忍村试炼$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_right_three": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          80,
+          1280,
+          500
+        ],
+        "expected": [
+          "^讨伐鬼族$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_left_endpoint": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_gathering",
+          "日常试炼_left_one",
+          "日常试炼_left_two",
+          "日常试炼_left_three"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_right_endpoint": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_gathering",
+          "日常试炼_right_one",
+          "日常试炼_right_two",
+          "日常试炼_right_three"
+        ],
+        "box_index": 0
       }
     },
     "action": {
