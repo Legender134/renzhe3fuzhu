@@ -125,3 +125,19 @@ Final GREEN verification:
 - Full Python suite without native opt-in: `163 passed, 46 skipped in 10.43s`.
 
 Evidence limit: the manual probe visually proves one activation and the later receipt/ranking, but does not prove exact skill damage. The app has not run this route, so `emulator_verified` remains false until the controller performs the reserved current-APK pilot.
+
+## Fix round 4 — pilot blockers
+
+- Corrected the receipt and ranking compound `box_index` values so dispatch uses the observed blank dismissal area and bottom yellow confirmation button. Native tests now assert the returned coordinates, rather than only predicate hits.
+- The task cap now budgets each selected run as queue wait + 60-second start/pre-HUD + 180-second combat + 30-second receipt wait. The request/global deadline remains the hard upper bound through `min(task_deadline, overall_deadline)`.
+- Split start/pre-HUD timing from combat/receipt timing. After the sole permitted ultimate gesture, a recognized boss HUD without the ready icon is a passive state; it cannot emit another gesture and may proceed to the receipt.
+
+Round-4 RED: focused collection failed with `ImportError: cannot import name 'trial_task_cap'`, proving the new phase-budget contract was absent.
+
+Round-4 GREEN:
+
+- Focused non-native suite: `17 passed, 22 skipped in 8.14s`.
+- Native private-frame suite, including returned action-box assertions: `39 passed in 72.52s`.
+- Full Python suite without native opt-in: `164 passed, 48 skipped in 9.55s`.
+
+An additional RED assertion found that the expanded cap also applied to read-only checks (`330 != 180`). The helper now retains the 180-second cap outside explicit public mode.

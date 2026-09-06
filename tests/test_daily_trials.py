@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 from ninja_daily.daily_trials import DailyTrialFlow
 from ninja_daily.policy import prepare_task
+from ninja_daily.runtime import trial_task_cap
 
 REPO=Path(__file__).resolve().parents[1]; ROOT=REPO/'vendor/mr3a'
 NAMES=['home_actor','home_gathering','back','gathering_bounty','daily_card','join_A','refresh','invite_collapse',
@@ -83,7 +84,8 @@ def test_public_attempts_one_ultimate_after_full_hud_and_accepts_delayed_cut_in(
            ('ranking','ranking_button'):'done',('done','back'):'parent'}
     session,flow=runner(extra)
     session.scenes.update({'prepared':{'battle_intro'},'hud':{'battle_hud_ready'},
-      'cutin':{'ultimate_cut_in'},'receipt':{'reward_receipt','receipt_dismiss'},
+      'cutin':{'ultimate_cut_in'},'postult':{'boss_hud_A_80'},
+      'receipt':{'reward_receipt','receipt_dismiss'},
       'ranking':{'ranking_A','ranking_button'},
       'done':{'bounty_lobby','remaining_3','back'}})
     captures={'prepared':0,'cutin':0}
@@ -94,7 +96,8 @@ def test_public_attempts_one_ultimate_after_full_hud_and_accepts_delayed_cut_in(
             if captures['prepared']>=2: session.scene='hud'
         elif session.scene=='cutin':
             captures['cutin']+=1
-            if captures['cutin']>=2: session.scene='receipt'
+            if captures['cutin']>=2: session.scene='postult'
+        elif session.scene=='postult': session.scene='receipt'
         return original()
     session.capture=capture
     class Journal:
@@ -104,6 +107,11 @@ def test_public_attempts_one_ultimate_after_full_hud_and_accepts_delayed_cut_in(
     assert result['state']=='completed' and result['completed_runs']==1
     assert result['skill_activation']==[{'ultimate_attempted':True,'ultimate_activated':True}]
     assert [call for call in session.calls if call[1]=='ultimate']==[('hud','ultimate')]
+
+def test_public_phase_budget_covers_queue_start_combat_and_receipt_per_run():
+    assert trial_task_cap({'mode':'readonly','max_runs':1,'room_wait_seconds':60}) == 180
+    assert trial_task_cap({'mode':'public','max_runs':1,'room_wait_seconds':60}) >= 60+60+180+30
+    assert trial_task_cap({'mode':'public','max_runs':4,'room_wait_seconds':120}) >= 4*(120+60+180+30)
 
 def test_prepared_timeout_cancels_then_verifies_not_ready_before_back():
     extra={('lobby','refresh'):'list',('list','join_A'):'room',('room','prepare'):'prepared',
@@ -224,7 +232,8 @@ def test_stop_before_join_never_dispatches_join():
  ('prepared-exit-1788691930/frame-02.png','日常试炼_room_prepared'),
  ('skill-contract-1788692311/frame-048.png','日常试炼_battle_hud_ready'),
  ('skill-contract-1788692311/frame-050.png','日常试炼_ultimate_cut_in'),
- ('bounty_wait3.png','日常试炼_reward_receipt'),('bounty_result2.png','日常试炼_ranking_A'),
+ ('bounty_wait3.png','日常试炼_reward_receipt'),('bounty_wait3.png','日常试炼_receipt_dismiss'),
+ ('bounty_result2.png','日常试炼_ranking_A'),('bounty_result2.png','日常试炼_ranking_button'),
  ('bounty_daily_ready.png','日常试炼_remaining_4'),('bounty_collapse_invite.png','日常试炼_remaining_3'),
  ('bounty_return_ready.png','日常试炼_known_invite')])
 def test_native_private_positive_predicates(tmp_path,file,node):
@@ -241,7 +250,12 @@ def test_native_private_positive_predicates(tmp_path,file,node):
     image=cv2.imdecode(np.frombuffer((REPO/'.local/daily-core-device'/file).read_bytes(),np.uint8),1); image=cv2.resize(image,(1280,720))
     data=engine.resource.get_node_data(node); kind=data['recognition']['type']; cls={'And':JAnd,'OCR':JOCR,'TemplateMatch':JTemplateMatch,'ColorMatch':JColorMatch,'DirectHit':JDirectHit}[kind]
     detail=bounded(engine.tasker.post_recognition(kind,cls(**data['recognition']['param']),image),20,require_success=False).get()
-    assert any(n.recognition and n.recognition.hit for n in detail.nodes),node
+    hits=[n.recognition for n in detail.nodes if n.recognition and n.recognition.hit]
+    assert hits,node
+    if node=='日常试炼_receipt_dismiss':
+        assert 0 <= hits[0].box.x < 420 and 610 <= hits[0].box.y < 710
+    if node=='日常试炼_ranking_button':
+        assert 585 <= hits[0].box.x < 715 and 645 <= hits[0].box.y < 710
 
 @pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
 def test_native_predicates_reject_blank_and_wrong_scope(tmp_path):

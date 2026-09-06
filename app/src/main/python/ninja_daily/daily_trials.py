@@ -96,11 +96,11 @@ class DailyTrialFlow:
         return self._wait('bounty_parent',8,'退出未准备房间')
     def _battle(self,room,remaining):
         self._act_on(room,'prepare',('room_not_ready','boss_A_80'))
-        start_end=self.now()+60; combat_end=None; attempted=False; activated=False; battle_seen=False
+        start_end=self.now()+60; combat_end=None; receipt_end=None; attempted=False; activated=False; battle_seen=False
         activation_evidence=None
         while True:
             image=self._image(); now=self.now()
-            if combat_end is not None and now>combat_end: self._fail('战斗或奖励等待超过180秒，需人工处理。')
+            if receipt_end is not None and now>receipt_end: self._fail('战斗与奖励等待超过限定时间，需人工处理。')
             if self._hit('reward_receipt',image):
                 if not battle_seen: self._fail('奖励前没有已识别战斗阶段。')
                 if self.journal is None: self._fail('奖励回执无法持久化，禁止关闭。')
@@ -113,13 +113,15 @@ class DailyTrialFlow:
                 if after != remaining-1: self._fail('奖励次数未确认恰好减少1，不能确认完成。')
                 return lobby,after,dict(ultimate_attempted=attempted,ultimate_activated=activated)
             if self._hit('battle_intro',image) or (self._hit('ultimate_ready',image) and not self._hit('boss_hud_A_80',image)):
-                battle_seen=True; combat_end=combat_end or now+180; self.pause(); continue
+                battle_seen=True
+                if now>start_end: self._fail('战斗HUD等待超过60秒，需人工处理。')
+                self.pause(); continue
             if attempted and self._hit('ultimate_cut_in',image):
                 battle_seen=True; activated=True
                 if activation_evidence is not None: activation_evidence['activated']=True
                 self.pause(); continue
             if self._hit('battle_hud_ready',image):
-                battle_seen=True; combat_end=combat_end or now+180
+                battle_seen=True; combat_end=combat_end or now+180; receipt_end=receipt_end or combat_end+30
                 if not attempted:
                     # Accessibility gesture matching the single observed 50 ms probe.
                     self._swipe('battle_hud_ready',80,340,80,340,50); attempted=True
@@ -127,6 +129,8 @@ class DailyTrialFlow:
                     self.evidence.append(activation_evidence)
                 else: self.pause()
                 continue
+            if attempted and self._hit('boss_hud_A_80',image):
+                battle_seen=True; self.pause(); continue
             if self._hit('room_prepared',image) and self._hit('boss_A_80',image):
                 if now>start_end:
                     parent=self._cancel_prepared_and_exit(image)

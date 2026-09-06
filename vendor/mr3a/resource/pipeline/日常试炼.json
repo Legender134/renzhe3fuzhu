@@ -1222,7 +1222,7 @@
           "日常试炼_reward_receipt",
           "日常试炼_receipt_blank"
         ],
-        "box_index": 0
+        "box_index": 1
       }
     },
     "action": {
@@ -1357,7 +1357,7 @@
           "日常试炼_ranking_A",
           "日常试炼_ranking_confirm"
         ],
-        "box_index": 0
+        "box_index": 1
       }
     },
     "action": {

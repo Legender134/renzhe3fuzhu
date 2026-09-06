@@ -107,7 +107,7 @@ def daily_trial_nodes(source):
         return value
     def ocr(roi,text,threshold=.8): return {'type':'OCR','param':{'roi':roi,'expected':[text],'threshold':threshold}}
     def add(name,reco): nodes['日常试炼_'+name]=node(reco,{'type':'DoNothing'})
-    def both(name,*parts): add(name,{'type':'And','param':{'all_of':['日常试炼_'+p for p in parts],'box_index':0}})
+    def both(name,*parts,box=0): add(name,{'type':'And','param':{'all_of':['日常试炼_'+p for p in parts],'box_index':box}})
     nodes={
         '悬赏试炼entry':node(action={'type':'Custom','param':{'custom_action':'DailyTrialFlow','custom_action_param':{
             'task':'bounty','mode':'readonly','max_runs':1,'room_wait_seconds':60}}}),
@@ -161,13 +161,13 @@ def daily_trial_nodes(source):
     add('receipt_close',ocr([440,600,390,75],r'^点击空白处关闭$'))
     both('reward_receipt','receipt_title','receipt_close')
     add('receipt_blank',{'type':'DirectHit','param':{'roi':[0,610,420,100]}})
-    both('receipt_dismiss','reward_receipt','receipt_blank')
+    both('receipt_dismiss','reward_receipt','receipt_blank',box=1)
     add('ranking_title',ocr([570,45,290,75],r'^A级每日悬赏$'))
     add('ranking_confirm_left',ocr([585,645,70,65],r'^确$'))
     add('ranking_confirm_right',ocr([645,645,70,65],r'^定$'))
     both('ranking_confirm','ranking_confirm_left','ranking_confirm_right')
     both('ranking_A','ranking_title','ranking_confirm')
-    both('ranking_button','ranking_A','ranking_confirm')
+    both('ranking_button','ranking_A','ranking_confirm',box=1)
     add('bounty_parent',ocr([75,0,320,100],r'^悬赏令$'))
     add('gathering',ocr([95,0,265,95],r'^集会所$'))
     for name,text in [('left_one',r'^海音长鸣$'),('left_two',r'^四象探秘$'),('left_three',r'^悬赏令$'),

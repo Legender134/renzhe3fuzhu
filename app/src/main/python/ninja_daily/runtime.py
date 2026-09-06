@@ -8,6 +8,13 @@ from .evidence import classify
 
 VERSION='5.12.2'
 
+def trial_task_cap(trial):
+    """Bound every selected public run while the request deadline remains authoritative."""
+    if trial.get('mode')!='public': return 180
+    runs=trial.get('max_runs',0)
+    per_run=trial.get('room_wait_seconds',0)+60+180+30
+    return max(180,runs*per_run)
+
 def load_native(library_dir,log_dir):
     os.environ['MAAFW_BINARY_PATH']=str(Path(library_dir))
     from maa.library import Library
@@ -65,7 +72,7 @@ class Engine:
     def execute(self,item):
         job=self.tasker.post_task(item['entry'],item['overrides'])
         trial=item.get('trial') or {}
-        task_cap=max(180,trial.get('max_runs',0)*(trial.get('room_wait_seconds',0)+45))
+        task_cap=trial_task_cap(trial)
         task_deadline=time.monotonic()+task_cap
         overall_deadline=getattr(self,'deadline',None)
         deadline=min(task_deadline,overall_deadline) if overall_deadline is not None else task_deadline
