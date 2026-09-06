@@ -9,11 +9,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .budget import RESOURCES, RESOURCE_NAMES, validate_limits
+from .budget import TASK_COSTS
 
 _TZ = timezone(timedelta(hours=8))
 _VERSION = 1
 _MAX_RUNS = 30
 _MAX_RECEIPTS = 40
+_RESULT_STATES = {"completed","checked_unverified","failed","stopped","blocked","unsupported","skipped"}
 
 
 def _default_now(): return datetime.now(_TZ)
@@ -53,17 +55,70 @@ class Journal:
                     not isinstance(value["receipts"], list)):
                 raise ValueError
             for day, row in value["days"].items():
-                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) or not isinstance(row, dict): raise ValueError
-                validate_limits(row.get("daily_reserved"), exact=True)
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) or not isinstance(row, dict) or set(row)!={"tasks","daily_reserved","actions"}: raise ValueError
+                reserved=validate_limits(row.get("daily_reserved"), exact=True)
                 if not isinstance(row.get("actions"), list) or not isinstance(row.get("tasks"), dict): raise ValueError
+                totals=dict.fromkeys(RESOURCES,0)
+                for action in row["actions"]:
+                    if (not isinstance(action,dict) or set(action)!={"run_id","task","resource","amount","reserved_at"} or
+                            not re.fullmatch(r"[a-f0-9]{32}",action["run_id"]) or action["task"] not in TASK_COSTS or
+                            (action["resource"],action["amount"]) != TASK_COSTS[action["task"]][:2] or not isinstance(action["reserved_at"],str)):
+                        raise ValueError
+                    totals[action["resource"]]+=action["amount"]
+                if totals != reserved: raise ValueError
+                for task_id,status in row["tasks"].items():
+                    if not isinstance(task_id,str) or not self._valid_task_status(status): raise ValueError
             if len(value["recent_runs"]) > _MAX_RUNS or len(value["receipts"]) > _MAX_RECEIPTS: raise ValueError
             for receipt in value["receipts"]:
-                if (not isinstance(receipt,dict) or set(receipt)!={"run_id","task_id","label","path","created_at"} or
-                        receipt["label"]!="reward" or not re.fullmatch(r"receipts/[A-Za-z0-9_-]+-[a-f0-9]{32}\.(?:bin|png)",receipt["path"])):
-                    raise ValueError
+                if not self._valid_receipt(receipt): raise ValueError
+            if value["active_run"] is not None: self._validate_run(value["active_run"],active=True)
+            for run in value["recent_runs"]: self._validate_run(run,active=False)
             return value
         except Exception as exc:
             raise ValueError("每日日志损坏，已停止以避免恢复额度") from exc
+
+    @staticmethod
+    def _valid_task_status(value):
+        if (not isinstance(value,dict) or set(value)!={"state","source","updated_at","reason"} or
+                not isinstance(value["updated_at"],str) or not isinstance(value["reason"],str)):
+            return False
+        return ((value["source"]=="manual" and value["state"] in ("completed","unknown")) or
+                (value["source"]=="observed" and value["state"] in _RESULT_STATES))
+
+    @staticmethod
+    def _valid_receipt(receipt):
+        return (isinstance(receipt,dict) and set(receipt)=={"run_id","task_id","label","path","created_at"} and
+                re.fullmatch(r"[a-f0-9]{32}",receipt["run_id"]) and re.fullmatch(r"[A-Za-z0-9_-]+",receipt["task_id"]) and
+                receipt["label"]=="reward" and isinstance(receipt["created_at"],str) and
+                re.fullmatch(r"receipts/[A-Za-z0-9_-]+-[a-f0-9]{32}\.(?:bin|png)",receipt["path"]))
+
+    @staticmethod
+    def _valid_result(value):
+        if (not isinstance(value,dict) or set(value)-{"id","name","state","reason","evidence","unstarted","journal_completed"} or
+                set(value)<{"id","name","state","reason","evidence"} or not isinstance(value["id"],str) or
+                not isinstance(value["name"],str) or value["state"] not in _RESULT_STATES or
+                not isinstance(value["reason"],str) or not isinstance(value["evidence"],list)):
+            return False
+        return (("unstarted" not in value or (value["unstarted"] is True and value["state"]=="skipped")) and
+                ("journal_completed" not in value or (value["journal_completed"] is True and value["state"]=="skipped")))
+
+    def _validate_run(self,value,active):
+        required={"run_id","day","started_at","request","state","results"}
+        allowed=required if active else required|{"finished_at","elapsed_seconds","receipts"}
+        if (not isinstance(value,dict) or set(value)-allowed or not required<=set(value) or
+                not re.fullmatch(r"[a-f0-9]{32}",value["run_id"]) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",value["day"]) or
+                not isinstance(value["started_at"],str) or not isinstance(value["results"],list)):
+            raise ValueError
+        from .policy import validate_request
+        request=validate_request(value["request"])
+        if request != value["request"] or any(not self._valid_result(row) for row in value["results"]): raise ValueError
+        ids=[row["id"] for row in value["results"]]
+        if len(ids)!=len(set(ids)) or any(id_ not in request["tasks"] for id_ in ids): raise ValueError
+        if active and value["state"]!="running": raise ValueError
+        if not active and (value["state"] not in ("finished","failed","stopped","interrupted") or
+                           not isinstance(value.get("finished_at"),str) or type(value.get("elapsed_seconds")) is not int or value["elapsed_seconds"]<0 or
+                           not isinstance(value.get("receipts"),list) or any(not self._valid_receipt(x) or x["run_id"]!=value["run_id"] for x in value["receipts"])):
+            raise ValueError
 
     def _write(self):
         self.root.mkdir(parents=True, exist_ok=True)
@@ -88,7 +143,9 @@ class Journal:
         for task in active["request"]["tasks"]:
             if task not in finished:
                 results.append({"id": task, "name": task, "state": "skipped", "reason": "应用中断，未确认完成。", "evidence": [], "unstarted": True})
-        active.update(state="interrupted", finished_at=self.now().isoformat(), elapsed_seconds=0, results=results)
+        self._apply_observed(active["day"],results)
+        active.update(state="interrupted", finished_at=self.now().isoformat(), elapsed_seconds=0, results=results,
+                      receipts=self._run_receipts(active["run_id"]))
         self.data["recent_runs"].append(active)
         self.data["recent_runs"] = self.data["recent_runs"][-_MAX_RUNS:]
         self.data["active_run"] = None
@@ -123,6 +180,18 @@ class Journal:
             if any(row["id"]==result["id"] for row in active["results"]): raise ValueError("任务结果重复")
             active["results"].append(deepcopy(result)); self._write()
 
+    def _apply_observed(self,day,results):
+        tasks=self._day_row(day)["tasks"]; now=self.now().isoformat()
+        for result in results:
+            if result.get("unstarted") or result.get("journal_completed"): continue
+            tasks[result["id"]]={"state":result["state"],"source":"observed","updated_at":now,"reason":result.get("reason","")}
+
+    def _run_receipts(self,run_id): return [deepcopy(x) for x in self.data["receipts"] if x["run_id"]==run_id]
+
+    def daily_snapshot(self,day=None):
+        reserved=deepcopy(self._day_row(day)["daily_reserved"])
+        return {"reserved":reserved}
+
     def reserve(self, run_id, task, resource, amount, daily_limits):
         limits = validate_limits(daily_limits)
         with self._lock:
@@ -146,10 +215,8 @@ class Journal:
             active = self.data["active_run"]
             if not active or active["run_id"] != run_id: raise RuntimeError("运行日志已失效")
             now = self.now(); active.update(state=state, finished_at=now.isoformat(), elapsed_seconds=max(0, int(elapsed_seconds)), results=deepcopy(results))
-            tasks = self._day_row(active["day"])["tasks"]
-            for result in results:
-                if result.get("state") == "skipped" and result.get("unstarted"): continue
-                tasks[result["id"]] = {"state": result["state"], "source": "observed", "updated_at": now.isoformat(), "reason": result.get("reason", "")}
+            self._apply_observed(active["day"],results)
+            active["receipts"]=self._run_receipts(run_id)
             self.data["recent_runs"].append(active); self.data["recent_runs"] = self.data["recent_runs"][-_MAX_RUNS:]
             self.data["active_run"] = None; self._write(); return deepcopy(active)
 

@@ -106,6 +106,7 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
                 except ValueError as exc: item.update(state='skipped',reason=str(exc))
             if item['state']!='ready':
                 result=dict(id=item['id'],name=item['name'],state=item['state'],reason=item['reason'],evidence=[])
+                if item.get('journal_completed'): result['journal_completed']=True
                 results.append(result)
                 if journal: journal.record_outcome(run_meta['run_id'],result)
                 continue
@@ -128,7 +129,7 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
         journal_result=journal.finish_run(run_meta['run_id'],results,final,time.monotonic()-started) if journal else None
         fields=dict(state=final,task=None,message='运行结束',results=results,budget=ledger.snapshot())
         if journal:
-            daily_limits=validate_limits(request.get('daily_budgets',{})); daily_reserved=journal.dashboard([])['daily_reserved']
+            daily_limits=validate_limits(request.get('daily_budgets',{})); daily_reserved=journal.daily_snapshot(run_meta['day'])['reserved']
             fields.update(daily_budget=dict(limits=daily_limits,reserved=daily_reserved,
                                             remaining={k:daily_limits[k]-daily_reserved[k] for k in daily_limits}),journal=journal_result)
         return _publish(bridge,**fields)

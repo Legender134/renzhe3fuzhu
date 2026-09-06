@@ -68,11 +68,13 @@ class Engine:
         overall_deadline=getattr(self,'deadline',None)
         deadline=min(task_deadline,overall_deadline) if overall_deadline is not None else task_deadline
         timed_out=False
+        crossed_day=False
         while not job.done:
-            if self.session.stopped() or self.session.failure or time.monotonic()>deadline:
-                timed_out=time.monotonic()>deadline
+            crossed_day=bool(self.session.day is not None and self.session.day_provider and self.session.day_provider()!=self.session.day)
+            if self.session.stopped() or self.session.failure or time.monotonic()>deadline or crossed_day:
+                timed_out=not crossed_day and time.monotonic()>deadline
                 overall_timeout=timed_out and overall_deadline is not None and deadline==overall_deadline
-                self.stop('运行时间预算已到' if overall_timeout else ('单项任务超时' if timed_out else (self.session.failure or '已停止')))
+                self.stop('运行跨越每日边界，已停止' if crossed_day else ('运行时间预算已到' if overall_timeout else ('单项任务超时' if timed_out else (self.session.failure or '已停止'))))
                 # Native callbacks remain alive until job drains; no gestures can pass.
                 drain=time.monotonic()+5
                 while not job.done and time.monotonic()<drain: time.sleep(.05)
@@ -81,11 +83,12 @@ class Engine:
             time.sleep(.05)
         detail=job.get()
         nodes=[] if detail is None else [dict(name=n.name,success=n.completed and (n.action is None or n.action.success)) for n in detail.nodes]
-        result=classify(item['id'],nodes,job.succeeded and not self.session.failure and not timed_out,self.session.stopped())
+        result=classify(item['id'],nodes,job.succeeded and not self.session.failure and not timed_out and not crossed_day,self.session.stopped())
         from .budget import TASK_COSTS
         if item['id'] in TASK_COSTS and result['state'] not in ('failed','stopped'):
             result=getattr(self.session,'resource_result',dict(state='checked_unverified',reason='没有限定消费回执。',evidence=[]))
         if self.session.failure: result['reason']=self.session.failure
+        if crossed_day: result['reason']='运行跨越每日边界，已停止。'
         if timed_out: result['reason']='运行时间预算已到，已停止。' if overall_timeout else '单项任务超过180秒，已停止。'
         return dict(id=item['id'],name=item['name'],**result)
 

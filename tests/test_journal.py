@@ -164,3 +164,67 @@ def test_skip_completed_only_skips_explicit_completion_not_checked_state(tmp_pat
     result=json.loads(api.run(ROOT,"unused",Bridge(),json.dumps({"tasks":["mail","rank"],"skip_completed":True}),str(tmp_path)))
     assert executed == ["rank"]
     assert result["results"][0]["id"] == "mail" and result["results"][0]["state"] == "skipped"
+
+
+def test_three_skip_completed_runs_preserve_completed_state(tmp_path, monkeypatch):
+    Journal(tmp_path,now=lambda:at("2026-09-06T12:00:00+08:00")).set_task_state("mail","completed")
+    class Engine:
+        def __init__(self,*args,**kwargs): pytest.fail("completed task must not execute")
+    monkeypatch.setattr(runtime,"Engine",Engine)
+    for _ in range(3):
+        report=json.loads(api.run(ROOT,"unused",Bridge(),'{"tasks":["mail"],"skip_completed":true}',str(tmp_path)))
+        assert report["results"][0]["state"] == "skipped"
+        assert Journal(tmp_path,recover=False).task_state("mail")["state"] == "completed"
+
+
+def test_corrupt_action_aggregate_and_action_schema_fail_before_run(tmp_path,monkeypatch):
+    base={"version":1,"active_run":None,"recent_runs":[],"receipts":[],"days":{"2026-09-06":{
+        "tasks":{},"daily_reserved":{"rice":0,"buns":0,"coins":0,"patrol_rations":0},
+        "actions":[{"run_id":"a"*32,"task":"house_training","resource":"rice","amount":5,"reserved_at":"2026-09-06T12:00:00+08:00"}]}}}
+    (tmp_path/"daily-journal.json").write_text(json.dumps(base),encoding="utf-8")
+    monkeypatch.setattr(runtime,"Engine",lambda *a,**k:pytest.fail("corrupt journal must stop before execution"))
+    report=json.loads(api.run(ROOT,"unused",Bridge(),'{"tasks":["mail"]}',str(tmp_path)))
+    assert report["state"] == "failed" and "日志损坏" in report["message"]
+    base["days"]["2026-09-06"]["daily_reserved"]["rice"]=5
+    base["days"]["2026-09-06"]["actions"][0]["amount"]=4
+    (tmp_path/"daily-journal.json").write_text(json.dumps(base),encoding="utf-8")
+    assert json.loads(api.run(ROOT,"unused",Bridge(),'{"tasks":["mail"]}',str(tmp_path)))["state"] == "failed"
+
+
+def test_recovery_updates_observation_on_original_day_after_boundary(tmp_path):
+    journal=Journal(tmp_path,now=lambda:at("2026-09-07T04:59:00+08:00"))
+    run=journal.start_run({"tasks":["mail"]})
+    journal.record_outcome(run["run_id"],{"id":"mail","name":"邮件","state":"completed","reason":"done","evidence":[]})
+    recovered=Journal(tmp_path,now=lambda:at("2026-09-07T05:01:00+08:00"))
+    assert recovered.data["days"]["2026-09-06"]["tasks"]["mail"]["state"] == "completed"
+    assert recovered.task_state("mail")["state"] == "unknown"
+
+
+def test_callback_free_day_boundary_cancels_native_job():
+    bridge=Bridge(); engine=runtime.Engine.__new__(runtime.Engine)
+    day=["2026-09-06"]
+    engine.session=BridgeSession(bridge,day="2026-09-06",day_provider=lambda:day[0],clock=lambda:1)
+    class Job:
+        done=False; succeeded=True
+        def get(self): return None
+    job=Job(); cancellations=[]
+    class Tasker:
+        def post_task(self,*args): day[0]="2026-09-07"; return job
+        def post_stop(self): cancellations.append(True); job.done=True
+    engine.tasker=Tasker(); engine.deadline=99
+    result=engine.execute({"id":"mail","name":"邮件","entry":"unused","overrides":{}})
+    assert cancellations == [True] and result["state"] == "failed" and "边界" in result["reason"]
+    assert not engine.session.click(1,1)
+
+
+def test_original_day_budget_snapshot_and_receipts_are_attached_to_run(tmp_path):
+    clock=[at("2026-09-07T04:59:00+08:00")]
+    journal=Journal(tmp_path,now=lambda:clock[0]); run=journal.start_run({"tasks":["village"]})
+    journal.reserve(run["run_id"],"village","rice",5,{"rice":5})
+    receipt=journal.record_receipt("village",b"frame","reward")
+    clock[0]=at("2026-09-07T05:01:00+08:00")
+    summary=journal.finish_run(run["run_id"],[],"stopped",60)
+    assert journal.daily_snapshot(run["day"])["reserved"]["rice"] == 5
+    assert journal.daily_snapshot()["reserved"]["rice"] == 0
+    assert summary["receipts"] == [receipt]
+    assert journal.data["recent_runs"][-1]["receipts"] == [receipt]
