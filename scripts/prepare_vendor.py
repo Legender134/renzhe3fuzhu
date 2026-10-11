@@ -13,6 +13,14 @@ import shutil
 import sys
 from copy import deepcopy
 from resource_graphs import resource_graphs
+from gameplay_graphs import gameplay_graphs
+from pve_graphs import pve_graphs
+from shop_graphs import shop_graphs
+from duel_daily_graphs import duel_daily_graphs
+from quiz_weekly_graphs import quiz_weekly_graphs
+from family_blessing_graphs import family_blessing_graphs
+from arena_daily_graphs import arena_daily_graphs
+from arena_rank_graphs import arena_rank_graphs
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMIT = 'e0c17b978aa350da823721f7cbdc8b0b65620d46'
@@ -69,58 +77,216 @@ def free_graphs(source):
     click={'type':'Click'}; stop={'type':'StopTask'}
     home=visual(launch,'启动游戏到了主页面')
     s={
-        '启动游戏entry':node(next_=['启动游戏到了主页面','离线启动登录','离线启动签到领取','离线启动签到首日领取','离线启动签到关闭'],timeout=30000),
-        '启动游戏到了主页面':node(home,stop),
+        # The login button is absent from the recorded in-game/sign-in modals.
+        # Prove it first so unrelated reward OCR cannot age its click frame.
+        # Home icons remain behind sign-in, so modal routes still precede HOME.
+        '启动游戏entry':node(next_=['离线启动退出取消','离线启动退出提示任务出错','离线启动登录','离线启动签到页面','离线启动山海签到等待','离线启动山海签到关闭',
+            '离线启动过期提示确认','离线启动3v3公告关闭','离线启动同庆公告关闭','离线启动皮肤赠送关闭','离线启动提示未完整',
+            '离线启动签到奖励恢复','离线启动奖励阻挡','离线启动主页等待'],timeout=30000),
+        # Login can expose HOME briefly before its sign-in modal arrives.
+        # The next pipeline edge captures a new image after a bounded delay;
+        # known modals must win again before HOME may complete the task.
+        '离线启动主页等待':node(both('玩法_home'),next_=['离线启动退出取消','离线启动退出提示任务出错','离线启动签到页面','离线启动山海签到等待','离线启动山海签到关闭',
+            '离线启动过期提示确认','离线启动3v3公告关闭','离线启动同庆公告关闭','离线启动皮肤赠送关闭','离线启动提示未完整',
+            '离线启动签到奖励恢复','离线启动奖励阻挡',
+            '启动游戏到了主页面'],post_delay=2000),
+        # Reuse the existing foreground proof (gathering hall plus duel icon),
+        # since seasonal modals also leave the old left-side home icon visible.
+        '启动游戏到了主页面':node(both('玩法_home'),stop),
+        '离线启动奖励阻挡':node(ocr([350,60,580,160],r'^(?:获得奖励|恭喜获得)$'),stop),
         '离线启动登录':node(visual(launch,'点击登录'),click,['启动游戏entry'],max_hit=1,post_delay=1500),
-        '离线启动签到页面':node(visual(launch,'每日签到')),
+        # A recorded exit dialog leaves sign-in's title and first tick visible.
+        # Cancel only its full three-text identity, then capture again. A partial
+        # prompt stops before any underlying sign-in/reward or HOME route.
+        '离线启动退出标题':node(ocr([560,285,160,50],r'^提示$')),
+        '离线启动退出正文':node(ocr([480,365,330,55],r'^是否要退出游戏[?？]$')),
+        '离线启动退出取消字样':node(ocr([405,492,150,65],r'^取消$')),
+        '离线启动退出取消':node(both('离线启动退出标题','离线启动退出正文',
+            '离线启动退出取消字样',box=2),click,['启动游戏entry'],max_hit=1,post_delay=600),
+        '离线启动退出提示任务出错':node({'type':'Or','param':{'any_of':[
+            '离线启动退出标题','离线启动退出正文']}},stop),
+        '离线启动签到页面':node(visual(launch,'每日签到'),next_=['离线启动退出取消','离线启动退出提示任务出错',
+            '离线启动签到没有右侧勾勾','离线启动签到关闭']),
         '离线启动签到上层勾勾':node(visual(launch,'识别上层勾勾')),
-        '离线启动签到没有上层勾勾':node(visual(launch,'识别上层勾勾'),inverse=True),
-        '离线启动签到没有右侧勾勾':node(visual(launch,'最右侧有勾勾'),inverse=True),
-        '离线启动签到领取':node(both('离线启动签到页面','离线启动签到上层勾勾','离线启动签到没有右侧勾勾',box=1),
+        # inverse is a pipeline decision, not part of a referenced recognition
+        # inside And. Keep negative checks as actual sequential task nodes.
+        '离线启动签到没有上层勾勾':node(visual(launch,'识别上层勾勾'),inverse=True,next_=[
+            '离线启动退出取消','离线启动退出提示任务出错','离线启动签到首日领取']),
+        '离线启动签到没有右侧勾勾':node(visual(launch,'最右侧有勾勾'),inverse=True,next_=[
+            '离线启动退出取消','离线启动退出提示任务出错','离线启动签到领取','离线启动签到没有上层勾勾']),
+        '离线启动签到领取':node(both('离线启动签到页面','离线启动签到上层勾勾',box=1),
             deepcopy(launch['识别上层勾勾']['action']),['离线启动签到奖励确认'],max_hit=1),
-        '离线启动签到首日领取':node(both('离线启动签到页面','离线启动签到没有上层勾勾','离线启动签到没有右侧勾勾'),
+        '离线启动签到首日领取':node(visual(launch,'每日签到'),
             deepcopy(launch['上层没有勾勾则点左上角']['action']),['离线启动签到奖励确认'],max_hit=1),
-        '离线启动奖励标题':node(ocr([350,120,580,210],r'^(?:获得奖励|恭喜获得)$')),
+        '离线启动奖励标题':node(ocr([350,60,580,160],r'^(?:获得奖励|恭喜获得)$')),
         '离线启动奖励确定字样':node(ocr([519,596,241,95],r'^确定$')),
         '离线启动签到奖励确认':node(both('离线启动奖励标题','离线启动奖励确定字样',box=1),click,
-            ['离线启动签到关闭','启动游戏到了主页面']),
+            ['启动游戏entry']),
+        '离线启动签到恢复物品':node(ocr([475,417,340,45],r'^结神符\s*[（(]\s*缘结神宫专属\s*[）)]$')),
+        '离线启动签到奖励恢复':node(both('离线启动奖励标题','离线启动签到恢复物品','离线启动奖励确定字样',box=2),click,
+            ['启动游戏entry'],max_hit=1),
+        '离线启动签到等待关闭':node(visual(launch,'每日签到'),next_=[
+            '离线启动退出取消','离线启动退出提示任务出错','离线启动签到关闭']),
         '离线启动签到叉叉':node({'type':'TemplateMatch','param':{'roi':[833,5,440,441],
             'template':['叉叉0.png','叉叉1.png','叉叉2.png','叉叉3.png'],'green_mask':True}}),
-        '离线启动签到关闭':node(both('离线启动签到页面','离线启动签到叉叉',box=1),click,['启动游戏到了主页面'],max_hit=1),
+        '离线启动签到关闭':node(both('离线启动签到页面','离线启动签到叉叉',box=1),click,['启动游戏entry'],max_hit=1),
+        # Only the recorded event panel may be dismissed by its outside margin.
+        # This does not collect an event reward or claim event completion.
+        '离线启动山海签到标题':node({'type':'TemplateMatch','param':{
+            'roi':[188,30,558,125],'template':['local-launch-shanhai-signin.png'],'threshold':.94}}),
+        '离线启动山海签到首日':node(dict(type='OCR',param=dict(
+            roi=[190,294,107,46],expected=[r'^第1天$'],threshold=.8,only_rec=True))),
+        '离线启动山海签到次日':node(dict(type='OCR',param=dict(
+            roi=[392,294,104,46],expected=[r'^第2天$'],threshold=.8,only_rec=True))),
+        # The title can arrive before the glowing second-day word has rendered.
+        # This stage only waits; the original three-part proof still authorizes
+        # the one outside-margin dismissal. A permanently partial panel fails.
+        '离线启动山海签到等待':node(both('离线启动山海签到标题'),
+            next_=['离线启动山海签到关闭'],timeout=6000,post_delay=1800,max_hit=1),
+        '离线启动山海签到关闭':node(both('离线启动山海签到标题','离线启动山海签到首日',
+            '离线启动山海签到次日'),{'type':'Click','param':{'target':[40,45,1,1]}},
+            ['启动游戏entry'],max_hit=1,post_delay=600),
+        # An observed information-only expired-item notice. No generic confirm
+        # target or purchase/revival message shares this three-text identity.
+        '离线启动过期提示标题':node(ocr([565,175,150,47],r'^物品过期$')),
+        '离线启动过期提示正文':node(ocr([559,278,168,37],r'^以下物品已过期$')),
+        '离线启动过期提示按钮':node(ocr([603,502,74,36],r'^确认$')),
+        '离线启动过期提示确认':node(both('离线启动过期提示标题','离线启动过期提示正文',
+            '离线启动过期提示按钮',box=2),click,['启动游戏entry'],max_hit=1),
+        '离线启动3v3公告标题':node({'type':'TemplateMatch','param':{
+            'roi':[547,147,322,112],'template':['local-launch-3v3-notice-title.png'],'threshold':.94}}),
+        '离线启动3v3公告文字':node(ocr([710,413,238,36],r'^3v3限时任务出现中$')),
+        '离线启动3v3公告叉叉':node({'type':'TemplateMatch','param':{
+            'roi':[1180,147,88,75],'template':['local-launch-3v3-notice-close.png'],'threshold':.94}}),
+        '离线启动3v3公告关闭':node(both('离线启动3v3公告标题','离线启动3v3公告文字',
+            '离线启动3v3公告叉叉',box=2),
+            # Maa samples within the target rectangle. The title-sized X
+            # template includes transparent corners outside its touch area.
+            # Keep the complete template proof, but tap its central 8x8 area.
+            {'type':'Click','param':{'target_offset':[31,23,-62,-53]}},
+            ['启动游戏entry'],max_hit=1,post_delay=600),
+        '离线启动同庆公告标题':node({'type':'TemplateMatch','param':{
+            'roi':[280,62,525,110],'template':['local-launch-tongqing-title.png'],'threshold':.94}}),
+        '离线启动同庆公告文字':node(ocr([422,385,245,44],r'^同庆[·・•]?月明之礼$')),
+        '离线启动同庆公告叉叉':node({'type':'TemplateMatch','param':{
+            'roi':[1134,79,78,70],'template':['local-launch-tongqing-close.png'],'threshold':.94}}),
+        '离线启动同庆公告关闭':node(both('离线启动同庆公告标题','离线启动同庆公告文字',
+            '离线启动同庆公告叉叉',box=2),
+            {'type':'Click','param':{'target_offset':[29,25,-58,-50]}},
+            ['启动游戏entry'],max_hit=1,post_delay=600),
+        # Dismiss only this observed anniversary page. Friend/request rows
+        # are never targets: the full title, both tabs, footer and X are required.
+        '离线启动皮肤赠送标题':node(dict(type='OCR',param=dict(
+            roi=[555,65,510,88],expected=[r'^八周年皮肤免费送$'],threshold=.8,only_rec=True))),
+        '离线启动皮肤赠送好友':node(ocr([530,163,110,40],r'^好友$')),
+        '离线启动皮肤赠送推荐':node(ocr([735,163,145,40],r'^推荐玩家$')),
+        '离线启动皮肤赠送说明':node(ocr([145,577,300,40],r'^每次赠送可增加10点人气值$')),
+        '离线启动皮肤赠送叉叉':node(dict(type='TemplateMatch',param=dict(
+            roi=[1190,0,90,90],template=['叉叉0.png','叉叉1.png','叉叉2.png','叉叉3.png'],green_mask=True))),
+        '离线启动皮肤赠送关闭':node(both('离线启动皮肤赠送标题','离线启动皮肤赠送好友',
+            '离线启动皮肤赠送推荐','离线启动皮肤赠送说明','离线启动皮肤赠送叉叉',box=4),
+            {'type':'Click','param':{'target':[1232,43,4,4]}},
+            ['启动游戏entry'],max_hit=1,post_delay=600),
+        '离线启动提示未完整':node({'type':'Or','param':{'any_of':[
+            '离线启动山海签到标题','离线启动过期提示标题','离线启动过期提示正文',
+            '离线启动3v3公告标题','离线启动3v3公告文字',
+            '离线启动同庆公告标题','离线启动同庆公告文字',
+            '离线启动皮肤赠送标题','离线启动皮肤赠送说明']}},stop),
     }
+    # Startup may receive the same expanded bounty invitation as arena menus.
+    # Reuse all four existing proofs and its white-tab click box, then recapture
+    # before any underlying sign-in action. Partial/unknown invitations stop.
+    invitation=gameplay_graphs(source)['扩展玩法']
+    invite_parts=['离线启动邀请部分_'+str(i) for i in range(4)]
+    for i,name in enumerate(invite_parts):
+        s[name]=node(deepcopy(invitation['玩法_arena_invite_part_'+str(i)]['recognition']))
+    s['离线启动收起悬赏邀请']=node(both(*invite_parts,box=2),click,
+        ['启动游戏entry'],max_hit=1,post_delay=600)
+    s['离线启动邀请任务出错']=node({'type':'Or','param':{'any_of':invite_parts[:3]}},stop)
+    for name in ('启动游戏entry','离线启动主页等待','离线启动签到页面',
+                 '离线启动签到没有上层勾勾','离线启动签到没有右侧勾勾','离线启动签到等待关闭'):
+        s[name]['next'][2:2]=['离线启动收起悬赏邀请','离线启动邀请任务出错']
     q={
-        '老板娘问答entry':node(next_=['离线问答页面','离线问答入口','离线问答进入竞技场','离线问答进入决斗场']),
+        '老板娘问答entry':node(next_=['离线问答上次成绩确认','离线问答上次成绩未完整',
+            '离线问答奖杯结算继续','离线问答奖杯结算未完整',
+            '离线问答降级确认','离线问答降级未完整',
+            '离线问答遗留竞技币确认','离线问答遗留竞技币未完整',
+            '离线问答页面','离线问答入口','离线问答进入竞技场','离线问答进入决斗场']),
+        '离线问答上次成绩确认':node(both('玩法_arena_previous_result'),click,
+            ['离线问答奖杯结算继续','离线问答奖杯结算未完整','离线问答入口'],max_hit=1,post_delay=600),
+        '离线问答上次成绩未完整':node(both('玩法_arena_previous_badge'),stop),
+        '离线问答奖杯结算继续':node(both('玩法_arena_trophy_summary'),click,
+            ['离线问答降级确认','离线问答降级未完整','离线问答入口'],max_hit=1,post_delay=600),
+        '离线问答奖杯结算未完整':node(both('玩法_arena_trophy_title'),stop),
+        '离线问答降级确认':node(both('玩法_arena_downgrade_summary'),click,
+            ['离线问答遗留竞技币确认','离线问答遗留竞技币未完整','离线问答入口'],max_hit=1,post_delay=600),
+        '离线问答降级未完整':node(both('玩法_arena_downgrade_title'),stop),
+        '离线问答遗留竞技币确认':node(both('玩法_arena_previous_coins'),
+            {'type':'Custom','param':{'custom_action':'ArenaPreviousReward'}},
+            ['离线问答入口'],max_hit=1,post_delay=600),
+        '离线问答遗留竞技币未完整':node(both('玩法_arena_previous_coins_title'),stop),
         '离线问答主页':node(home),
         '离线问答决斗场图标':node(visual(arena,'点击决斗场_jjc')),
         '离线问答进入决斗场':node(both('离线问答主页','离线问答决斗场图标',box=1),
-            deepcopy(arena['点击决斗场_jjc']['action']),['离线问答进入竞技场']),
+            {'type':'Custom','param':{'custom_action':'QuizNavigation','custom_action_param':{'target':'home_duel'}}},
+            ['离线问答进入竞技场']),
         '离线问答决斗场页面':node(visual(arena,'进入了决斗场_jjc')),
         '离线问答竞技场图标':node(visual(arena,'点击竞技场')),
-        '离线问答进入竞技场':node(both('离线问答决斗场页面','离线问答竞技场图标',box=1),click,['离线问答入口']),
-        '离线问答入口':node(ocr([1011,47,154,70],r'^老板娘问答$'),click,['离线问答页面'],max_hit=1),
+        '离线问答进入竞技场':node(both('离线问答决斗场页面','离线问答竞技场图标',box=1),
+            {'type':'Custom','param':{'custom_action':'QuizNavigation','custom_action_param':{'target':'arena_entry'}}},
+            ['离线问答上次成绩确认','离线问答上次成绩未完整',
+             '离线问答奖杯结算继续','离线问答奖杯结算未完整',
+             '离线问答降级确认','离线问答降级未完整',
+             '离线问答遗留竞技币确认','离线问答遗留竞技币未完整','离线问答入口'],post_delay=1500),
+        '离线问答竞技场页面':node(visual(arena,'回到了竞技场主页')),
+        '离线问答入口字样':node(ocr([1011,47,154,70],r'^老板娘问答$')),
+        '离线问答入口图标内点':node({'type':'DirectHit','param':{'roi':[1077,35,2,1]}}),
+        '离线问答入口':node(both('离线问答竞技场页面','离线问答入口字样','离线问答入口图标内点',box=2),
+            {'type':'Custom','param':{'custom_action':'QuizNavigation','custom_action_param':{'target':'quiz_entry'}}},
+            ['离线问答页面'],max_hit=1),
+        '玩法_quiz_entry':node(both('离线问答竞技场页面','离线问答入口字样','离线问答入口图标内点',box=2)),
         '离线问答页面':node(visual(arena,'老板娘问答页面'),next_=[
-            '离线问答奖励确认','离线问答领取奖励','离线问答全部答完','离线问答准备好了','离线问答题目就绪']),
+            '离线问答累计奖励恢复','离线问答奖励确认','离线问答全部答完',
+            '离线问答领取奖励','离线问答准备好了','离线问答题目就绪']),
         '离线问答准备字样':node(ocr([849,406,270,94],r'^准备好了$')),
         '离线问答准备好了':node(both('离线问答页面','离线问答准备字样',box=1),click,['离线问答题目就绪'],max_hit=1),
         '离线问答题号':node(ocr([404,87,831,213],r'第\s*(?:10|[1-9])\s*/\s*10\s*问')),
-        '离线问答题目就绪':node(both('离线问答页面','离线问答题号'),next_=['离线问答选择答案'],post_delay=500),
+        # The number appears before the two-line question finishes typing.
+        # Wait for the next fresh frame; never complete a partial bank key.
+        '离线问答题目就绪':node(both('离线问答页面','离线问答题号'),next_=['离线问答选择答案'],post_delay=1800),
         '离线问答题目OCR':node(visual(arena,'问答_题目OCR')),
+        # Only called for the one verified split question, on that same frame
+        # and the detector's complete glyph box; quiz.py never drops low text.
+        '离线问答孤立问号OCR':node({'type':'OCR','param':{'roi':[454,209,20,31],
+            'only_rec':True,'expected':[r'^\?$'],'threshold':.8}}),
         '离线问答选项OCR':node(visual(arena,'问答_选项OCR')),
         '离线问答选择答案':node({'type':'Custom','param':{'custom_recognition':'OfflineQuizAnswer'}},click,
             ['离线问答任务出错','离线问答回答正确'],post_delay=1000),
         '离线问答任务出错':node(visual(arena,'老板娘问答回答错误'),stop),
         '离线问答回答正确':node(visual(arena,'老板娘问答回答正确'),next_=['离线问答页面'],post_delay=1000),
         '离线问答完成字样':node(ocr([590,225,450,65],r'.*全部答完了.*')),
-        '离线问答全部答完':node(both('离线问答页面','离线问答完成字样'),next_=['离线问答退出']),
+        '离线问答全部答完':node(both('离线问答页面','离线问答完成字样'),next_=['离线问答累计蓝箱']),
+        # A pending weekly reward needs the full currency/amount proof before
+        # the same callback's recovery-only path. Daily coins have their own
+        # confirmation below even when "全部答完" is visible behind the modal.
+        '离线问答累计奖励恢复':node(both('玩法_quiz_weekly_reward'),
+            {'type':'Custom','param':{'custom_action':'QuizWeeklyFlow','custom_action_param':{'task':'quiz'}}},
+            ['离线问答退出完成'],max_hit=1),
+        '离线问答累计蓝箱':node(both('离线问答页面','离线问答完成字样'),
+            {'type':'Custom','param':{'custom_action':'QuizWeeklyFlow','custom_action_param':{'task':'quiz'}}},
+            ['离线问答退出完成'],max_hit=1),
         '离线问答返回图标':node(visual(arena,'问答退出')),
         '离线问答退出':node(both('离线问答页面','离线问答返回图标',box=1),click,['离线问答退出完成']),
-        '离线问答退出完成':node(visual(arena,'老板娘问答图标'),stop),
+        '离线问答退出完成':node(home,stop),
         '离线问答领取字样':node(ocr([877,401,232,105],r'^领取奖励$')),
         '离线问答领取奖励':node(both('离线问答页面','离线问答领取字样',box=1),click,['离线问答奖励确认'],max_hit=1),
         '离线问答奖励标题':node(ocr([350,65,580,150],r'^(?:获得奖励|恭喜获得)$')),
         '离线问答确定字样':node(ocr([533,604,211,79],r'^确定$')),
-        '离线问答奖励确认':node(both('离线问答页面','离线问答奖励标题','离线问答确定字样',box=2),click,['离线问答页面']),
+        '离线问答日奖忍币':node(ocr([580,420,130,48],r'^忍币$')),
+        '离线问答奖励确认':node(both('离线问答页面','离线问答奖励标题','离线问答确定字样',
+            '离线问答日奖忍币','玩法_quiz_weekly_reward_amount',box=2),click,['离线问答页面']),
     }
+    q.update(quiz_weekly_graphs())
     return {'启动游戏':s,'老板娘问答':q}
 
 def curate(source,vendor):
@@ -140,7 +306,9 @@ def curate(source,vendor):
         path=source/'assets/resource/pipeline'/(name+'.json')
         walk(json.loads(path.read_text('utf-8')))
         copy(path,vendor/'resource/pipeline'/(name+'.json'))
-    for name,graph in dict(free_graphs(source),**resource_graphs(source)).items():
+    for name,graph in dict(free_graphs(source),**resource_graphs(source),**gameplay_graphs(source),
+                           **pve_graphs(source),**shop_graphs(source),**duel_daily_graphs(),**family_blessing_graphs(),
+                           **arena_daily_graphs(),**arena_rank_graphs()).items():
         walk(graph)
         write_json(vendor/'resource/pipeline'/(name+'.json'),graph)
     copy(source/'assets/resource/data/老板娘问答.json',vendor/'resource/data/老板娘问答.json')
@@ -159,14 +327,16 @@ def curate(source,vendor):
     (vendor/'callbacks.py').write_text(curated_callbacks(source),encoding='utf-8')
     write_json(vendor/'provenance.json',dict(project='MR3A',
         source='https://github.com/originalsage/MR3A',commit=COMMIT,license='MIT',
-        changes=['Curated 10 original pipeline files plus two explicit local free startup/quiz graphs and referenced images',
+        changes=['Curated 10 original pipeline files plus explicit local closed graphs and referenced images',
                  'Startup/quiz recognizers derive from upstream startup/arena definitions; no original edges or learning modules imported',
                  '409-row resource/data/老板娘问答.json copied byte-for-byte; runtime matching is local exact-only and read-only',
                  'Only Count and ResetCount callbacks retained; decorators use in-process registry',
                  'Runtime policy removes broad paid, gift, consumption and unsafe branch execution',
                  'Three closed budget custom-action entries use exact current-frame price/currency/target checks and shared run reservations',
                  'Local neutral resource UI crops and normalized coordinates documented in local-ui-origin.json; full account frames excluded',
-                 'Post-consumption receipt predicates are conservative candidates without recorded positive device validation'],
+                 'Post-consumption receipt predicates are conservative candidates without recorded positive device validation',
+                 'Local expanded gameplay graph derives reviewed duel navigation and generic HUD visual closure; only local GameplayFlow executes gestures; no upstream fight or 3v3 action callbacks imported',
+                 'Closed D-book shop graph scans all eight slots, proves exact single-pack 3000-coin dialog fields, and exposes only the local journal-required ShopFlow action'],
         files={str(p.relative_to(vendor)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest()
                for p in sorted(vendor.rglob('*')) if p.is_file() and p.name!='provenance.json'}))
 

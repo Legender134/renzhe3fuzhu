@@ -5,11 +5,54 @@
     "pre_delay": 0,
     "post_delay": 300,
     "next": [
-      "启动游戏到了主页面",
+      "离线启动退出取消",
+      "离线启动退出提示任务出错",
+      "离线启动收起悬赏邀请",
+      "离线启动邀请任务出错",
       "离线启动登录",
-      "离线启动签到领取",
-      "离线启动签到首日领取",
-      "离线启动签到关闭"
+      "离线启动签到页面",
+      "离线启动山海签到等待",
+      "离线启动山海签到关闭",
+      "离线启动过期提示确认",
+      "离线启动3v3公告关闭",
+      "离线启动同庆公告关闭",
+      "离线启动皮肤赠送关闭",
+      "离线启动提示未完整",
+      "离线启动签到奖励恢复",
+      "离线启动奖励阻挡",
+      "离线启动主页等待"
+    ]
+  },
+  "离线启动主页等待": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 2000,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_home"
+        ],
+        "box_index": 0
+      }
+    },
+    "next": [
+      "离线启动退出取消",
+      "离线启动退出提示任务出错",
+      "离线启动收起悬赏邀请",
+      "离线启动邀请任务出错",
+      "离线启动签到页面",
+      "离线启动山海签到等待",
+      "离线启动山海签到关闭",
+      "离线启动过期提示确认",
+      "离线启动3v3公告关闭",
+      "离线启动同庆公告关闭",
+      "离线启动皮肤赠送关闭",
+      "离线启动提示未完整",
+      "离线启动签到奖励恢复",
+      "离线启动奖励阻挡",
+      "启动游戏到了主页面"
     ]
   },
   "启动游戏到了主页面": {
@@ -18,18 +61,36 @@
     "pre_delay": 0,
     "post_delay": 300,
     "recognition": {
-      "type": "TemplateMatch",
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_home"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
+  },
+  "离线启动奖励阻挡": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
       "param": {
         "roi": [
-          4,
-          136,
-          434,
-          459
+          350,
+          60,
+          580,
+          160
         ],
-        "template": [
-          "主页面.png"
+        "expected": [
+          "^(?:获得奖励|恭喜获得)$"
         ],
-        "green_mask": true
+        "threshold": 0.8
       }
     },
     "action": {
@@ -63,6 +124,111 @@
     ],
     "max_hit": 1
   },
+  "离线启动退出标题": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          560,
+          285,
+          160,
+          50
+        ],
+        "expected": [
+          "^提示$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动退出正文": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          480,
+          365,
+          330,
+          55
+        ],
+        "expected": [
+          "^是否要退出游戏[?？]$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动退出取消字样": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          405,
+          492,
+          150,
+          65
+        ],
+        "expected": [
+          "^取消$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动退出取消": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 600,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动退出标题",
+          "离线启动退出正文",
+          "离线启动退出取消字样"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "启动游戏entry"
+    ],
+    "max_hit": 1
+  },
+  "离线启动退出提示任务出错": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "离线启动退出标题",
+          "离线启动退出正文"
+        ]
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
+  },
   "离线启动签到页面": {
     "timeout": 15000,
     "on_error": [],
@@ -75,7 +241,15 @@
           "每日签到.png"
         ]
       }
-    }
+    },
+    "next": [
+      "离线启动退出取消",
+      "离线启动退出提示任务出错",
+      "离线启动收起悬赏邀请",
+      "离线启动邀请任务出错",
+      "离线启动签到没有右侧勾勾",
+      "离线启动签到关闭"
+    ]
   },
   "离线启动签到上层勾勾": {
     "timeout": 15000,
@@ -122,6 +296,13 @@
         "index": -1
       }
     },
+    "next": [
+      "离线启动退出取消",
+      "离线启动退出提示任务出错",
+      "离线启动收起悬赏邀请",
+      "离线启动邀请任务出错",
+      "离线启动签到首日领取"
+    ],
     "inverse": true
   },
   "离线启动签到没有右侧勾勾": {
@@ -144,6 +325,14 @@
         "green_mask": true
       }
     },
+    "next": [
+      "离线启动退出取消",
+      "离线启动退出提示任务出错",
+      "离线启动收起悬赏邀请",
+      "离线启动邀请任务出错",
+      "离线启动签到领取",
+      "离线启动签到没有上层勾勾"
+    ],
     "inverse": true
   },
   "离线启动签到领取": {
@@ -156,8 +345,7 @@
       "param": {
         "all_of": [
           "离线启动签到页面",
-          "离线启动签到上层勾勾",
-          "离线启动签到没有右侧勾勾"
+          "离线启动签到上层勾勾"
         ],
         "box_index": 1
       }
@@ -184,14 +372,11 @@
     "pre_delay": 0,
     "post_delay": 300,
     "recognition": {
-      "type": "And",
+      "type": "TemplateMatch",
       "param": {
-        "all_of": [
-          "离线启动签到页面",
-          "离线启动签到没有上层勾勾",
-          "离线启动签到没有右侧勾勾"
-        ],
-        "box_index": 0
+        "template": [
+          "每日签到.png"
+        ]
       }
     },
     "action": {
@@ -220,9 +405,9 @@
       "param": {
         "roi": [
           350,
-          120,
+          60,
           580,
-          210
+          160
         ],
         "expected": [
           "^(?:获得奖励|恭喜获得)$"
@@ -271,8 +456,73 @@
       "type": "Click"
     },
     "next": [
-      "离线启动签到关闭",
-      "启动游戏到了主页面"
+      "启动游戏entry"
+    ]
+  },
+  "离线启动签到恢复物品": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          475,
+          417,
+          340,
+          45
+        ],
+        "expected": [
+          "^结神符\\s*[（(]\\s*缘结神宫专属\\s*[）)]$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动签到奖励恢复": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动奖励标题",
+          "离线启动签到恢复物品",
+          "离线启动奖励确定字样"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "启动游戏entry"
+    ],
+    "max_hit": 1
+  },
+  "离线启动签到等待关闭": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": [
+          "每日签到.png"
+        ]
+      }
+    },
+    "next": [
+      "离线启动退出取消",
+      "离线启动退出提示任务出错",
+      "离线启动收起悬赏邀请",
+      "离线启动邀请任务出错",
+      "离线启动签到关闭"
     ]
   },
   "离线启动签到叉叉": {
@@ -318,8 +568,721 @@
       "type": "Click"
     },
     "next": [
-      "启动游戏到了主页面"
+      "启动游戏entry"
     ],
     "max_hit": 1
+  },
+  "离线启动山海签到标题": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          188,
+          30,
+          558,
+          125
+        ],
+        "template": [
+          "local-launch-shanhai-signin.png"
+        ],
+        "threshold": 0.94
+      }
+    }
+  },
+  "离线启动山海签到首日": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          190,
+          294,
+          107,
+          46
+        ],
+        "expected": [
+          "^第1天$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    }
+  },
+  "离线启动山海签到次日": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          392,
+          294,
+          104,
+          46
+        ],
+        "expected": [
+          "^第2天$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    }
+  },
+  "离线启动山海签到等待": {
+    "timeout": 6000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 1800,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动山海签到标题"
+        ],
+        "box_index": 0
+      }
+    },
+    "next": [
+      "离线启动山海签到关闭"
+    ],
+    "max_hit": 1
+  },
+  "离线启动山海签到关闭": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 600,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动山海签到标题",
+          "离线启动山海签到首日",
+          "离线启动山海签到次日"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [
+          40,
+          45,
+          1,
+          1
+        ]
+      }
+    },
+    "next": [
+      "启动游戏entry"
+    ],
+    "max_hit": 1
+  },
+  "离线启动过期提示标题": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          565,
+          175,
+          150,
+          47
+        ],
+        "expected": [
+          "^物品过期$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动过期提示正文": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          559,
+          278,
+          168,
+          37
+        ],
+        "expected": [
+          "^以下物品已过期$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动过期提示按钮": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          603,
+          502,
+          74,
+          36
+        ],
+        "expected": [
+          "^确认$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动过期提示确认": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动过期提示标题",
+          "离线启动过期提示正文",
+          "离线启动过期提示按钮"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "启动游戏entry"
+    ],
+    "max_hit": 1
+  },
+  "离线启动3v3公告标题": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          547,
+          147,
+          322,
+          112
+        ],
+        "template": [
+          "local-launch-3v3-notice-title.png"
+        ],
+        "threshold": 0.94
+      }
+    }
+  },
+  "离线启动3v3公告文字": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          710,
+          413,
+          238,
+          36
+        ],
+        "expected": [
+          "^3v3限时任务出现中$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动3v3公告叉叉": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          1180,
+          147,
+          88,
+          75
+        ],
+        "template": [
+          "local-launch-3v3-notice-close.png"
+        ],
+        "threshold": 0.94
+      }
+    }
+  },
+  "离线启动3v3公告关闭": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 600,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动3v3公告标题",
+          "离线启动3v3公告文字",
+          "离线启动3v3公告叉叉"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target_offset": [
+          31,
+          23,
+          -62,
+          -53
+        ]
+      }
+    },
+    "next": [
+      "启动游戏entry"
+    ],
+    "max_hit": 1
+  },
+  "离线启动同庆公告标题": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          280,
+          62,
+          525,
+          110
+        ],
+        "template": [
+          "local-launch-tongqing-title.png"
+        ],
+        "threshold": 0.94
+      }
+    }
+  },
+  "离线启动同庆公告文字": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          422,
+          385,
+          245,
+          44
+        ],
+        "expected": [
+          "^同庆[·・•]?月明之礼$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动同庆公告叉叉": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          1134,
+          79,
+          78,
+          70
+        ],
+        "template": [
+          "local-launch-tongqing-close.png"
+        ],
+        "threshold": 0.94
+      }
+    }
+  },
+  "离线启动同庆公告关闭": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 600,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动同庆公告标题",
+          "离线启动同庆公告文字",
+          "离线启动同庆公告叉叉"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target_offset": [
+          29,
+          25,
+          -58,
+          -50
+        ]
+      }
+    },
+    "next": [
+      "启动游戏entry"
+    ],
+    "max_hit": 1
+  },
+  "离线启动皮肤赠送标题": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          555,
+          65,
+          510,
+          88
+        ],
+        "expected": [
+          "^八周年皮肤免费送$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    }
+  },
+  "离线启动皮肤赠送好友": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          530,
+          163,
+          110,
+          40
+        ],
+        "expected": [
+          "^好友$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动皮肤赠送推荐": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          735,
+          163,
+          145,
+          40
+        ],
+        "expected": [
+          "^推荐玩家$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动皮肤赠送说明": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          145,
+          577,
+          300,
+          40
+        ],
+        "expected": [
+          "^每次赠送可增加10点人气值$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动皮肤赠送叉叉": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          1190,
+          0,
+          90,
+          90
+        ],
+        "template": [
+          "叉叉0.png",
+          "叉叉1.png",
+          "叉叉2.png",
+          "叉叉3.png"
+        ],
+        "green_mask": true
+      }
+    }
+  },
+  "离线启动皮肤赠送关闭": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 600,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动皮肤赠送标题",
+          "离线启动皮肤赠送好友",
+          "离线启动皮肤赠送推荐",
+          "离线启动皮肤赠送说明",
+          "离线启动皮肤赠送叉叉"
+        ],
+        "box_index": 4
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [
+          1232,
+          43,
+          4,
+          4
+        ]
+      }
+    },
+    "next": [
+      "启动游戏entry"
+    ],
+    "max_hit": 1
+  },
+  "离线启动提示未完整": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "离线启动山海签到标题",
+          "离线启动过期提示标题",
+          "离线启动过期提示正文",
+          "离线启动3v3公告标题",
+          "离线启动3v3公告文字",
+          "离线启动同庆公告标题",
+          "离线启动同庆公告文字",
+          "离线启动皮肤赠送标题",
+          "离线启动皮肤赠送说明"
+        ]
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
+  },
+  "离线启动邀请部分_0": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          480,
+          185,
+          300,
+          55
+        ],
+        "expected": [
+          "^(?:[AB]级每日悬赏|S级召令悬赏)$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动邀请部分_1": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          60,
+          200,
+          170,
+          45
+        ],
+        "expected": [
+          "^来自好友$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
+  "离线启动邀请部分_2": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1125,
+          145,
+          115,
+          35
+        ],
+        "lower": [
+          [
+            235,
+            235,
+            235
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ],
+        "count": 1800,
+        "connected": true
+      }
+    }
+  },
+  "离线启动邀请部分_3": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1160,
+          155,
+          45,
+          22
+        ],
+        "lower": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            70,
+            70,
+            70
+          ]
+        ],
+        "count": 90,
+        "connected": true
+      }
+    }
+  },
+  "离线启动收起悬赏邀请": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 600,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线启动邀请部分_0",
+          "离线启动邀请部分_1",
+          "离线启动邀请部分_2",
+          "离线启动邀请部分_3"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "启动游戏entry"
+    ],
+    "max_hit": 1
+  },
+  "离线启动邀请任务出错": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "离线启动邀请部分_0",
+          "离线启动邀请部分_1",
+          "离线启动邀请部分_2"
+        ]
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
   }
 }

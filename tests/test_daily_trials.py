@@ -40,6 +40,9 @@ def scenes(count=4): return {
  'gathering':{'gathering','left_endpoint','gathering_bounty','back'}, 'parent':{'bounty_parent','daily_card','back'},
  'lobby':{'bounty_lobby','remaining_%d'%count,'empty_lobby','refresh','back'},
  'list':{'bounty_lobby','remaining_%d'%count,'known_A_row','join_A','back'},
+ 'cooldown':{'bounty_lobby','remaining_%d'%count,'refresh_cooldown','back'},
+ 'cooldown_row':{'bounty_lobby','remaining_%d'%count,'refresh_cooldown','known_A_row','join_A','back'},
+ 'cooldown_expired':{'bounty_lobby','remaining_%d'%count,'refresh_cooldown','join_expired','known_A_row','join_A','back'},
  'room':{'room_not_ready','boss_A_80','prepare','back'}, 'expired':{'bounty_lobby','join_expired','refresh','back'},
  'right':{'gathering','right_endpoint','back'}, 'left':{'gathering','left_endpoint','gathering_bounty','back'},
  'invite':{'known_invite','friend_overlay','invite_collapse'},
@@ -65,13 +68,13 @@ def opts(mode='readonly',runs=1,wait=60): return {'mode':mode,'max_runs':runs,'r
 def test_catalog_defaults_offer_explicit_bounded_public_pilot():
     item=prepare_task(ROOT,'bounty',{}, {})
     assert item['trial']==opts() and item['options']['最多完成局数']==['1','2','3','4']
-    assert item['options']['执行方式']==['只检查次数','公开队伍试运行']
+    assert item['options']['执行方式']==['只检查次数','公开队伍试运行','加入公开队伍（实验）']
     assert item['options']['等待队伍秒数']==['60','30','120']
 
 def test_treasure_catalog_reports_only_the_observed_finite_entry_check():
     item=next(item for item in load_catalog(ROOT) if item['id']=='treasure')
     assert item['emulator_verified'] is True
-    assert item['verification_scope']=='MuMu 实测扫描集会所两端 6 个入口后未识别到藏宝图入口并返回主页；仅验证有限入口检查，不支持藏宝图战斗。'
+    assert item['verification_scope']=='MuMu 实测扫描集会所两端 6 个入口后未识别到藏宝图入口并返回主页；仅验证有限入口检查，公开队伍战斗尚未实测。'
 
 def test_initial_home_gate_passively_waits_for_transient_transition():
     session,flow=runner()
@@ -188,11 +191,208 @@ def test_prepared_timeout_cancels_then_verifies_not_ready_before_back():
     assert ('prepared','cancel_prepare') in session.calls and ('room','back') in session.calls
 
 def test_expired_join_is_closed_then_refreshed_before_second_join():
-    extra={('lobby','refresh'):'list',('list','join_A'):'expired',('expired','refresh'):'lobby'}
+    extra={('lobby','refresh'):'list',('list','join_A'):'expired',('expired','refresh'):'lobby',
+           ('expired','back'):'parent'}
     session,flow=runner(extra)
     result=flow.run_bounty(opts('public'))
     assert result['state']=='checked_unverified' and session.scene=='home'
     assert ('expired','refresh') in session.calls
+
+def test_refresh_cooldown_wait_does_not_consume_action_attempts_before_refresh_and_join():
+    session,flow=runner({('lobby','refresh'):'list',('list','join_A'):'room'},initial='cooldown')
+    waits=[0]
+    def pause():
+        waits[0]+=1
+        if waits[0]==6: session.scene='lobby'
+    flow.pause=pause; flow.now=lambda:0
+    assert flow._join('cooldown',30)=='room'
+    assert session.calls==[('lobby','refresh'),('list','join_A')]
+
+def test_join_waits_through_cooldown_until_delayed_supported_room_arrives():
+    session,flow=runner({('list','join_A'):'cooldown'},initial='list'); waits=[0]
+    def pause():
+        if session.scene=='cooldown':
+            waits[0]+=1
+            if waits[0]==2: session.scene='room'
+    flow.pause=pause; flow.now=lambda:0
+    assert flow._join('list',30)=='room'
+    assert session.calls==[('list','join_A')]
+
+def test_fourth_join_can_receive_delayed_room_without_dispatching_fifth_join():
+    session,flow=runner(initial='list'); waits=[0]
+    for index in range(1,5):
+        name='list_%d'%index; session.scenes[name]=set(session.scenes['list'])
+        session.transitions[(name,'join_A')]='cooldown' if index==4 else 'list_%d'%(index+1)
+    session.scene='list_1'
+    def pause():
+        if session.scene=='cooldown':
+            waits[0]+=1
+            if waits[0]==2: session.scene='room'
+    flow.pause=pause; flow.now=lambda:0
+    assert flow._join('list_1',30)=='room'
+    assert [target for _,target in session.calls]==['join_A']*4
+
+def test_fourth_join_cooldown_returning_to_list_never_dispatches_fifth_join():
+    session,flow=runner(initial='list'); waits=[0]
+    for index in range(1,6): session.scenes['list_%d'%index]=set(session.scenes['list'])
+    for index in range(1,5):
+        session.transitions[('list_%d'%index,'join_A')]='cooldown' if index==4 else 'list_%d'%(index+1)
+    session.scene='list_1'
+    def pause():
+        if session.scene=='cooldown':
+            waits[0]+=1
+            if waits[0]==2: session.scene='list_5'
+    flow.pause=pause; flow.now=lambda:0
+    assert flow._join('list_1',30) is None
+    assert [target for _,target in session.calls]==['join_A']*4
+
+def test_delayed_room_already_captured_at_deadline_is_classified_before_timeout():
+    session,flow=runner({('list','join_A'):'cooldown'},initial='list'); clock=[0]; waits=[0]
+    def pause():
+        if session.scene=='cooldown':
+            waits[0]+=1; clock[0]+=1
+            if waits[0]==2: session.scene='room'
+    flow.pause=pause; flow.now=lambda:clock[0]
+    assert flow._join('list',2)=='room'
+    assert session.calls==[('list','join_A')]
+
+def test_cooldown_pause_crossing_deadline_does_not_start_new_capture():
+    session,flow=runner(initial='cooldown'); clock=[0]; starts=[]; original=session.capture
+    def capture(): starts.append(clock[0]); return original()
+    session.capture=capture; flow.now=lambda:clock[0]; flow.pause=lambda:clock.__setitem__(0,2)
+    assert flow._join('cooldown',1) is None
+    assert starts==[] and session.calls==[]
+
+def test_pending_join_cooldown_crossing_deadline_does_not_start_another_capture():
+    session,flow=runner({('list','join_A'):'cooldown'},initial='list')
+    clock=[0]; waits=[0]; starts=[]; original=session.capture
+    def capture(): starts.append(clock[0]); return original()
+    def pause():
+        if session.scene=='cooldown':
+            waits[0]+=1
+            if waits[0]==2: clock[0]=2
+    session.capture=capture; flow.now=lambda:clock[0]; flow.pause=pause
+    assert flow._join('list',1) is None
+    assert starts==[0,0] and session.calls==[('list','join_A')]
+
+def test_post_action_pause_crossing_deadline_does_not_start_result_capture():
+    session,flow=runner({('list','join_A'):'cooldown'},initial='list')
+    clock=[0]; starts=[]; original=session.capture
+    def capture(): starts.append(clock[0]); return original()
+    session.capture=capture; flow.now=lambda:clock[0]
+    flow.pause=lambda:clock.__setitem__(0,2) if session.scene=='cooldown' else None
+    assert flow._join('list',1) is None
+    assert starts==[0] and session.calls==[('list','join_A')]
+
+def test_capture_started_within_deadline_accepts_supported_room_after_capture_finishes_late():
+    session,flow=runner(initial='cooldown'); clock=[0]; starts=[]
+    def capture():
+        starts.append(clock[0]); session.scene='room'; clock[0]=2; return session.scene
+    session.capture=capture; flow.now=lambda:clock[0]; flow.pause=lambda:clock.__setitem__(0,1)
+    assert flow._join('cooldown',1)=='room'
+    assert starts==[1] and session.calls==[]
+
+@pytest.mark.parametrize('scene,tokens',[('wrong_room',{'room_not_ready','wrong_boss'}),
+                                         ('unknown_room',{'boss_A_80'})])
+def test_wrong_boss_or_unknown_room_at_loop_entry_stops_without_gesture(scene,tokens):
+    session,flow=runner(initial=scene); session.scenes[scene]=tokens
+    with pytest.raises(RuntimeError,match='未知'):
+        flow._join(scene,30)
+    assert session.calls==[]
+
+
+def test_empty_refreshes_do_not_use_up_join_attempts_before_a_room_appears():
+    session,flow=runner({('list','join_A'):'room'},initial='lobby')
+    for i in range(5):
+        current='lobby' if i==0 else 'empty_%d'%i
+        following='list' if i==4 else 'empty_%d'%(i+1)
+        session.scenes[current]=set(session.scenes['lobby'])
+        session.transitions[(current,'refresh')]=following
+    flow.now=lambda:0
+    assert flow._join('lobby',60)=='room'
+    assert [target for _,target in session.calls]==['refresh']*5+['join_A']
+
+
+def test_repeated_expired_rooms_stop_after_four_join_attempts():
+    session,flow=runner({('list','join_A'):'expired',('expired','refresh'):'list'},initial='list')
+    flow.now=lambda:0
+    assert flow._join('list',60) is None
+    assert sum(target=='join_A' for _,target in session.calls)==4
+
+
+def test_empty_lobby_refreshes_have_a_finite_secondary_bound():
+    session,flow=runner({('lobby','refresh'):'lobby'},initial='lobby')
+    flow.now=lambda:0
+    assert flow._join('lobby',30) is None
+    assert 4<len(session.calls)<=7
+
+
+def test_room_search_deadline_stops_even_with_refresh_attempts_remaining():
+    session,flow=runner({('lobby','refresh'):'lobby'},initial='lobby')
+    clock=[0]
+    flow.now=lambda:clock[0]
+    flow.pause=lambda:clock.__setitem__(0,clock[0]+16)
+    assert flow._join('lobby',30) is None
+    assert session.calls==[('lobby','refresh')]*2
+
+def test_known_A_row_can_be_joined_while_refresh_is_cooling_down():
+    session,flow=runner({('cooldown_row','join_A'):'room'},initial='cooldown_row')
+    assert flow._join('cooldown_row',30)=='room'
+    assert session.calls==[('cooldown_row','join_A')]
+
+def test_expired_A_row_is_not_rejoined_during_refresh_cooldown():
+    extra={('cooldown_expired','join_A'):'room',('expired','refresh'):'list',('list','join_A'):'room'}
+    session,flow=runner(extra,initial='cooldown_expired')
+    waits=[0]
+    def pause():
+        waits[0]+=1
+        if waits[0]==1: session.scene='expired'
+    flow.pause=pause; flow.now=lambda:0
+    assert flow._join('cooldown_expired',30)=='room'
+    assert session.calls==[('expired','refresh'),('list','join_A')]
+
+def test_refresh_cooldown_timeout_returns_without_join_or_refresh_gesture():
+    session,flow=runner(initial='cooldown'); clock=[0]
+    def now():
+        clock[0]+=1
+        return clock[0]
+    flow.now=now
+    assert flow._join('cooldown',3) is None
+    assert session.calls==[]
+
+def test_stop_during_refresh_cooldown_prevents_gestures():
+    session,flow=runner(initial='cooldown')
+    def cancel(): session.cancel=True
+    flow.pause=cancel; flow.now=lambda:0
+    with pytest.raises(InterruptedError): flow._join('cooldown',30)
+    assert session.calls==[]
+
+def test_foreground_gate_during_refresh_cooldown_prevents_gestures():
+    session,flow=runner(initial='cooldown')
+    def leave_foreground(): session.failure='游戏不在前台'
+    flow.pause=leave_foreground; flow.now=lambda:0
+    with pytest.raises(RuntimeError,match='不在前台'): flow._join('cooldown',30)
+    assert session.calls==[]
+
+def test_unknown_page_during_refresh_cooldown_prevents_gestures():
+    session,flow=runner(initial='cooldown'); session.scenes['unknown']=set()
+    flow.pause=lambda:setattr(session,'scene','unknown'); flow.now=lambda:0
+    with pytest.raises(RuntimeError,match='状态未知'):
+        flow._join('cooldown',30)
+    assert session.calls==[]
+
+def test_refresh_cooldown_reacquires_row_authorization_before_join():
+    session,flow=runner({('cooldown_row','join_A'):'room'},initial='cooldown')
+    reads=[0]
+    def capture():
+        reads[0]+=1
+        if reads[0]==1: session.scene='cooldown_row'
+        elif reads[0]==2: session.scenes['cooldown_row'].discard('known_A_row')
+        return session.scene
+    session.capture=capture; flow.now=lambda:0
+    with pytest.raises(RuntimeError,match='授权画面'):
+        flow._join('cooldown',30)
+    assert session.calls==[]
 
 @pytest.mark.parametrize('missing',['bounty_lobby','join_expired','refresh'])
 def test_expired_refresh_requires_fresh_lobby_state_and_target(missing):
@@ -384,6 +584,88 @@ def test_daily_lobby_and_expired_toast_match_only_observed_complete_text():
     for text in ('加入失败','队伍已经开始战斗','加入失败，未知原因','已失效'):
         assert not toast.fullmatch(text)
 
+def test_bounty_parent_title_excludes_adjacent_info_icon_and_keeps_exact_compound():
+    nodes=json.loads((REPO/'vendor/mr3a/resource/pipeline/日常试炼.json').read_text('utf-8'))
+    title=nodes['日常试炼_bounty_parent_title']['recognition']['param']
+    assert title['roi']==[60,0,244,105]
+    assert title['expected']==[r'^悬赏[令合]$'] and title['threshold']==.8
+    parent=nodes['日常试炼_bounty_parent']['recognition']
+    assert parent['type']=='And'
+    assert parent['param']['all_of']==['日常试炼_bounty_parent_title','日常试炼_daily_card']
+
+@pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
+def test_native_old_and_stopped_bounty_parent_require_title_and_daily_card(tmp_path):
+    import cv2,numpy as np
+    from ninja_daily.runtime import Engine,bounded
+    from maa.pipeline import JAnd
+    class Bridge:
+        def isReady(self): return True
+        def isStopped(self): return False
+        def isGameForeground(self): return True
+        def tap(self,*a): pytest.fail('recognition cannot gesture')
+        def swipe(self,*a): pytest.fail('recognition cannot gesture')
+    engine=Engine(REPO/'app/src/main/assets/mr3a',os.environ['MAA_NATIVE_DIR'],Bridge(),None,log_dir=tmp_path/'logs')
+    data=engine.resource.get_node_data('日常试炼_bounty_parent')['recognition']
+    recognition=JAnd(**data['param'])
+    def hit(frame):
+        detail=bounded(engine.tasker.post_recognition('And',recognition,frame),20,require_success=False).get()
+        return any(node.recognition and node.recognition.hit for node in detail.nodes)
+    paths=[REPO/'.local/daily-core-device/bounty_menu.png',
+           REPO/'.local/daily-bounty-20260907/final_bounty120-frames/006.png']
+    for path in paths:
+        image=cv2.imdecode(np.frombuffer(path.read_bytes(),np.uint8),1); image=cv2.resize(image,(1280,720))
+        assert hit(image),path.name
+        missing_title=image.copy(); missing_title[0:105,60:304]=0
+        missing_card=image.copy(); missing_card[420:540,220:500]=0
+        assert not hit(missing_title),path.name
+        assert not hit(missing_card),path.name
+
+def test_refresh_cooldown_requires_lobby_and_only_observed_two_digit_seconds():
+    import re
+    nodes=json.loads((REPO/'vendor/mr3a/resource/pipeline/日常试炼.json').read_text('utf-8'))
+    text=nodes['日常试炼_refresh_cooldown_text']['recognition']['param']
+    assert text['roi']==[1135,145,80,55]
+    pattern=re.compile(text['expected'][0])
+    assert all(pattern.fullmatch('0%d秒'%value) for value in range(6))
+    assert not any(pattern.fullmatch(value) for value in ('06秒','5秒','05','刷新','15秒','504秒'))
+    cooldown=nodes['日常试炼_refresh_cooldown']['recognition']
+    assert cooldown['type']=='And'
+    assert cooldown['param']['all_of']==['日常试炼_bounty_lobby','日常试炼_refresh_cooldown_text']
+
+@pytest.mark.skipif(not os.environ.get('MAA_NATIVE_DIR'),reason='MAA native opt-in required')
+def test_native_current_refresh_cooldown_requires_same_frame_lobby_and_timer(tmp_path):
+    import cv2,numpy as np
+    from ninja_daily.runtime import Engine,bounded
+    from maa.pipeline import JAnd
+    class Bridge:
+        def isReady(self): return True
+        def isStopped(self): return False
+        def isGameForeground(self): return True
+        def tap(self,*a): pytest.fail('recognition cannot gesture')
+        def swipe(self,*a): pytest.fail('recognition cannot gesture')
+    engine=Engine(REPO/'app/src/main/assets/mr3a',os.environ['MAA_NATIVE_DIR'],Bridge(),None,log_dir=tmp_path/'logs')
+    data=engine.resource.get_node_data('日常试炼_refresh_cooldown')['recognition']
+    recognition=JAnd(**data['param'])
+    def hit(frame):
+        detail=bounded(engine.tasker.post_recognition('And',recognition,frame),20,require_success=False).get()
+        return any(node.recognition and node.recognition.hit for node in detail.nodes)
+    def frame(name):
+        image=cv2.imdecode(np.frombuffer((REPO/'.local/daily-bounty-20260907'/name).read_bytes(),np.uint8),1)
+        return cv2.resize(image,(1280,720))
+    animation=frame('cooldown.png')
+    assert hit(animation)
+    for name in ('countdown_0.png','countdown_1.png','countdown_2.png','countdown_3.png'):
+        assert hit(frame(name)),name
+    assert not hit(frame('countdown_4.png'))
+    known_data=engine.resource.get_node_data('日常试炼_known_A_row')['recognition']
+    known=JAnd(**known_data['param'])
+    detail=bounded(engine.tasker.post_recognition('And',known,frame('countdown_0.png')),20,require_success=False).get()
+    assert any(node.recognition and node.recognition.hit for node in detail.nodes)
+    missing_lobby=animation.copy(); missing_lobby[0:105,70:370]=0
+    missing_timer=animation.copy(); missing_timer[145:200,1135:1215]=0
+    assert not hit(missing_lobby)
+    assert not hit(missing_timer)
+
 def test_remaining_counter_requires_complete_label_and_one_exact_digit():
     import re
     nodes=json.loads((REPO/'vendor/mr3a/resource/pipeline/日常试炼.json').read_text('utf-8'))
@@ -506,7 +788,7 @@ def test_bounty_parent_requires_scoped_title_and_daily_card():
     assert parent['type']=='And'
     assert parent['param']['all_of']==['日常试炼_bounty_parent_title','日常试炼_daily_card']
     title=nodes['日常试炼_bounty_parent_title']['recognition']['param']
-    assert title['roi']==[75,0,320,100]
+    assert title['roi']==[60,0,244,105]
     assert title['expected']==['^悬赏[令合]$']
 
 def test_actor_ocr_components_keep_exact_actor_and_full_level_boundary():

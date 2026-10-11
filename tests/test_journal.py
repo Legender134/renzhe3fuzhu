@@ -1,9 +1,11 @@
 import json
+from copy import deepcopy
 from datetime import datetime, timezone
 
 import pytest
 
 from ninja_daily import api
+from ninja_daily import budget
 from ninja_daily.budget import BudgetLedger
 from ninja_daily.bridge_controller import BridgeSession
 from ninja_daily.journal import Journal
@@ -106,6 +108,66 @@ def test_persisted_reservation_precedes_memory_and_is_shared_across_runs(tmp_pat
     assert second.snapshot()["reserved"]["rice"] == 0
 
 
+def test_selected_four_and_eight_hour_patrol_reservations_reload_under_daily_cap(tmp_path):
+    clock=lambda:at("2026-09-06T12:00:00+08:00")
+    journal=Journal(tmp_path,now=clock)
+    for route,cost in [('忍之谷（4小时）',4),('竹叶寨（8小时）',8)]:
+        request={'tasks':['patrol'],'options':{'patrol':{'巡逻路线':route}},
+                 'daily_budgets':{'patrol_rations':12}}
+        run=journal.start_run(request)
+        ledger=BudgetLedger({'patrol_rations':cost},
+            reserve_callback=lambda task,resource,amount,run=run,request=request:
+                journal.reserve(run['run_id'],task,resource,amount,request['daily_budgets']),
+            plan=budget.resolve_resource_plan(request['options']))
+        ledger.reserve('patrol','patrol_rations',cost)
+        journal.finish_run(run['run_id'],[])
+    reopened=Journal(tmp_path,now=clock,recover=False)
+    assert reopened.daily_snapshot()['reserved']['patrol_rations']==12
+    assert [row['amount'] for row in reopened.data['days']['2026-09-06']['actions']]==[4,8]
+
+
+def test_old_two_hour_patrol_action_remains_readable_but_live_request_is_exact(tmp_path):
+    journal=Journal(tmp_path,now=lambda:at("2026-09-06T12:00:00+08:00"))
+    old_request={'tasks':['patrol'],'daily_budgets':{'patrol_rations':8}}
+    old=journal.start_run(old_request)
+    journal.reserve(old['run_id'],'patrol','patrol_rations',2,old_request['daily_budgets'])
+    journal.finish_run(old['run_id'],[])
+    assert Journal(tmp_path,recover=False,now=lambda:at("2026-09-06T12:01:00+08:00")).daily_snapshot()['reserved']['patrol_rations']==2
+    selected={'tasks':['patrol'],'options':{'patrol':{'巡逻路线':'忍之谷（4小时）'}},
+              'daily_budgets':{'patrol_rations':8}}
+    run=journal.start_run(selected)
+    with pytest.raises(ValueError,match='费用'):
+        journal.reserve(run['run_id'],'patrol','patrol_rations',2,selected['daily_budgets'])
+
+
+def test_journal_rejects_unselected_resource_task_without_changing_state(tmp_path):
+    journal=Journal(tmp_path,now=lambda:at("2026-09-06T12:00:00+08:00"))
+    run=journal.start_run({'tasks':['mail'],'daily_budgets':{'rice':10}})
+    before=deepcopy(journal.data); persisted=(tmp_path/'daily-journal.json').read_bytes()
+    with pytest.raises(ValueError,match='未选择'):
+        journal.reserve(run['run_id'],'village','rice',5,{'rice':10})
+    assert journal.data==before
+    assert (tmp_path/'daily-journal.json').read_bytes()==persisted
+
+
+def test_journal_single_sweep_cap_is_atomic_per_run_and_resets_for_new_run(tmp_path):
+    clock=lambda:at("2026-09-06T12:00:00+08:00")
+    journal=Journal(tmp_path,now=clock)
+    request={'tasks':['village'],'options':{'village':{'最多扫荡次数':'1'}},
+             'daily_budgets':{'rice':10}}
+    first=journal.start_run(request)
+    journal.reserve(first['run_id'],'village','rice',5,request['daily_budgets'])
+    before=deepcopy(journal.data); persisted=(tmp_path/'daily-journal.json').read_bytes()
+    with pytest.raises(ValueError,match='次数'):
+        journal.reserve(first['run_id'],'village','rice',5,request['daily_budgets'])
+    assert journal.data==before
+    assert (tmp_path/'daily-journal.json').read_bytes()==persisted
+    journal.finish_run(first['run_id'],[])
+    second=journal.start_run(request)
+    journal.reserve(second['run_id'],'village','rice',5,request['daily_budgets'])
+    assert journal.daily_snapshot()['reserved']['rice']==10
+
+
 def test_persist_failure_commits_no_in_memory_reservation():
     ledger = BudgetLedger({"rice": 5}, reserve_callback=lambda *args: (_ for _ in ()).throw(OSError("disk full")))
     with pytest.raises(OSError, match="disk full"):
@@ -188,6 +250,7 @@ def test_skip_completed_only_skips_explicit_completion_not_checked_state(tmp_pat
             executed.append(item["id"])
             return {"id":item["id"], "name":item["name"], "state":"checked_unverified", "reason":"seen", "evidence":[]}
     monkeypatch.setattr(runtime, "Engine", Engine)
+    monkeypatch.setattr("ninja_daily.journal._default_now",lambda:at("2026-09-06T12:01:00+08:00"))
     result=json.loads(api.run(ROOT,"unused",Bridge(),json.dumps({"tasks":["mail","rank"],"skip_completed":True}),str(tmp_path)))
     assert executed == ["rank"]
     assert result["results"][0]["id"] == "mail" and result["results"][0]["state"] == "skipped"
@@ -195,6 +258,7 @@ def test_skip_completed_only_skips_explicit_completion_not_checked_state(tmp_pat
 
 def test_three_skip_completed_runs_preserve_completed_state(tmp_path, monkeypatch):
     Journal(tmp_path,now=lambda:at("2026-09-06T12:00:00+08:00")).set_task_state("mail","completed")
+    monkeypatch.setattr("ninja_daily.journal._default_now",lambda:at("2026-09-06T12:01:00+08:00"))
     class Engine:
         def __init__(self,*args,**kwargs): pytest.fail("completed task must not execute")
     monkeypatch.setattr(runtime,"Engine",Engine)

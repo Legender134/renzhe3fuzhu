@@ -1,0 +1,651 @@
+{
+  "玩法_family_blessing_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          100,
+          5,
+          270,
+          90
+        ],
+        "expected": [
+          "^家族祈福$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_count": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          210,
+          580,
+          230,
+          36
+        ],
+        "expected": [
+          "^今日已祈福次数[:：][0-5]/5$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_panel": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_family_blessing_title",
+          "玩法_family_blessing_count"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_reward_family_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          100,
+          5,
+          270,
+          90
+        ],
+        "expected": [
+          "^家族祈福$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_count_one": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          210,
+          580,
+          230,
+          36
+        ],
+        "expected": [
+          "^今日已祈福次数[:：]1/5$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_reward_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          550,
+          85,
+          190,
+          65
+        ],
+        "expected": [
+          "^恭喜获得$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_reward_currency": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          220,
+          420,
+          120,
+          48
+        ],
+        "expected": [
+          "^家族币$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_reward_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          270,
+          350,
+          65,
+          45
+        ],
+        "expected": [
+          "^[xX×]?\\s*[1-9]\\d{0,5}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_reward_confirm_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          590,
+          620,
+          110,
+          50
+        ],
+        "expected": [
+          "^确定$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_reward": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_family_blessing_reward_family_title",
+          "玩法_family_blessing_count_one",
+          "玩法_family_blessing_reward_title",
+          "玩法_family_blessing_reward_currency",
+          "玩法_family_blessing_reward_amount",
+          "玩法_family_blessing_reward_confirm_text"
+        ],
+        "box_index": 5
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_reward_confirm": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_family_blessing_reward"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_event_currency": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          450,
+          415,
+          135,
+          50
+        ],
+        "expected": [
+          "^家族币$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_event_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          510,
+          348,
+          75,
+          43
+        ],
+        "expected": [
+          "^[xX×]?\\s*[1-9]\\d{0,5}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_event_extra": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          675,
+          415,
+          175,
+          50
+        ],
+        "expected": [
+          "^冰瑚团灵气$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_event_reward": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_family_blessing_reward_family_title",
+          "玩法_family_blessing_count_one",
+          "玩法_family_blessing_reward_title",
+          "玩法_family_blessing_event_currency",
+          "玩法_family_blessing_event_amount",
+          "玩法_family_blessing_event_extra",
+          "玩法_family_blessing_reward_confirm_text"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_event_confirm": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_family_blessing_event_reward"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_button": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          260,
+          622,
+          95,
+          42
+        ],
+        "expected": [
+          "^祈福$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_free": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          240,
+          661,
+          155,
+          31
+        ],
+        "expected": [
+          "^每日首次免费$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_wheel": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          240,
+          405,
+          245,
+          150
+        ],
+        "template": [
+          "家族祈福转盘.png"
+        ],
+        "threshold": 0.85
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_back_icon": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          0,
+          0,
+          125,
+          100
+        ],
+        "template": [
+          "返回按钮.png"
+        ],
+        "threshold": 0.85
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_back": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_family_blessing_panel",
+          "玩法_family_blessing_back_icon"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_player_info": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          140,
+          66,
+          120,
+          50
+        ],
+        "expected": [
+          "^个人信息$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_player_outfit": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          345,
+          65,
+          75,
+          45
+        ],
+        "expected": [
+          "^搭配$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_player_blue": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          200,
+          180,
+          700,
+          350
+        ],
+        "lower": [
+          [
+            50,
+            65,
+            95
+          ]
+        ],
+        "upper": [
+          [
+            105,
+            125,
+            165
+          ]
+        ],
+        "count": 200000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_family_blessing_player_overlay": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_family_blessing_player_blue",
+          "玩法_family_blessing_player_info",
+          "玩法_family_blessing_player_outfit"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "家族免费祈福entry": {
+    "recognition": {
+      "type": "DirectHit"
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "FamilyBlessingFlow",
+        "custom_action_param": {
+          "task": "family_blessing"
+        }
+      }
+    },
+    "next": [
+      "家族免费祈福返回主页"
+    ],
+    "on_error": [],
+    "max_hit": 1,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "家族免费祈福返回主页": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_home"
+        ]
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    },
+    "next": [],
+    "on_error": []
+  }
+}

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
-from ninja_daily import resource_actions
+from ninja_daily import budget, resource_actions
 from ninja_daily.budget import BudgetLedger
 from ninja_daily.callbacks import GuardedContext
 
@@ -11,7 +11,12 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def flow(session,ledger,recognize):
     assert hasattr(resource_actions,'ResourceFlow'), 'current-frame budget action is required'
-    return resource_actions.ResourceFlow(session,ledger,recognize,pause=lambda:None)
+    def guarded(name,image):
+        if name in {'玩法_pve_navigation_guard','玩法_pve_navigation_friend_overlay',
+                    '玩法_pve_navigation_pause_dialog','玩法_pve_navigation_pve_revive',
+                    '玩法_relay_selector','预算_village_four_outer_present'}: return SimpleNamespace(hit=False,box=None)
+        return recognize(name,image)
+    return resource_actions.ResourceFlow(session,ledger,guarded,pause=lambda:None)
 
 
 class Session:
@@ -81,7 +86,8 @@ def test_missing_or_unstable_receipt_blocks_next_attempt_and_cannot_complete():
     session=Session(); ledger=BudgetLedger({'rice':20})
     value=flow(session,ledger,lambda *args:hit())
     value.attempt('village','village_sweep')
-    values=iter([hit(),None]); value.recognize=lambda *args:next(values)
+    values=iter([hit(),None]*6)
+    value.recognize=lambda name,image:SimpleNamespace(hit=False,box=None) if name in ('玩法_pve_navigation_guard','预算_village_four_outer_present') else next(values)
     with pytest.raises(RuntimeError,match='回执'): value.receipt('village')
     with pytest.raises(RuntimeError): value.attempt('village','village_sweep')
     assert len(session.calls)==1 and ledger.snapshot()['reserved']['rice']==5
@@ -116,6 +122,7 @@ def test_budget_graphs_have_only_closed_custom_entry_actions_and_readonly_visual
         if name.endswith('entry'):
             assert node['action']['type']=='Custom'
             assert node['action']['param']['custom_action']=='BudgetedResourceFlow'
+            assert set(node['action']['param']['custom_action_param'])=={'task'}
         else:
             assert node.get('action',{}).get('type','DoNothing')=='DoNothing'
         assert node.get('next',[])==[]
@@ -164,6 +171,48 @@ def test_finished_patrol_invokes_only_the_supplied_claim_then_checks_again():
     assert result['state']=='completed' and claims==['patrol']
 
 
+@pytest.mark.parametrize(('route','select_mode','start_mode','cost'),[
+    ('忍之谷（4小时）','select_patrol_4h','patrol_start_4h',4),
+    ('竹叶寨（8小时）','select_patrol_8h','patrol_start_8h',8),
+])
+def test_patrol_flow_selects_requested_route_then_reserves_its_exact_cost(route,select_mode,start_mode,cost):
+    session=Session(); frames=[{select_mode},{start_mode},{'patrol_active','spirit_back'},{'home'}]; index=[0]
+    session.capture=lambda:frames[index[0]]
+    def click(*args): session.calls.append(args); index[0]+=1; return True
+    session.click=click
+    names=[]
+    def recognize(name,image):
+        names.append(name.removeprefix('预算_'))
+        return hit() if name.removeprefix('预算_') in image else None
+    plan=budget.resolve_resource_plan({'patrol':{'巡逻路线':route}})
+    ledger=BudgetLedger({'patrol_rations':cost},plan=plan)
+    result=flow(session,ledger,recognize).run('patrol')
+    assert result['state']=='completed' and ledger.snapshot()['reserved']['patrol_rations']==cost
+    assert select_mode in names and start_mode in names
+    assert len(session.calls)==3
+
+
+def test_patrol_plan_refuses_mismatched_start_mode_before_recognition_or_reservation():
+    plan=budget.resolve_resource_plan({'patrol':{'巡逻路线':'忍之谷（4小时）'}})
+    ledger=BudgetLedger({'patrol_rations':4},plan=plan); session=Session(); recognized=[]
+    value=flow(session,ledger,lambda *args:recognized.append(args) or hit())
+    with pytest.raises(RuntimeError,match='不匹配'):
+        value.attempt('patrol','patrol_start_2h')
+    assert recognized==[] and session.calls==[] and ledger.snapshot()['reserved']['patrol_rations']==0
+
+
+def test_one_sweep_option_never_dispatches_a_second_sweep_with_spare_budget():
+    session=Session(); frames=[{'village_sweep'},{'village_receipt'},{'village_sweep','village_back'},{'hall_back'},{'home'}]; index=[0]
+    session.capture=lambda:frames[index[0]]
+    def click(*args): session.calls.append(args); index[0]+=1; return True
+    session.click=click
+    plan=budget.resolve_resource_plan({'village':{'最多扫荡次数':'1'}})
+    ledger=BudgetLedger({'rice':10},plan=plan)
+    result=flow(session,ledger,lambda name,image:hit() if name.removeprefix('预算_') in image else None).run('village')
+    assert result['state']=='completed' and ledger.snapshot()['reserved']['rice']==5
+    assert len(session.calls)==4
+
+
 import os
 NATIVE=os.environ.get('MAA_NATIVE_DIR')
 FRAMES=Path(os.environ.get('NINJA_RESOURCE_FRAMES',str(ROOT/'.local/task3-device')))
@@ -175,7 +224,7 @@ def native_probe(tmp_path,monkeypatch):
     monkeypatch.setenv('MAAFW_BINARY_PATH',NATIVE)
     import numpy as np
     from ninja_daily.runtime import Engine,bounded
-    from maa.pipeline import JAnd
+    from maa.pipeline import JAnd,JOr
     class Bridge:
         def isReady(self): return True
         def isStopped(self): return False
@@ -186,7 +235,7 @@ def native_probe(tmp_path,monkeypatch):
     def probe(name,image):
         node=engine.resource.get_node_data('预算_'+name)
         from maa.pipeline import JOCR,JTemplateMatch
-        kind=node['recognition']['type']; param={'And':JAnd,'OCR':JOCR,'TemplateMatch':JTemplateMatch}[kind](**node['recognition']['param'])
+        kind=node['recognition']['type']; param={'And':JAnd,'Or':JOr,'OCR':JOCR,'TemplateMatch':JTemplateMatch}[kind](**node['recognition']['param'])
         job=bounded(engine.tasker.post_recognition(kind,param,image),20,require_success=False)
         return any(n.recognition and n.recognition.hit for n in job.get().nodes)
     return probe
@@ -198,8 +247,42 @@ def test_native_closed_resource_graph_loads_and_rejects_blank(native_probe):
         assert not native_probe(mode,np.zeros((720,1280,3),np.uint8)),mode
 
 
+@pytest.mark.parametrize(('file','route','other_files','cost_roi','selected_roi'),[
+ ('patrol_2h_restored.png','2h',('patrol_4h.png','patrol_8h.png'),[1068,185,55,55],[2,143,163,20]),
+ ('patrol_4h.png','4h',('patrol_2h_restored.png','patrol_8h.png'),[1065,315,60,55],[0,256,1280,8]),
+ ('patrol_8h.png','8h',('patrol_2h_restored.png','patrol_4h.png'),[1065,445,60,55],[0,387,1280,8]),
+])
+def test_native_selected_patrol_routes_require_exact_compound_state(native_probe,file,route,other_files,cost_roi,selected_roi):
+    import cv2,numpy as np
+    root=ROOT/'.local/daily-bounty-20260907'
+    image=cv2.resize(cv2.imdecode(np.frombuffer((root/file).read_bytes(),np.uint8),1),(1280,720))
+    assert native_probe('patrol_start_'+route,image)
+    for candidate in ('patrol_routes.png','patrol_4h.png','patrol_8h.png','patrol_2h_restored.png'):
+        rows=cv2.resize(cv2.imdecode(np.frombuffer((root/candidate).read_bytes(),np.uint8),1),(1280,720))
+        assert native_probe('select_patrol_'+route,rows),candidate
+    for wrong in other_files:
+        other=cv2.resize(cv2.imdecode(np.frombuffer((root/wrong).read_bytes(),np.uint8),1),(1280,720))
+        assert not native_probe('patrol_start_'+route,other),wrong
+    x,y,w,h=cost_roi
+    missing_cost=image.copy(); missing_cost[y:y+h,x:x+w]=0
+    assert not native_probe('patrol_start_'+route,missing_cost)
+    missing_currency=image.copy(); missing_currency[y:y+h,x-55:x]=0
+    assert not native_probe('patrol_start_'+route,missing_currency)
+    missing_food=image.copy(); missing_food[y-12:y+85,1160:1255]=0
+    assert not native_probe('patrol_start_'+route,missing_food)
+    a,b,c,d=selected_roi; missing_selection=image.copy(); missing_selection[b:b+d,a:a+c]=0
+    assert not native_probe('patrol_start_'+route,missing_selection)
+
+
+def test_native_initial_patrol_routes_frame_is_valid_selected_two_hour_start(native_probe):
+    import cv2,numpy as np
+    path=ROOT/'.local/daily-bounty-20260907/patrol_routes.png'
+    image=cv2.resize(cv2.imdecode(np.frombuffer(path.read_bytes(),np.uint8),1),(1280,720))
+    assert native_probe('patrol_start_2h',image)
+
+
 @pytest.mark.parametrize('file,mode,cost_roi,other_digit_roi',[
- ('expansion-004-training-panel.png','house_start',[1035,669,27,27],None),
+ ('expansion-004-training-panel.png','house_start_open',[1035,669,27,27],None),
  ('41-house-third-result.png','house_continue',[577,353,17,36],None),
  ('expansion-009-village.png','village_sweep',[948,638,29,31],None),
  ('03-patrol-detail.png','patrol_start',[1070,187,53,49],[1070,348,53,49]),

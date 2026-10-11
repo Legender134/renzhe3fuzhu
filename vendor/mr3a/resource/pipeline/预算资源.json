@@ -307,15 +307,16 @@
       "type": "OCR",
       "param": {
         "roi": [
-          15,
-          528,
-          503,
-          190
+          266,
+          677,
+          117,
+          30
         ],
         "expected": [
           "^(?:\\d+小时)?(?:\\d+分)?\\d+秒$|^\\d+小时\\d+分$"
         ],
-        "threshold": 0.8
+        "threshold": 0.8,
+        "only_rec": true
       }
     },
     "action": {
@@ -449,7 +450,7 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_house_start": {
+  "预算_house_start_open": {
     "recognition": {
       "type": "And",
       "param": {
@@ -461,6 +462,103 @@
           "预算_training_start_text"
         ],
         "box_index": 4
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_training_first_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          595,
+          263,
+          90,
+          40
+        ],
+        "expected": [
+          "^提示$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_training_first_prompt": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          420,
+          330,
+          440,
+          85
+        ],
+        "expected": [
+          "^是否消耗5饭团进行修炼[?？]?$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_training_first_confirm": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          700,
+          488,
+          220,
+          80
+        ],
+        "expected": [
+          "^确定$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_house_start": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_training_first_title",
+          "预算_training_first_prompt",
+          "预算_house_page",
+          "预算_training_first_confirm"
+        ],
+        "box_index": 3
       }
     },
     "action": {
@@ -947,7 +1045,7 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_village_exhausted": {
+  "预算_village_exhausted_legacy": {
     "recognition": {
       "type": "And",
       "param": {
@@ -957,6 +1055,126 @@
           "预算_sweep_exhausted_digit"
         ],
         "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_sweep_exhausted_current_digit": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1226,
+          514,
+          25,
+          30
+        ],
+        "expected": [
+          "^0$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_sweep_exhausted_current_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1075,
+          509,
+          181,
+          38
+        ],
+        "expected": [
+          "^剩余挑战次数[:：]\\s*0?$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_sweep_exhausted_today": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1000,
+          632,
+          262,
+          46
+        ],
+        "expected": [
+          "^今日[挑桃]战次数已用完$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_exhausted_current": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_page",
+          "预算_sweep_exhausted_current_label",
+          "预算_sweep_exhausted_current_digit",
+          "预算_sweep_exhausted_today"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_exhausted": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "预算_village_exhausted_current",
+          "预算_village_exhausted_legacy"
+        ]
       }
     },
     "action": {
@@ -992,7 +1210,7 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_spirit_icon": {
+  "预算_spirit_legacy_label": {
     "recognition": {
       "type": "OCR",
       "param": {
@@ -1005,7 +1223,82 @@
         "expected": [
           "^通灵兽$"
         ],
-        "threshold": 0.8
+        "threshold": 0.8,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_spirit_current_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          108,
+          300,
+          76,
+          24
+        ],
+        "expected": [
+          "^通灵兽$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_spirit_current_timer": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          109,
+          298,
+          77,
+          22
+        ],
+        "expected": [
+          "^(?:\\d{2}小时[0-5]\\d分|[0-5]?\\d分[0-5]?\\d秒)$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_spirit_icon": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "预算_spirit_current_label",
+          "预算_spirit_current_timer",
+          "预算_spirit_legacy_label"
+        ]
       }
     },
     "action": {
@@ -1176,15 +1469,40 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_patrol_route": {
+  "预算_patrol_start_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1034,
+          626,
+          171,
+          56
+        ],
+        "expected": [
+          "^开始巡逻$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_route_2h": {
     "recognition": {
       "type": "OCR",
       "param": {
         "roi": [
           0,
-          160,
-          160,
-          70
+          135,
+          190,
+          100
         ],
         "expected": [
           "^忍村$"
@@ -1201,18 +1519,18 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_patrol_hours": {
+  "预算_patrol_mode_2h": {
     "recognition": {
       "type": "OCR",
       "param": {
         "roi": [
-          340,
-          184,
-          240,
-          57
+          330,
+          150,
+          150,
+          100
         ],
         "expected": [
-          "^普通巡逻[:：·.]?\\s*2小时$"
+          "^普通巡逻[:：]?$"
         ],
         "threshold": 0.8
       }
@@ -1226,13 +1544,81 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_patrol_cost_label": {
+  "预算_patrol_hours_2h": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          475,
+          150,
+          110,
+          100
+        ],
+        "expected": [
+          "^2小时$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_detail_2h": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_patrol_title",
+          "预算_patrol_route_2h",
+          "预算_patrol_mode_2h",
+          "预算_patrol_hours_2h"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_select_patrol_2h": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_patrol_title",
+          "预算_patrol_route_2h",
+          "预算_patrol_hours_2h"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_cost_label_2h": {
     "recognition": {
       "type": "OCR",
       "param": {
         "roi": [
           938,
-          186,
+          184,
           78,
           55
         ],
@@ -1251,13 +1637,13 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_patrol_cost": {
+  "预算_patrol_cost_2h": {
     "recognition": {
       "type": "OCR",
       "param": {
         "roi": [
           1070,
-          187,
+          185,
           53,
           49
         ],
@@ -1276,13 +1662,13 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_patrol_rations": {
+  "预算_patrol_rations_2h": {
     "recognition": {
       "type": "TemplateMatch",
       "param": {
         "roi": [
           1018,
-          192,
+          190,
           51,
           38
         ],
@@ -1303,7 +1689,7 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_patrol_no_food": {
+  "预算_patrol_no_food_2h": {
     "recognition": {
       "type": "TemplateMatch",
       "param": {
@@ -1330,7 +1716,7 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_patrol_selected": {
+  "预算_patrol_selected_2h": {
     "recognition": {
       "type": "TemplateMatch",
       "param": {
@@ -1357,20 +1743,588 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_patrol_start_text": {
+  "预算_patrol_start_2h": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_patrol_detail_2h",
+          "预算_patrol_cost_label_2h",
+          "预算_patrol_cost_2h",
+          "预算_patrol_rations_2h",
+          "预算_patrol_no_food_2h",
+          "预算_patrol_selected_2h",
+          "预算_patrol_start_text"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_route_4h": {
     "recognition": {
       "type": "OCR",
       "param": {
         "roi": [
-          1034,
-          626,
-          171,
-          56
+          0,
+          265,
+          210,
+          120
         ],
         "expected": [
-          "^开始巡逻$"
+          "^忍之谷$"
         ],
         "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_mode_4h": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          330,
+          285,
+          150,
+          115
+        ],
+        "expected": [
+          "^普通巡逻[:：]?$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_hours_4h": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          475,
+          285,
+          110,
+          115
+        ],
+        "expected": [
+          "^4小时$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_detail_4h": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_patrol_title",
+          "预算_patrol_route_4h",
+          "预算_patrol_mode_4h",
+          "预算_patrol_hours_4h"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_select_patrol_4h": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_patrol_title",
+          "预算_patrol_route_4h",
+          "预算_patrol_hours_4h"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_cost_label_4h": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          938,
+          315,
+          78,
+          55
+        ],
+        "expected": [
+          "^消耗[:：]?$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_cost_4h": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1070,
+          316,
+          53,
+          49
+        ],
+        "expected": [
+          "^[xX×]4$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_rations_4h": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          1018,
+          321,
+          51,
+          38
+        ],
+        "template": [
+          "local-patrol-rations.png"
+        ],
+        "threshold": [
+          0.94
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_no_food_4h": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          1161,
+          302,
+          91,
+          90
+        ],
+        "template": [
+          "local-patrol-no-food.png"
+        ],
+        "threshold": [
+          0.97
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_selected_4h": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          0,
+          257,
+          1280,
+          5
+        ],
+        "lower": [
+          [
+            235,
+            235,
+            235
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ],
+        "count": 900,
+        "connected": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_start_4h": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_patrol_detail_4h",
+          "预算_patrol_cost_label_4h",
+          "预算_patrol_cost_4h",
+          "预算_patrol_rations_4h",
+          "预算_patrol_no_food_4h",
+          "预算_patrol_selected_4h",
+          "预算_patrol_start_text"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_route_8h": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          395,
+          220,
+          125
+        ],
+        "expected": [
+          "^竹叶寨$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_mode_8h": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          330,
+          440,
+          150,
+          95
+        ],
+        "expected": [
+          "^夜间巡逻[:：]?$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_hours_8h": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          475,
+          440,
+          110,
+          95
+        ],
+        "expected": [
+          "^8小时$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_detail_8h": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_patrol_title",
+          "预算_patrol_route_8h",
+          "预算_patrol_mode_8h",
+          "预算_patrol_hours_8h"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_select_patrol_8h": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_patrol_title",
+          "预算_patrol_route_8h",
+          "预算_patrol_hours_8h"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_cost_label_8h": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          938,
+          446,
+          78,
+          55
+        ],
+        "expected": [
+          "^消耗[:：]?$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_cost_8h": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1070,
+          447,
+          53,
+          49
+        ],
+        "expected": [
+          "^[xX×]8$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_rations_8h": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          1018,
+          452,
+          51,
+          38
+        ],
+        "template": [
+          "local-patrol-rations.png"
+        ],
+        "threshold": [
+          0.94
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_no_food_8h": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          1161,
+          433,
+          91,
+          90
+        ],
+        "template": [
+          "local-patrol-no-food.png"
+        ],
+        "threshold": [
+          0.97
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_selected_8h": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          0,
+          388,
+          1280,
+          5
+        ],
+        "lower": [
+          [
+            235,
+            235,
+            235
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ],
+        "count": 900,
+        "connected": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_start_8h": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_patrol_detail_8h",
+          "预算_patrol_cost_label_8h",
+          "预算_patrol_cost_8h",
+          "预算_patrol_rations_8h",
+          "预算_patrol_no_food_8h",
+          "预算_patrol_selected_8h",
+          "预算_patrol_start_text"
+        ],
+        "box_index": 6
       }
     },
     "action": {
@@ -1388,8 +2342,9 @@
       "param": {
         "all_of": [
           "预算_patrol_title",
-          "预算_patrol_route",
-          "预算_patrol_hours"
+          "预算_patrol_route_2h",
+          "预算_patrol_mode_2h",
+          "预算_patrol_hours_2h"
         ],
         "box_index": 0
       }
@@ -1409,8 +2364,9 @@
       "param": {
         "all_of": [
           "预算_patrol_title",
-          "预算_patrol_route",
-          "预算_patrol_hours"
+          "预算_patrol_route_2h",
+          "预算_patrol_mode_2h",
+          "预算_patrol_hours_2h"
         ],
         "box_index": 1
       }
@@ -1429,12 +2385,12 @@
       "type": "And",
       "param": {
         "all_of": [
-          "预算_patrol_detail",
-          "预算_patrol_cost_label",
-          "预算_patrol_cost",
-          "预算_patrol_rations",
-          "预算_patrol_no_food",
-          "预算_patrol_selected",
+          "预算_patrol_detail_2h",
+          "预算_patrol_cost_label_2h",
+          "预算_patrol_cost_2h",
+          "预算_patrol_rations_2h",
+          "预算_patrol_no_food_2h",
+          "预算_patrol_selected_2h",
           "预算_patrol_start_text"
         ],
         "box_index": 6
@@ -1499,7 +2455,7 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_patrol_active": {
+  "预算_patrol_active_legacy": {
     "recognition": {
       "type": "And",
       "param": {
@@ -1520,18 +2476,44 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_sweep_reward_title": {
+  "预算_patrol_remaining": {
     "recognition": {
       "type": "OCR",
       "param": {
         "roi": [
-          0,
-          0,
-          1280,
-          720
+          877,
+          641,
+          150,
+          40
         ],
         "expected": [
-          "^(?:扫荡完成|扫荡奖励)$"
+          "^(?:[1-8]小时\\s*[0-5]?\\d分|(?:[1-5]\\d|[1-9])分[0-5]?\\d秒)$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_ends_after": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          877,
+          677,
+          135,
+          28
+        ],
+        "expected": [
+          "^后巡逻结束$"
         ],
         "threshold": 0.8
       }
@@ -1545,15 +2527,287 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_sweep_reward_confirm": {
+  "预算_patrol_cancel_text": {
     "recognition": {
       "type": "OCR",
       "param": {
         "roi": [
-          438,
-          523,
-          439,
-          193
+          1120,
+          650,
+          105,
+          42
+        ],
+        "expected": [
+          "^取消$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_active_countdown": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_spirit_page",
+          "预算_patrol_remaining",
+          "预算_patrol_ends_after",
+          "预算_patrol_cancel_text"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_patrol_active": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "预算_patrol_active_countdown",
+          "预算_patrol_active_legacy"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_level": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1100,
+          209,
+          130,
+          49
+        ],
+        "expected": [
+          "^第50关$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          552,
+          85,
+          182,
+          58
+        ],
+        "expected": [
+          "^恭喜获得$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_thunder": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          342,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^雷纹石$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_thunder_count": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          416,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_wind": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          587,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^风纹石$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_wind_count": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          661,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]2$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_water": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          832,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^水纹石$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_water_count": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          906,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_confirm": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          546,
+          617,
+          194,
+          51
         ],
         "expected": [
           "^确定$"
@@ -1570,15 +2824,1327 @@
     "pre_delay": 0,
     "post_delay": 0
   },
-  "预算_village_receipt": {
+  "预算_village_receipt_three": {
     "recognition": {
       "type": "And",
       "param": {
         "all_of": [
-          "预算_sweep_reward_title",
-          "预算_sweep_reward_confirm"
+          "预算_trial_title",
+          "预算_village_reward_level",
+          "预算_village_reward_title",
+          "预算_village_reward_thunder",
+          "预算_village_reward_thunder_count",
+          "预算_village_reward_wind",
+          "预算_village_reward_wind_count",
+          "预算_village_reward_water",
+          "预算_village_reward_water_count",
+          "预算_village_reward_confirm"
         ],
-        "box_index": 1
+        "box_index": 9
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_two_water": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          465,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^水纹石$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_two_water_count": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          539,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_two_wind": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          710,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^风纹石$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_two_wind_count": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          784,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_receipt_two": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_trial_title",
+          "预算_village_reward_level",
+          "预算_village_reward_title",
+          "预算_village_reward_two_water",
+          "预算_village_reward_two_water_count",
+          "预算_village_reward_two_wind",
+          "预算_village_reward_two_wind_count",
+          "预算_village_reward_confirm"
+        ],
+        "box_index": 7
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_name_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          342,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^(?:风|火|水|雷)纹石$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_0_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          416,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_0_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          416,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]2$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_0_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          416,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_name_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          587,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^(?:风|火|水|雷)纹石$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_1_1_fast": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          661,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_1_1_default": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          661,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_1_1": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "预算_village_random_3_count_1_1_fast",
+          "预算_village_random_3_count_1_1_default"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_1_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          661,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]2$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_1_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          661,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_name_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          832,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^(?:风|火|水|雷)纹石$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_2_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          906,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_2_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          906,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]2$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_count_2_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          906,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_sum_121": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_random_3_count_0_1",
+          "预算_village_random_3_count_1_2",
+          "预算_village_random_3_count_2_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_sum_112": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_random_3_count_0_1",
+          "预算_village_random_3_count_1_1",
+          "预算_village_random_3_count_2_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_sum_211": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_random_3_count_0_2",
+          "预算_village_random_3_count_1_1",
+          "预算_village_random_3_count_2_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3_four": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "预算_village_random_3_sum_121",
+          "预算_village_random_3_sum_112",
+          "预算_village_random_3_sum_211"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_3": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_random_3_name_0",
+          "预算_village_random_3_name_1",
+          "预算_village_random_3_name_2",
+          "预算_village_random_3_four",
+          "预算_trial_title",
+          "预算_village_reward_level",
+          "预算_village_reward_title",
+          "预算_village_reward_confirm"
+        ],
+        "box_index": 7
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_name_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          465,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^(?:风|火|水|雷)纹石$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_count_0_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          539,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_count_0_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          539,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]2$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_count_0_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          539,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_name_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          710,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^(?:风|火|水|雷)纹石$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_count_1_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          784,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_count_1_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          784,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]2$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_count_1_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          784,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_sum_31": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_random_2_count_0_3",
+          "预算_village_random_2_count_1_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_sum_22": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_random_2_count_0_2",
+          "预算_village_random_2_count_1_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_sum_13": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_random_2_count_0_1",
+          "预算_village_random_2_count_1_3"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2_four": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "预算_village_random_2_sum_31",
+          "预算_village_random_2_sum_22",
+          "预算_village_random_2_sum_13"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_random_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_random_2_name_0",
+          "预算_village_random_2_name_1",
+          "预算_village_random_2_four",
+          "预算_trial_title",
+          "预算_village_reward_level",
+          "预算_village_reward_title",
+          "预算_village_reward_confirm"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_four_name_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          220,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^水纹石$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_four_count_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          294,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_four_name_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          465,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^风纹石$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_four_count_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          539,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "model": "",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_four_name_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          710,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^火纹石$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_four_count_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          784,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_four_name_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          955,
+          419,
+          116,
+          42
+        ],
+        "expected": [
+          "^雷纹石$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_four_count_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1029,
+          348,
+          50,
+          40
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_receipt_four": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_four_name_0",
+          "预算_village_four_count_0",
+          "预算_village_four_name_1",
+          "预算_village_four_count_1",
+          "预算_village_four_name_2",
+          "预算_village_four_count_2",
+          "预算_village_four_name_3",
+          "预算_village_four_count_3",
+          "预算_trial_title",
+          "预算_village_reward_level",
+          "预算_village_reward_title",
+          "预算_village_reward_confirm"
+        ],
+        "box_index": 11
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_four_outer_present": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "预算_village_four_name_0",
+          "预算_village_four_name_3"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_receipt": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "预算_village_receipt_four",
+          "预算_village_random_3",
+          "预算_village_random_2",
+          "预算_village_receipt_three",
+          "预算_village_receipt_two"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_reward_remaining_one": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1199,
+          585,
+          23,
+          28
+        ],
+        "expected": [
+          "^1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_after_reward_one": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_page",
+          "预算_village_reward_level",
+          "预算_sweep_remaining_label",
+          "预算_village_reward_remaining_one"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_after_reward_exhausted": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "预算_village_page",
+          "预算_village_reward_level",
+          "预算_village_exhausted"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "预算_village_after_reward": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "预算_village_after_reward_one",
+          "预算_village_after_reward_exhausted"
+        ]
       }
     },
     "action": {

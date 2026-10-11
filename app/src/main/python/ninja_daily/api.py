@@ -5,9 +5,10 @@ import time
 from copy import deepcopy
 from pathlib import Path
 from .catalog import load_catalog
-from .policy import prepare_task,validate_request
+from .policy import prepare_task,validate_request,village_reward_recovery
 from .retry import retry_request
-from .budget import BudgetLedger, TASK_COSTS, validate_limits
+from .evidence import daily_result
+from .budget import BudgetLedger, TASK_COSTS, resolve_resource_plan, validate_limits
 
 _lock=threading.Lock()
 _operation=threading.Lock()
@@ -92,11 +93,19 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
     global _engine
     if not _operation.acquire(False): return _json(dict(state='busy',task=None,message='已有任务或诊断正在运行',results=[]))
     results=[]; items=[]; current=None; ledger=BudgetLedger({}); journal=None; run_meta=None; started=time.monotonic()
+    lease=None; invitation=None; invitation_prepared=False
     try:
         _stop.clear()
         _begin_run(bridge,0,ledger.snapshot())
         if _quarantined: raise RuntimeError('先前引擎未停止，请重启应用')
         request=validate_request(json.loads(request_json))
+        if request.get('block_invitations') and storage_root is None:
+            raise ValueError('屏蔽邀请必须使用可持久化的恢复记录。')
+        if storage_root is not None:
+            from .invite_settings import InvitationLease
+            lease=InvitationLease(storage_root)
+            if lease.pending():invitation=dict(state='pending',restore_pending=True)
+        resource_plan=resolve_resource_plan(request.get('options',{}))
         _publish(bridge,total=len(request['tasks']))
         deadline=started+request.get('time_limit_seconds',1200)
         if storage_root is not None:
@@ -104,24 +113,52 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
             journal=Journal(storage_root); run_meta=journal.start_run(request)
             callback=lambda task,resource,amount:journal.reserve(run_meta['run_id'],task,resource,amount,request.get('daily_budgets',{}))
         else: callback=None
-        ledger=BudgetLedger(request.get('budgets',{}),reserve_callback=callback)
-        items=[prepare_task(data_root,id_,request.get('options',{}).get(id_,{}),request.get('budgets',{})) for id_ in request['tasks']]
+        ledger=BudgetLedger(request.get('budgets',{}),reserve_callback=callback,plan=resource_plan)
+        items=[prepare_task(data_root,id_,request.get('options',{}).get(id_,{}),request.get('budgets',{}),resource_plan) for id_ in request['tasks']]
+        for item in items:
+            if item['id']=='shop' and item['state']=='ready' and journal is None:
+                item.update(state='blocked',reason='商店购买必须使用可持久化的每日日志。')
         if journal and request.get('skip_completed'):
             for item in items:
                 if journal.task_state(item['id'])['state']=='completed': item.update(state='skipped',reason='今日本地记录已完成。',journal_completed=True)
         _publish(bridge,state='running',task=None,task_name='',total=len(items),message='准备离线资源',results=[],budget=ledger.snapshot())
         from .runtime import Engine
+        def invitation_step(command):
+            global _engine
+            nonlocal invitation
+            _publish(bridge,message='屏蔽本轮组队邀请' if command=='begin' else '恢复组队邀请设置')
+            _engine=Engine(data_root,library_dir,bridge,_stop,request.get('viewport'),
+                           lambda name:_publish(bridge,message=name,budget=ledger.snapshot()),ledger=ledger,
+                           deadline=deadline,day=run_meta['day'] if run_meta else None,
+                           day_provider=journal.current_day if journal else None,journal=journal)
+            invitation=_engine.invitation_settings(lease,command)
+            _engine=None
+            _publish(bridge,invitation_settings=invitation)
+            if invitation['state']=='failed':raise RuntimeError('邀请设置：'+invitation['reason'])
         for item in items:
             if _stop.is_set() or bridge.isStopped() or time.monotonic()>=deadline or (journal and journal.current_day()!=run_meta['day']): break
-            if item['state']=='ready' and item['id'] in TASK_COSTS:
-                try: ledger.available(item['id'])
-                except ValueError as exc: item.update(state='skipped',reason=str(exc))
+            arena_observation = item['id']=='arena' and item.get('gameplay',{}).get('mode')=='objective_progress'
+            if item['state']=='ready' and item['id'] in TASK_COSTS and not item.get('recovery_only') and not arena_observation:
+                try:
+                    ledger.available(item['id'])
+                    if journal:
+                        spec=ledger.task_plan(item['id'])
+                        journal.available(run_meta['run_id'],item['id'],spec[0],spec[1],request.get('daily_budgets',{}))
+                except ValueError as exc:
+                    if item['id']=='village': village_reward_recovery(item,str(exc))
+                    else: item.update(state='skipped',reason=str(exc))
             if item['state']!='ready':
                 result=dict(id=item['id'],name=item['name'],state=item['state'],reason=item['reason'],evidence=[])
                 if item.get('journal_completed'): result['journal_completed']=True
                 results.append(result)
                 if journal: journal.record_outcome(run_meta['run_id'],result)
                 continue
+            # Login/sign-in may need to reach HOME first. Every ordinary task
+            # waits for pending restoration and this run's invitation setting.
+            if not invitation_prepared and item['id']!='launch':
+                if lease and lease.pending():invitation_step('restore')
+                if request.get('block_invitations'):invitation_step('begin')
+                invitation_prepared=True
             _publish(bridge,task=item['id'],task_name=item['name'],message=item['name'],results=deepcopy(results))
             current=item
             # Fresh native Resource/Tasker and callback state for EACH task.
@@ -129,7 +166,7 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
                            lambda name:_publish(bridge,message=name,budget=ledger.snapshot()),ledger=ledger,
                            deadline=deadline,day=run_meta['day'] if run_meta else None,
                            day_provider=journal.current_day if journal else None,journal=journal)
-            result=_engine.execute(item); results.append(result)
+            result=daily_result(_engine.execute(item)); results.append(result)
             # The task has an outcome even if persisting it fails.
             current=None
             if journal: journal.record_outcome(run_meta['run_id'],result)
@@ -137,10 +174,13 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
             _engine=None
         limit_stop=time.monotonic()>=deadline or (journal and journal.current_day()!=run_meta['day'])
         final='stopped' if _stop.is_set() or bridge.isStopped() or limit_stop else ('failed' if any(x['state']=='failed' for x in results) else 'finished')
+        if final=='finished' and lease and lease.pending():invitation_step('restore')
         reason='时间或每日边界已到，未开始此项。' if limit_stop else ('用户停止，未开始此项。' if final=='stopped' else '前项失败，未开始此项。')
         _append_unstarted(items,results,reason)
         journal_result=journal.finish_run(run_meta['run_id'],results,final,time.monotonic()-started) if journal else None
         fields=dict(state=final,task=None,message='运行结束',results=results,budget=ledger.snapshot())
+        if invitation is not None:
+            fields['invitation_settings']=dict(invitation,restore_pending=bool(lease.pending()))
         if journal:
             daily_limits=validate_limits(request.get('daily_budgets',{})); daily_reserved=journal.daily_snapshot(run_meta['day'])['reserved']
             fields.update(daily_budget=dict(limits=daily_limits,reserved=daily_reserved,
@@ -157,6 +197,9 @@ def run(data_root,library_dir,bridge,request_json,storage_root=None):
         _append_unstarted(items,results,'运行已中断，未开始此项。')
         final='stopped' if _stop.is_set() else 'failed'
         fields=dict(state=final,task=None,message=failure_reason,results=results,budget=ledger.snapshot())
+        if lease:
+            try:fields['invitation_settings']=dict(invitation or {},restore_pending=bool(lease.pending()))
+            except Exception:fields['invitation_settings']=dict(state='invalid_record',restore_pending=True)
         if journal and run_meta:
             try: fields['journal']=journal.finish_run(run_meta['run_id'],results,final,time.monotonic()-started)
             except Exception as journal_exc: fields['journal_error']=str(journal_exc)

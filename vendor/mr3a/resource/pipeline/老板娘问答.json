@@ -5,11 +5,188 @@
     "pre_delay": 0,
     "post_delay": 300,
     "next": [
+      "离线问答上次成绩确认",
+      "离线问答上次成绩未完整",
+      "离线问答奖杯结算继续",
+      "离线问答奖杯结算未完整",
+      "离线问答降级确认",
+      "离线问答降级未完整",
+      "离线问答遗留竞技币确认",
+      "离线问答遗留竞技币未完整",
       "离线问答页面",
       "离线问答入口",
       "离线问答进入竞技场",
       "离线问答进入决斗场"
     ]
+  },
+  "离线问答上次成绩确认": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 600,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_previous_result"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线问答奖杯结算继续",
+      "离线问答奖杯结算未完整",
+      "离线问答入口"
+    ],
+    "max_hit": 1
+  },
+  "离线问答上次成绩未完整": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_previous_badge"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
+  },
+  "离线问答奖杯结算继续": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 600,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_trophy_summary"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线问答降级确认",
+      "离线问答降级未完整",
+      "离线问答入口"
+    ],
+    "max_hit": 1
+  },
+  "离线问答奖杯结算未完整": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_trophy_title"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
+  },
+  "离线问答降级确认": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 600,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_downgrade_summary"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "next": [
+      "离线问答遗留竞技币确认",
+      "离线问答遗留竞技币未完整",
+      "离线问答入口"
+    ],
+    "max_hit": 1
+  },
+  "离线问答降级未完整": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_downgrade_title"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
+  },
+  "离线问答遗留竞技币确认": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 600,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_previous_coins"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "ArenaPreviousReward"
+      }
+    },
+    "next": [
+      "离线问答入口"
+    ],
+    "max_hit": 1
+  },
+  "离线问答遗留竞技币未完整": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_previous_coins_title"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "StopTask"
+    }
   },
   "离线问答主页": {
     "timeout": 15000,
@@ -69,14 +246,12 @@
       }
     },
     "action": {
-      "type": "Click",
+      "type": "Custom",
       "param": {
-        "target_offset": [
-          90,
-          -18,
-          -38,
-          -8
-        ]
+        "custom_action": "QuizNavigation",
+        "custom_action_param": {
+          "target": "home_duel"
+        }
       }
     },
     "next": [
@@ -128,7 +303,7 @@
     "timeout": 15000,
     "on_error": [],
     "pre_delay": 0,
-    "post_delay": 300,
+    "post_delay": 1500,
     "recognition": {
       "type": "And",
       "param": {
@@ -140,13 +315,47 @@
       }
     },
     "action": {
-      "type": "Click"
+      "type": "Custom",
+      "param": {
+        "custom_action": "QuizNavigation",
+        "custom_action_param": {
+          "target": "arena_entry"
+        }
+      }
     },
     "next": [
+      "离线问答上次成绩确认",
+      "离线问答上次成绩未完整",
+      "离线问答奖杯结算继续",
+      "离线问答奖杯结算未完整",
+      "离线问答降级确认",
+      "离线问答降级未完整",
+      "离线问答遗留竞技币确认",
+      "离线问答遗留竞技币未完整",
       "离线问答入口"
     ]
   },
-  "离线问答入口": {
+  "离线问答竞技场页面": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1011,
+          47,
+          154,
+          70
+        ],
+        "expected": [
+          "老板娘问答"
+        ]
+      }
+    }
+  },
+  "离线问答入口字样": {
     "timeout": 15000,
     "on_error": [],
     "pre_delay": 0,
@@ -165,14 +374,71 @@
         ],
         "threshold": 0.8
       }
+    }
+  },
+  "离线问答入口图标内点": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          1077,
+          35,
+          2,
+          1
+        ]
+      }
+    }
+  },
+  "离线问答入口": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答竞技场页面",
+          "离线问答入口字样",
+          "离线问答入口图标内点"
+        ],
+        "box_index": 2
+      }
     },
     "action": {
-      "type": "Click"
+      "type": "Custom",
+      "param": {
+        "custom_action": "QuizNavigation",
+        "custom_action_param": {
+          "target": "quiz_entry"
+        }
+      }
     },
     "next": [
       "离线问答页面"
     ],
     "max_hit": 1
+  },
+  "玩法_quiz_entry": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答竞技场页面",
+          "离线问答入口字样",
+          "离线问答入口图标内点"
+        ],
+        "box_index": 2
+      }
+    }
   },
   "离线问答页面": {
     "timeout": 15000,
@@ -194,9 +460,10 @@
       }
     },
     "next": [
+      "离线问答累计奖励恢复",
       "离线问答奖励确认",
-      "离线问答领取奖励",
       "离线问答全部答完",
+      "离线问答领取奖励",
       "离线问答准备好了",
       "离线问答题目就绪"
     ]
@@ -270,7 +537,7 @@
     "timeout": 15000,
     "on_error": [],
     "pre_delay": 0,
-    "post_delay": 500,
+    "post_delay": 1800,
     "recognition": {
       "type": "And",
       "param": {
@@ -300,6 +567,28 @@
           220
         ],
         "order_by": "Vertical"
+      }
+    }
+  },
+  "离线问答孤立问号OCR": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          454,
+          209,
+          20,
+          31
+        ],
+        "only_rec": true,
+        "expected": [
+          "^\\?$"
+        ],
+        "threshold": 0.8
       }
     }
   },
@@ -423,8 +712,65 @@
       }
     },
     "next": [
-      "离线问答退出"
+      "离线问答累计蓝箱"
     ]
+  },
+  "离线问答累计奖励恢复": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_reward"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "QuizWeeklyFlow",
+        "custom_action_param": {
+          "task": "quiz"
+        }
+      }
+    },
+    "next": [
+      "离线问答退出完成"
+    ],
+    "max_hit": 1
+  },
+  "离线问答累计蓝箱": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答页面",
+          "离线问答完成字样"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "QuizWeeklyFlow",
+        "custom_action_param": {
+          "task": "quiz"
+        }
+      }
+    },
+    "next": [
+      "离线问答退出完成"
+    ],
+    "max_hit": 1
   },
   "离线问答返回图标": {
     "timeout": 15000,
@@ -474,17 +820,18 @@
     "pre_delay": 0,
     "post_delay": 300,
     "recognition": {
-      "type": "OCR",
+      "type": "TemplateMatch",
       "param": {
         "roi": [
-          1011,
-          47,
-          154,
-          70
+          4,
+          136,
+          434,
+          459
         ],
-        "expected": [
-          "老板娘问答"
-        ]
+        "template": [
+          "主页面.png"
+        ],
+        "green_mask": true
       }
     },
     "action": {
@@ -577,6 +924,27 @@
       }
     }
   },
+  "离线问答日奖忍币": {
+    "timeout": 15000,
+    "on_error": [],
+    "pre_delay": 0,
+    "post_delay": 300,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          580,
+          420,
+          130,
+          48
+        ],
+        "expected": [
+          "^忍币$"
+        ],
+        "threshold": 0.8
+      }
+    }
+  },
   "离线问答奖励确认": {
     "timeout": 15000,
     "on_error": [],
@@ -588,7 +956,9 @@
         "all_of": [
           "离线问答页面",
           "离线问答奖励标题",
-          "离线问答确定字样"
+          "离线问答确定字样",
+          "离线问答日奖忍币",
+          "玩法_quiz_weekly_reward_amount"
         ],
         "box_index": 2
       }
@@ -599,5 +969,1187 @@
     "next": [
       "离线问答页面"
     ]
+  },
+  "玩法_quiz_weekly_page": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答页面"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_completed": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答全部答完"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_back_icon": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答返回图标"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_back": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_completed",
+          "玩法_quiz_weekly_back_icon"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_count_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          459,
+          667,
+          175,
+          38
+        ],
+        "expected": [
+          "^本周累计答对$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_count": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          628,
+          668,
+          45,
+          35
+        ],
+        "expected": [
+          "^\\d{1,3}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_reward_title": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答奖励标题"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_confirm_text": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "离线问答确定字样"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_reward_completed_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          605,
+          243,
+          420,
+          32
+        ],
+        "expected": [
+          "^.*题已经全部答完了，?$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_reward_completed_sentence": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "离线问答完成字样",
+          "玩法_quiz_weekly_reward_completed_text"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_reward_completed": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_page",
+          "玩法_quiz_weekly_reward_completed_sentence"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_reward_currency": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          580,
+          420,
+          130,
+          48
+        ],
+        "expected": [
+          "^竞技币$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_reward_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          618,
+          352,
+          90,
+          36
+        ],
+        "expected": [
+          "^[xX×]?\\s*[1-9]\\d{0,5}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_reward": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_reward_completed",
+          "玩法_quiz_weekly_reward_title",
+          "玩法_quiz_weekly_reward_currency",
+          "玩法_quiz_weekly_reward_amount",
+          "玩法_quiz_weekly_confirm_text"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_reward_confirm": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_reward",
+          "玩法_quiz_weekly_confirm_text"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_closed_blue_0": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          803,
+          635,
+          10,
+          5
+        ],
+        "lower": [
+          [
+            0,
+            90,
+            110
+          ]
+        ],
+        "upper": [
+          [
+            110,
+            235,
+            255
+          ]
+        ],
+        "count": 20,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_closed_gold_0": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          838,
+          613,
+          10,
+          15
+        ],
+        "lower": [
+          [
+            140,
+            90,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            240,
+            110
+          ]
+        ],
+        "count": 25,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_closed_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_closed_blue_0",
+          "玩法_quiz_weekly_closed_gold_0"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_open_lid_0": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          838,
+          613,
+          10,
+          15
+        ],
+        "lower": [
+          [
+            0,
+            90,
+            110
+          ]
+        ],
+        "upper": [
+          [
+            110,
+            235,
+            255
+          ]
+        ],
+        "count": 110,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_open_side_0": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          850,
+          647,
+          7,
+          10
+        ],
+        "lower": [
+          [
+            0,
+            90,
+            110
+          ]
+        ],
+        "upper": [
+          [
+            110,
+            235,
+            255
+          ]
+        ],
+        "count": 45,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_open_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_open_lid_0",
+          "玩法_quiz_weekly_open_side_0"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_glow_0": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          795,
+          565,
+          80,
+          30
+        ],
+        "lower": [
+          [
+            215,
+            155,
+            60
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            220
+          ]
+        ],
+        "count": 1000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_target_0": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          822,
+          626,
+          30,
+          30
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_claim_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_closed_0",
+          "玩法_quiz_weekly_glow_0",
+          "玩法_quiz_weekly_target_0"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_closed_blue_1": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          981,
+          635,
+          10,
+          5
+        ],
+        "lower": [
+          [
+            0,
+            90,
+            110
+          ]
+        ],
+        "upper": [
+          [
+            110,
+            235,
+            255
+          ]
+        ],
+        "count": 20,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_closed_gold_1": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1016,
+          613,
+          10,
+          15
+        ],
+        "lower": [
+          [
+            140,
+            90,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            240,
+            110
+          ]
+        ],
+        "count": 25,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_closed_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_closed_blue_1",
+          "玩法_quiz_weekly_closed_gold_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_open_lid_1": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1016,
+          613,
+          10,
+          15
+        ],
+        "lower": [
+          [
+            0,
+            90,
+            110
+          ]
+        ],
+        "upper": [
+          [
+            110,
+            235,
+            255
+          ]
+        ],
+        "count": 110,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_open_side_1": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1028,
+          647,
+          7,
+          10
+        ],
+        "lower": [
+          [
+            0,
+            90,
+            110
+          ]
+        ],
+        "upper": [
+          [
+            110,
+            235,
+            255
+          ]
+        ],
+        "count": 45,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_open_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_open_lid_1",
+          "玩法_quiz_weekly_open_side_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_glow_1": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          973,
+          565,
+          80,
+          30
+        ],
+        "lower": [
+          [
+            215,
+            155,
+            60
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            220
+          ]
+        ],
+        "count": 1000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_target_1": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          1000,
+          626,
+          30,
+          30
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_claim_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_closed_1",
+          "玩法_quiz_weekly_glow_1",
+          "玩法_quiz_weekly_target_1"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_closed_red_2": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1150,
+          635,
+          75,
+          35
+        ],
+        "lower": [
+          [
+            150,
+            20,
+            5
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            120,
+            80
+          ]
+        ],
+        "count": 700,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_closed_gold_2": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1194,
+          613,
+          10,
+          15
+        ],
+        "lower": [
+          [
+            170,
+            90,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            235,
+            120
+          ]
+        ],
+        "count": 25,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_closed_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_closed_red_2",
+          "玩法_quiz_weekly_closed_gold_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_open_lid_2": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1194,
+          613,
+          10,
+          15
+        ],
+        "lower": [
+          [
+            150,
+            20,
+            5
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            120,
+            80
+          ]
+        ],
+        "count": 110,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_open_side_2": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1206,
+          647,
+          7,
+          10
+        ],
+        "lower": [
+          [
+            150,
+            20,
+            5
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            120,
+            80
+          ]
+        ],
+        "count": 55,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_open_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_open_lid_2",
+          "玩法_quiz_weekly_open_side_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_glow_top_2": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1125,
+          565,
+          120,
+          45
+        ],
+        "lower": [
+          [
+            215,
+            155,
+            60
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            220
+          ]
+        ],
+        "count": 2500,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_glow_side_2": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1215,
+          580,
+          55,
+          80
+        ],
+        "lower": [
+          [
+            215,
+            155,
+            60
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            220
+          ]
+        ],
+        "count": 1600,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_glow_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_glow_top_2",
+          "玩法_quiz_weekly_glow_side_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_target_2": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          1180,
+          635,
+          22,
+          22
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_quiz_weekly_claim_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_quiz_weekly_closed_2",
+          "玩法_quiz_weekly_glow_2",
+          "玩法_quiz_weekly_open_0",
+          "玩法_quiz_weekly_open_1",
+          "玩法_quiz_weekly_target_2"
+        ],
+        "box_index": 4
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
   }
 }

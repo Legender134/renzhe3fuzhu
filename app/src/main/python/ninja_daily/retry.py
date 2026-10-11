@@ -46,14 +46,20 @@ def retry_request(request, report):
     if not selected:
         return None
 
+    budgets = _retry_budgets(request, report)
+    actions=report.get('budget',{}).get('actions',[])
+    if any(isinstance(action,dict) and action.get('task')=='shop' for action in actions):
+        selected=[id_ for id_ in selected if id_!='shop']
+    if not selected:
+        return None
+
     result = {'tasks': selected}
     if 'options' in request:
         result['options'] = {id_: deepcopy(options) for id_, options in request['options'].items() if id_ in selected}
-    budgets = _retry_budgets(request, report)
     if budgets is not None:
         result['budgets'] = budgets
     if 'viewport' in request:
         result['viewport'] = deepcopy(request['viewport'])
-    for name in ('daily_budgets','time_limit_seconds','skip_completed'):
+    for name in ('daily_budgets','time_limit_seconds','skip_completed','block_invitations'):
         if name in request: result[name]=deepcopy(request[name])
     return validate_request(result)

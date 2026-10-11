@@ -1,0 +1,1072 @@
+{
+  "玩法_arena_rank_dialog_guard": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          280,
+          130,
+          900,
+          565
+        ],
+        "expected": [
+          "^(?:继续游戏|回到游戏|重新开始|退出游戏|暂停|提示|温馨提示|网络异常|连接中断|购买|确认购买|是否复活|立即复活|复活|继续接力|接力|免费接力|勾玉接力|复活倒计时.*|物品过期|以下物品已过期)$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_arena_quiz": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          1038,
+          68,
+          110,
+          33
+        ],
+        "template": [
+          "local-arena-quiz-label.png"
+        ],
+        "threshold": 0.94
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_arena_shop": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1168,
+          68,
+          99,
+          33
+        ],
+        "expected": [
+          "^竞技商店$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_challenge_title": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          897,
+          123,
+          174,
+          47
+        ],
+        "template": [
+          "local-arena-challenge-title.png",
+          "local-arena-challenge-title-reward.png"
+        ],
+        "threshold": 0.94
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_page": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_arena_quiz",
+          "玩法_arena_rank_arena_shop",
+          "玩法_arena_rank_challenge_title"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_source": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_arena_quiz",
+          "玩法_arena_rank_arena_shop"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          164,
+          423,
+          165,
+          40
+        ],
+        "expected": [
+          "^当前排名奖励$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_claim_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          718,
+          423,
+          156,
+          40
+        ],
+        "expected": [
+          "^现在点击领取[!！]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_claimable": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_page",
+          "玩法_arena_rank_label",
+          "玩法_arena_rank_claim_text"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_cooldown_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          498,
+          418,
+          145,
+          50
+        ],
+        "expected": [
+          "^[xX×][1-9]\\d{0,8}$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_cooldown_timer": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          719,
+          427,
+          123,
+          36
+        ],
+        "expected": [
+          "^\\d{2}小时[0-5]\\d[分秒]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_cooldown": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_page",
+          "玩法_arena_rank_label",
+          "玩法_arena_rank_cooldown_amount",
+          "玩法_arena_rank_cooldown_timer"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_label_middle": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          164,
+          496,
+          165,
+          40
+        ],
+        "expected": [
+          "^当前排名奖励$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_claim_text_middle": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          718,
+          496,
+          156,
+          40
+        ],
+        "expected": [
+          "^现在点击领取[!！]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_claimable_middle": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_page",
+          "玩法_arena_rank_label_middle",
+          "玩法_arena_rank_claim_text_middle"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_cooldown_amount_middle": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          498,
+          491,
+          145,
+          50
+        ],
+        "expected": [
+          "^[xX×][1-9]\\d{0,8}$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_cooldown_timer_middle": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          719,
+          500,
+          123,
+          36
+        ],
+        "expected": [
+          "^\\d{2}小时[0-5]\\d[分秒]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_cooldown_middle": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_page",
+          "玩法_arena_rank_label_middle",
+          "玩法_arena_rank_cooldown_amount_middle",
+          "玩法_arena_rank_cooldown_timer_middle"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_label_scrolled": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          164,
+          578,
+          165,
+          40
+        ],
+        "expected": [
+          "^当前排名奖励$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_claim_text_scrolled": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          718,
+          578,
+          156,
+          40
+        ],
+        "expected": [
+          "^现在点击领取[!！]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_claimable_scrolled": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_page",
+          "玩法_arena_rank_label_scrolled",
+          "玩法_arena_rank_claim_text_scrolled"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_cooldown_amount_scrolled": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          498,
+          573,
+          145,
+          50
+        ],
+        "expected": [
+          "^[xX×][1-9]\\d{0,8}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_cooldown_timer_scrolled": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          719,
+          582,
+          123,
+          36
+        ],
+        "expected": [
+          "^\\d{2}小时[0-5]\\d[分秒]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_cooldown_scrolled": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_page",
+          "玩法_arena_rank_label_scrolled",
+          "玩法_arena_rank_cooldown_amount_scrolled",
+          "玩法_arena_rank_cooldown_timer_scrolled"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          660,
+          84,
+          145,
+          47
+        ],
+        "expected": [
+          "^排名奖励$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_rank": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          319,
+          171,
+          195,
+          42
+        ],
+        "expected": [
+          "^第[1-9]\\d{0,5}名排名奖励[!！]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_weekday": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          961,
+          174,
+          43,
+          26
+        ],
+        "expected": [
+          "^(?:今天|周[一二三四五六日天])$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_row_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          670,
+          169,
+          139,
+          51
+        ],
+        "expected": [
+          "^[xX×][1-9]\\d{0,8}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_rank_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          319,
+          246,
+          195,
+          42
+        ],
+        "expected": [
+          "^第[1-9]\\d{0,5}名排名奖励[!！]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_weekday_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          961,
+          249,
+          43,
+          26
+        ],
+        "expected": [
+          "^周[一二三四五六日天]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_row_amount_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          670,
+          244,
+          139,
+          51
+        ],
+        "expected": [
+          "^[xX×][1-9]\\d{0,8}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_rank_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          319,
+          321,
+          195,
+          42
+        ],
+        "expected": [
+          "^第[1-9]\\d{0,5}名排名奖励[!！]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_weekday_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          961,
+          324,
+          43,
+          26
+        ],
+        "expected": [
+          "^周[一二三四五六日天]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_row_amount_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          670,
+          319,
+          139,
+          51
+        ],
+        "expected": [
+          "^[xX×][1-9]\\d{0,8}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_total_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          528,
+          551,
+          77,
+          56
+        ],
+        "expected": [
+          "^领取$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal_total_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          683,
+          550,
+          123,
+          66
+        ],
+        "expected": [
+          "^[xX×][1-9]\\d{0,8}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_modal": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_modal_source",
+          "玩法_arena_rank_modal_title",
+          "玩法_arena_rank_modal_rank",
+          "玩法_arena_rank_modal_weekday",
+          "玩法_arena_rank_modal_row_amount",
+          "玩法_arena_rank_modal_total_text",
+          "玩法_arena_rank_modal_total_amount"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_reward_source": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_page"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_reward_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          552,
+          87,
+          166,
+          50
+        ],
+        "expected": [
+          "^恭喜获得$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_reward_name": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          590,
+          421,
+          104,
+          40
+        ],
+        "expected": [
+          "^竞技币$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_reward_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          590,
+          348,
+          116,
+          40
+        ],
+        "expected": [
+          "^[xX×][1-9]\\d{0,8}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_confirm": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          601,
+          626,
+          78,
+          43
+        ],
+        "expected": [
+          "^确定$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_rank_reward": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_rank_reward_source",
+          "玩法_arena_rank_reward_title",
+          "玩法_arena_rank_reward_name",
+          "玩法_arena_rank_reward_amount",
+          "玩法_arena_rank_confirm"
+        ],
+        "box_index": 4
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  }
+}

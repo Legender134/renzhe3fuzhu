@@ -48,7 +48,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
     private final Map<String,EditText> dailyBudgets=new LinkedHashMap<>();
     private final TodayPlan plan=new TodayPlan();
     private final Map<String,Map<String,Spinner>> optionInputs=new LinkedHashMap<>();
-    private CheckBox skipCompleted;
+    private CheckBox skipCompleted, blockInvitations;
     private RadioGroup timeLimit;
     private SharedPreferences prefs;
     private boolean showingTest;
@@ -93,19 +93,22 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         today=text(todaySection,"正在读取今日本地记录…",14);
         todayControls=new LinearLayout(this); todayControls.setOrientation(LinearLayout.VERTICAL); todaySection.addView(todayControls);
         button(todaySection,"刷新今日本地记录",v -> coordinator.refreshDashboard());
-        text(planSection,"日常项目",21); text(planSection,"已导入 ≠ 模拟器验证 ≠ 真机验证。未验证项目会明确标注。",14);
+        text(planSection,"日常与实验玩法",21); text(planSection,"已导入 ≠ 模拟器验证 ≠ 真机验证。实验玩法仅使用有界基础动作，不保证胜利、高分或全部奖励；验证范围见各项说明。S 与 SS+ 召令独立选择，奖励次数读取当前页面。",14);
         button(planSection,"免费日常预设",v -> selectFreePreset());
+        button(planSection,"日常＋周常预设（含实验战斗）",v -> selectDailyWeeklyPreset());
+        text(planSection,"此预设先做通用日常，再做已支持的公开战斗并领取奖励；会启用D级奖册购买，沿用你设置的资源上限。未开放、识别失败或达到局数上限的项目会保留未完成状态。",14);
         button(planSection,"清空选择",v -> clearSelections());
         selectedPlan=text(planSection,"执行顺序：尚未选择",14);
         tasks=new LinearLayout(this); tasks.setOrientation(LinearLayout.VERTICAL); planSection.addView(tasks);
         skipCompleted=new CheckBox(this); skipCompleted.setText("明确跳过今日本机已完成项目"); skipCompleted.setChecked(prefs.getBoolean("skip_completed",false)); planSection.addView(skipCompleted);
+        blockInvitations=new CheckBox(this); blockInvitations.setText("运行期间屏蔽组队邀请，结束恢复原设置"); blockInvitations.setChecked(prefs.getBoolean("block_invitations",true)); planSection.addView(blockInvitations);
         text(settingsSection,"运行时长（到限即停止）",19);
         timeLimit=new RadioGroup(this); timeLimit.setOrientation(RadioGroup.HORIZONTAL); int savedMinutes=prefs.getInt("time_minutes",20);
-        for (int minutes:new int[]{10,20,40}) { RadioButton choice=new RadioButton(this); choice.setText(minutes+" 分钟"); choice.setTag(minutes); timeLimit.addView(choice); if (minutes==savedMinutes) choice.setChecked(true); }
+        for (int minutes:new int[]{10,20,40,60}) { RadioButton choice=new RadioButton(this); choice.setText(minutes+" 分钟"); choice.setTag(minutes); timeLimit.addView(choice); if (minutes==savedMinutes) choice.setChecked(true); }
         settingsSection.addView(timeLimit);
         text(settingsSection,"本次运行用量上限",19);
-        text(settingsSection,"默认均为 0，资源任务默认不选。饭团由修炼和扫荡共享；巡逻使用特制兵粮丸。修炼最多 1 次×5饭团，扫荡最多 2 次×5饭团，巡逻仅忍村 2小时、1次×2兵粮丸且不加食物。失败也保留预留额度，重试只用剩余预算；实际消费尚未验证。",14);
-        String[][] names={{"rice","饭团（修炼和扫荡共用）"},{"patrol_rations","特制兵粮丸（巡逻）"},{"buns","包子（未开放消费）"},{"coins","忍币（未开放消费）"}};
+        text(settingsSection,"默认均为 0，资源任务默认不选。饭团由修炼、扫荡和竞技场共享：修炼最多 1次×5，扫荡最多 1/2次（默认2）×5，竞技场每局候选费用1个普通饭团。巡逻1次×2/4/8特制兵粮丸，不加食物。商店须另选购买方式：D级悬赏奖册1包预留3000忍币，或风锤固定3个一包6000忍币；所有商品共享每日最多一次。失败也保留预留额度，重试只用剩余预算且不重复购买；实际扣除以游戏画面和奖励回执为准。",14);
+        String[][] names={{"rice","饭团（修炼、扫荡、竞技场共用）"},{"patrol_rations","特制兵粮丸（巡逻）"},{"buns","包子（未开放消费）"},{"coins","忍币（商店商品预留3000或6000/包）"}};
         for (String[] item:names) {
             text(settingsSection,item[1],14); EditText e=new EditText(this); e.setSingleLine(true); e.setInputType(2);
             e.setText(prefs.getString("budget_"+item[0],"0")); settingsSection.addView(e); budgets.put(item[0],e);
@@ -120,7 +123,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         text(settingsSection,"画面区域（可选）",19);
         text(settingsSection,"留空仅适用于完整 16:9 横屏。长屏请填写游戏画面的 x,y,宽,高（截图物理像素），例如 120,0,1280,720。尺寸可在诊断报告查看。",14);
         viewport=new EditText(this); viewport.setSingleLine(true); viewport.setHint("x,y,宽,高"); viewport.setText(prefs.getString("viewport","")); settingsSection.addView(viewport);
-        text(settingsSection,"全部在本机运行。保持游戏横屏、前台、解锁。免费项目及明确设置预算的限定资源项目可用；不购买、不送礼、不使用钥匙。",15);
+        text(settingsSection,"全部在本机运行。保持游戏横屏、前台、解锁。仅明确选择并设置双层预算后允许限定普通资源消费；不使用勾玉等付费货币、不付费复活、不送礼、不使用钥匙。",15);
         button(settingsSection,"开启无障碍服务",v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         button(settingsSection,"检查离线资源与截图",v -> { save(); coordinator.start("",true); });
         button(settingsSection,"打开游戏并只读检查主页（不点击）",v -> { save(); coordinator.start("",true,true); });
@@ -155,7 +158,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
                 LinearLayout order=new LinearLayout(this); order.setOrientation(LinearLayout.HORIZONTAL); tasks.addView(order);
                 button(order,"上移",v -> { plan.move(id,-1); updatePlanLabel(); });
                 button(order,"下移",v -> { plan.move(id,1); updatePlanLabel(); });
-                String reason=enabled?"已导入 · "+(task.optBoolean("emulator_verified")?"模拟器已验证":"模拟器待验证")+" · "+(task.optBoolean("phone_verified")?"真机已验证":"真机待验证")+"\n"+task.optString("reason","已开放但验证范围尚未说明"):task.optString("reason","暂不支持");
+                String reason=enabled?(isExperimental?"实验选项 · ":"")+"已导入 · "+(task.optBoolean("emulator_verified")?"模拟器部分路径已验证":"模拟器待验证")+" · "+(task.optBoolean("phone_verified")?"真机已验证":"真机待验证")+"\n"+task.optString("reason","已开放但验证范围尚未说明"):task.optString("reason","暂不支持");
                 if(enabled && !task.optString("verification_scope").isEmpty()) reason+="\n"+task.optString("verification_scope");
                 text(tasks,reason,13);
                 JSONObject optionSpec=task.optJSONObject("options");
@@ -185,8 +188,24 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         for (String id:selections.keySet()) catalog.add(new TodayPlan.CatalogTask(id,Boolean.TRUE.equals(support.get(id)),Boolean.TRUE.equals(requiresBudget.get(id)),Boolean.TRUE.equals(experimental.get(id))));
         for (String id:TodayPlan.freePreset(catalog)) selections.get(id).setChecked(true);
     }
+    private void selectDailyWeeklyPreset() {
+        clearSelections();
+        List<TodayPlan.CatalogTask> catalog=new ArrayList<>();
+        for (String id:selections.keySet()) catalog.add(new TodayPlan.CatalogTask(id,Boolean.TRUE.equals(support.get(id)),Boolean.TRUE.equals(requiresBudget.get(id)),Boolean.TRUE.equals(experimental.get(id))));
+        for (String id:TodayPlan.dailyWeeklyPreset(catalog)) {
+            selections.get(id).setChecked(true);
+            Map<String,Spinner> inputs=optionInputs.get(id);
+            if (inputs==null) continue;
+            for (Map.Entry<String,String> option:TodayPlan.dailyWeeklyOptions(id).entrySet()) {
+                Spinner spinner=inputs.get(option.getKey());
+                if (spinner==null) continue;
+                for (int i=0;i<spinner.getCount();i++) if (option.getValue().equals(spinner.getItemAtPosition(i))) { spinner.setSelection(i); break; }
+            }
+        }
+        updatePlanLabel();
+    }
     private void updatePlanLabel() {
-        if (selectedPlan!=null) selectedPlan.setText(plan.selected().isEmpty()?"执行顺序：尚未选择":"执行顺序："+TodayPlan.orderLabel(plan.selected(),taskNames));
+        if (selectedPlan!=null) selectedPlan.setText(plan.selected().isEmpty()?"执行顺序：尚未选择":"已选 "+plan.selected().size()+" 项（聚合领奖算1项）\n执行顺序："+TodayPlan.orderLabel(plan.selected(),taskNames));
     }
     private void retryLastRun() {
         if (!coordinator.prepareRetryAsync(raw -> { try {
@@ -209,7 +228,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         int minutes=20; int checkedId=timeLimit.getCheckedRadioButtonId();
         if (checkedId!=-1) minutes=(Integer)findViewById(checkedId).getTag();
         JSONObject value=new JSONObject().put("tasks",selected).put("budgets",budget).put("daily_budgets",dailyBudget)
-            .put("options",options).put("time_limit_seconds",TodayPlan.minutesToSeconds(minutes)).put("skip_completed",skipCompleted.isChecked());
+            .put("options",options).put("time_limit_seconds",TodayPlan.minutesToSeconds(minutes)).put("skip_completed",skipCompleted.isChecked()).put("block_invitations",blockInvitations.isChecked());
         String raw=viewport.getText().toString().trim();
         if (!raw.isEmpty()) {
             String[] parts=raw.replace('，',',').split(",");
@@ -230,6 +249,7 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         if (showingTest || viewport==null) return;
         int minutes=20; int checkedId=timeLimit==null?-1:timeLimit.getCheckedRadioButtonId(); if (checkedId!=-1) minutes=(Integer)findViewById(checkedId).getTag();
         SharedPreferences.Editor edit=prefs.edit().putString("viewport",viewport.getText().toString()).putBoolean("skip_completed",skipCompleted!=null && skipCompleted.isChecked()).putInt("time_minutes",minutes).putString("task_order",String.join(",",plan.selected()));
+        edit.putBoolean("block_invitations",blockInvitations!=null && blockInvitations.isChecked());
         for (Map.Entry<String,CheckBox> e:selections.entrySet()) edit.putBoolean("select_"+e.getKey(),e.getValue().isChecked());
         for (Map.Entry<String,EditText> e:budgets.entrySet()) edit.putString("budget_"+e.getKey(),e.getValue().getText().toString());
         for (Map.Entry<String,EditText> e:dailyBudgets.entrySet()) edit.putString("daily_budget_"+e.getKey(),e.getValue().getText().toString());
@@ -240,6 +260,8 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         if (coordinator.report.isEmpty()) return "暂无结果。未执行不会显示为完成。";
         try {
             JSONObject r=new JSONObject(coordinator.report); StringBuilder out=new StringBuilder(r.optString("message","运行结束"));
+            JSONObject invitations=r.optJSONObject("invitation_settings");
+            if (invitations!=null) out.append(invitations.optBoolean("restore_pending") ? "\n组队邀请设置待恢复：下次启动时先恢复。" : ("restored".equals(invitations.optString("state")) ? "\n组队邀请已恢复原设置。" : "\n组队邀请设置无需恢复。"));
             JSONObject device=r.optJSONObject("device"); if (device!=null) out.append("\n物理截图尺寸：").append(device.optJSONArray("physical_size")).append("；页大小：").append(device.optLong("page_size"));
             JSONObject ledger=r.optJSONObject("budget");
             if (ledger!=null) out.append("\n授权预算预留（不代表游戏实际扣款）：").append(budgetSummary(ledger.optJSONObject("reserved")))

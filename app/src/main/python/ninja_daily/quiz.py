@@ -14,7 +14,32 @@ WIDTH = str.maketrans({chr(c):chr(c-0xFEE0) for c in range(0xFF01,0xFF5F)})
 # Full-question OCR alias visually verified on 2026-09-06 MuMu frame
 # expansion-033-q7.png: game text is 属于; OCR read 属干 (score 0.929).
 # This is not a general character replacement or fuzzy matching rule.
-QUESTION_ALIASES = {'以下哪个忍术是属干神乐·琳的?':'以下哪个忍术是属于神乐·琳的?'}
+# The 2026-09-08 goal_free9_quiz_current.png shows this exact question ending
+# in a wrapped '?'; its pinned upstream row has an extra trailing '~'.
+SPLIT_QUESTION = '在3V3组队中,匹配到新手应该怎么做?'
+QUESTION_ALIASES = {'以下哪个忍术是属干神乐·琳的?':'以下哪个忍术是属于神乐·琳的?',
+                    # Oct04 round 3's stable frame has the complete sentence
+                    # without a final question mark. No other missing tail is accepted.
+                    '【朔雪琼冠】是哪位忍者的专属宝物':'【朔雪琼冠】是哪位忍者的专属宝物?',
+                    # Oct04 round 9, full sentence and isolated '?' re-proved:
+                    # OCR emits Japanese middle dot only in this exact name.
+                    '以下哪个天赋能力是属于炎魂・小黑的?':'以下哪个天赋能力是属于炎魂·小黑的?',
+                    SPLIT_QUESTION:SPLIT_QUESTION+'~',
+                    # 2026-10-02 actual first-question OCR emitted 廚 while
+                    # the visible four words and pinned row use 厨. Exact
+                    # complete-question alias only; no global folding.
+                    '小椒自带的廚具武器的名字是?':'小椒自带的厨具武器的名字是?'}
+
+# 2026-10-03 r160_build_quiz_question_entry_00.png visibly contains these
+# brackets in option A. Permit only this full question and canonical answer;
+# punctuation in every other question/choice remains significant.
+ANSWER_VARIANTS = {('武器【扳手】的用处是?', '提供武器技能经验'):
+                   '提供【武器技能经验】',
+                   # r161_quiz_failure_0038_00.png visibly says 用于; the
+                   # device OCR reads 用干. This complete question/answer pair
+                   # is the sole scope of the observed OCR spelling variant.
+                   ('【御灵符】有什么作用?', '可以用于咒印炼化'):
+                   '可以用干咒印炼化'}
 
 
 def normalize(text):
@@ -48,10 +73,14 @@ def select_answer(question, options, bank):
     answers = {normalize(row['答案']) for row in bank if normalize(row['问题']) in keys}
     if len(answers) != 1: return None
     answer = answers.pop()
+    accepted = {answer}
+    for question_key in keys:
+        variant = ANSWER_VARIANTS.get((question_key, answer))
+        if variant is not None: accepted.add(variant)
     matches = []
     for text, box in options:
         text = OPTION.sub('',normalize(text),count=1)
-        if normalize(text) != answer or box is None: continue
+        if normalize(text) not in accepted or box is None: continue
         box = list(box)
         if len(box) != 4 or any(type(v) is not int for v in box): continue
         x,y,w,h = box
@@ -73,6 +102,34 @@ def make_recognition(root):
         return [(v.text,list(v.box)) for v in values
                 if isinstance(v,OCRResult) and v.text and v.box is not None]
 
+    def question_items(context,image):
+        detail=context.run_recognition('离线问答题目OCR',image)
+        if not detail or not detail.hit: return items(detail)
+        values=getattr(detail,'all_results',None) or detail.filtered_results
+        # One isolated wrapped glyph only. No general low-confidence fallback,
+        # punctuation deletion, or replacement of a digit/negation is allowed.
+        parts=[v for v in values if isinstance(v,OCRResult) and v.text and v.box is not None]
+        if len(values)==len(parts)==2:
+            head,tail=sorted(parts,key=lambda v:(v.box[1]//12,v.box[0]))
+            text=normalize(head.text); header=ROUND.match(text)
+            boxes=[list(v.box) for v in (head,tail)]
+            bounded=all(len(b)==4 and all(type(x) is int for x in b)
+                and b[0]>=400 and b[1]>=80 and b[2]>0 and b[3]>0
+                and b[0]+b[2]<=1240 and b[1]+b[3]<=300 for b in boxes)
+            if (bounded and header and text[header.end():]
+                # Oct04 Q10 detects the visible isolated '?' at .638. Re-prove
+                # that same entire glyph with the existing strict crop OCR.
+                and head.score>=.8 and tail.score<.8 and tail.text in ('~','?')
+                and boxes[1][1]>=boxes[0][1]+boxes[0][3]
+                and boxes[1][2]<=40 and boxes[1][3]<=50):
+                name='离线问答孤立问号OCR'
+                checked=items(context.run_recognition(name,image,
+                    {name:{'recognition':{'param':{'roi':boxes[1]}}}}))
+                if len(checked)!=1 or checked[0][0]!='?' or checked[0][1]!=boxes[1]:
+                    raise ValueError('问答末尾问号未能可靠复核，已停止')
+                return [(head.text,boxes[0]),checked[0]]
+        return items(detail)
+
     class OfflineQuizAnswer(CustomRecognition):
         def __init__(self):
             super().__init__()
@@ -80,7 +137,7 @@ def make_recognition(root):
 
         def analyze(self,context,argv):
             if argv.image is None: raise ValueError('问答截图为空，已停止')
-            questions=items(context.run_recognition('离线问答题目OCR',argv.image))
+            questions=question_items(context,argv.image)
             raw=''.join(t for t,b in sorted(questions,key=lambda v:(v[1][1]//12,v[1][0])))
             header=ROUND.match(normalize(raw))
             if not header:

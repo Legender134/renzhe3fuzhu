@@ -1,0 +1,8148 @@
+{
+  "玩法_shop_home": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          10,
+          400,
+          100,
+          90
+        ],
+        "template": [
+          "主页面.png"
+        ],
+        "green_mask": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_icon": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          24,
+          495,
+          774,
+          217
+        ],
+        "template": [
+          "商店.png"
+        ],
+        "green_mask": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_enter": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_home",
+          "玩法_shop_icon"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_back_icon": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          0,
+          0,
+          125,
+          100
+        ],
+        "template": [
+          "返回按钮.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_value_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          250,
+          660,
+          145,
+          60
+        ],
+        "expected": [
+          "^超值特惠$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_appearance_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          475,
+          660,
+          145,
+          60
+        ],
+        "expected": [
+          "^外观商店$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_limited_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          710,
+          660,
+          150,
+          60
+        ],
+        "expected": [
+          "^限购商店$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_mystery_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          870,
+          630,
+          245,
+          90
+        ],
+        "expected": [
+          "^神秘商店$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_page": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_back_icon",
+          "玩法_shop_value_text",
+          "玩法_shop_appearance_text",
+          "玩法_shop_limited_text",
+          "玩法_shop_mystery_text"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_mystery_tab_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          875,
+          630,
+          235,
+          85
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_mystery_tab": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_page",
+          "玩法_shop_mystery_tab_target"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_auto_refresh": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          443,
+          46,
+          203,
+          85
+        ],
+        "expected": [
+          "自动刷新"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_mystery_page": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_auto_refresh",
+          "玩法_shop_mystery_text"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_back": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_back_icon"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_title_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          20,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^D级悬赏奖册$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_remaining_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          45,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_count_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          40,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_pack_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          125,
+          260,
+          80,
+          60
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_coin_0": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          75,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_price_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          110,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^(?:3000|2700)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_0_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          45,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_0",
+          "玩法_shop_remaining_0",
+          "玩法_shop_pack_0",
+          "玩法_shop_coin_0",
+          "玩法_shop_price_0",
+          "玩法_shop_card_0_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_0",
+          "玩法_shop_soldout_count_0"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_title_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          258,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^D级悬赏奖册$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_remaining_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          283,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_count_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          278,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_pack_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          363,
+          260,
+          80,
+          60
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_coin_1": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          313,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_price_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          348,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^(?:3000|2700)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_1_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          283,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_1",
+          "玩法_shop_remaining_1",
+          "玩法_shop_pack_1",
+          "玩法_shop_coin_1",
+          "玩法_shop_price_1",
+          "玩法_shop_card_1_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_1",
+          "玩法_shop_soldout_count_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_title_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          496,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^D级悬赏奖册$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_remaining_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          521,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_count_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          516,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_pack_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          601,
+          260,
+          80,
+          60
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_coin_2": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          551,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_price_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          586,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^(?:3000|2700)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_2_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          521,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_2",
+          "玩法_shop_remaining_2",
+          "玩法_shop_pack_2",
+          "玩法_shop_coin_2",
+          "玩法_shop_price_2",
+          "玩法_shop_card_2_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_2",
+          "玩法_shop_soldout_count_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_title_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          733,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^D级悬赏奖册$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_remaining_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          758,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_count_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          753,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_pack_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          838,
+          260,
+          80,
+          60
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_coin_3": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          788,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_price_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          823,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^(?:3000|2700)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_3_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          758,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_3": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_3",
+          "玩法_shop_remaining_3",
+          "玩法_shop_pack_3",
+          "玩法_shop_coin_3",
+          "玩法_shop_price_3",
+          "玩法_shop_card_3_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_3": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_3",
+          "玩法_shop_soldout_count_3"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_title_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          20,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^D级悬赏奖册$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_remaining_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          45,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_count_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          40,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_pack_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          125,
+          530,
+          80,
+          60
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_coin_4": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          75,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_price_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          110,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^(?:3000|2700)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_4_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          45,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_4": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_4",
+          "玩法_shop_remaining_4",
+          "玩法_shop_pack_4",
+          "玩法_shop_coin_4",
+          "玩法_shop_price_4",
+          "玩法_shop_card_4_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_4": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_4",
+          "玩法_shop_soldout_count_4"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_title_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          258,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^D级悬赏奖册$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_remaining_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          283,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_count_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          278,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_pack_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          363,
+          530,
+          80,
+          60
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_coin_5": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          313,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_price_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          348,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^(?:3000|2700)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_5_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          283,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_5": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_5",
+          "玩法_shop_remaining_5",
+          "玩法_shop_pack_5",
+          "玩法_shop_coin_5",
+          "玩法_shop_price_5",
+          "玩法_shop_card_5_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_5": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_5",
+          "玩法_shop_soldout_count_5"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_title_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          496,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^D级悬赏奖册$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_remaining_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          521,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_count_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          516,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_pack_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          601,
+          530,
+          80,
+          60
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_coin_6": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          551,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_price_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          586,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^(?:3000|2700)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_6_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          521,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_6": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_6",
+          "玩法_shop_remaining_6",
+          "玩法_shop_pack_6",
+          "玩法_shop_coin_6",
+          "玩法_shop_price_6",
+          "玩法_shop_card_6_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_6": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_6",
+          "玩法_shop_soldout_count_6"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_title_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          733,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^D级悬赏奖册$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_remaining_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          758,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_count_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          753,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_pack_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          838,
+          530,
+          80,
+          60
+        ],
+        "expected": [
+          "^[xX×]1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_coin_7": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          788,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_price_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          823,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^(?:3000|2700)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_7_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          758,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_card_7": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_7",
+          "玩法_shop_remaining_7",
+          "玩法_shop_pack_7",
+          "玩法_shop_coin_7",
+          "玩法_shop_price_7",
+          "玩法_shop_card_7_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_soldout_7": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page",
+          "玩法_shop_title_7",
+          "玩法_shop_soldout_count_7"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_availability_scan": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          0,
+          100,
+          970,
+          360
+        ],
+        "expected": [
+          ".+"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_no_soldout_0": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 0
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_open_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_card_0",
+          "玩法_shop_no_soldout_0"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_no_soldout_1": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 1
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_open_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_card_1",
+          "玩法_shop_no_soldout_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_no_soldout_2": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 2
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_open_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_card_2",
+          "玩法_shop_no_soldout_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_no_soldout_3": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 3
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_open_3": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_card_3",
+          "玩法_shop_no_soldout_3"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_no_soldout_4": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 4
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_open_4": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_card_4",
+          "玩法_shop_no_soldout_4"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_no_soldout_5": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 5
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_open_5": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_card_5",
+          "玩法_shop_no_soldout_5"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_no_soldout_6": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 6
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_open_6": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_card_6",
+          "玩法_shop_no_soldout_6"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_no_soldout_7": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 7
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_open_7": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_card_7",
+          "玩法_shop_no_soldout_7"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_dialog_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          500,
+          45,
+          340,
+          85
+        ],
+        "expected": [
+          "^D级悬赏奖册$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_dialog_subtitle": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          490,
+          95,
+          360,
+          55
+        ],
+        "expected": [
+          "^获得一个D级悬赏奖册$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_dialog_treasure": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          500,
+          185,
+          390,
+          75
+        ],
+        "expected": [
+          "^随机D级宝物\\s*[xX×]1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_dialog_blood": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          500,
+          320,
+          390,
+          85
+        ],
+        "expected": [
+          "^神龙之血\\s*[xX×]15$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_dialog_single_pack": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          450,
+          500,
+          400,
+          100
+        ],
+        "lower": [
+          [
+            170,
+            180,
+            180
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ],
+        "count": 35000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_d_dialog": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_dialog_title",
+          "玩法_shop_dialog_subtitle",
+          "玩法_shop_dialog_treasure",
+          "玩法_shop_dialog_blood",
+          "玩法_shop_dialog_single_pack"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_dialog_coin": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          500,
+          620,
+          75,
+          80
+        ],
+        "template": [
+          "神秘商店忍币1.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_dialog_price": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          555,
+          620,
+          125,
+          80
+        ],
+        "expected": [
+          "^(?:3000|2700)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_dialog_buy_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          680,
+          620,
+          110,
+          80
+        ],
+        "expected": [
+          "^购买$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_purchase_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          500,
+          620,
+          290,
+          80
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_purchase": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_d_dialog",
+          "玩法_shop_dialog_coin",
+          "玩法_shop_dialog_price",
+          "玩法_shop_dialog_buy_text",
+          "玩法_shop_purchase_target"
+        ],
+        "box_index": 4
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_reward_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          350,
+          65,
+          580,
+          160
+        ],
+        "expected": [
+          "^(?:获得奖励|恭喜获得)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_reward_blood": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          250,
+          180,
+          780,
+          380
+        ],
+        "expected": [
+          "^神龙之血$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_reward_blood_count": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          250,
+          180,
+          780,
+          380
+        ],
+        "expected": [
+          "^[xX×]?15$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_reward_confirm": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          500,
+          585,
+          280,
+          125
+        ],
+        "expected": [
+          "^确定$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_reward": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_reward_title",
+          "玩法_shop_reward_blood",
+          "玩法_shop_reward_blood_count",
+          "玩法_shop_reward_confirm"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_reward_close": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_reward",
+          "玩法_shop_reward_confirm"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shopentry": {
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "ShopFlow",
+        "custom_action_param": {
+          "task": "shop",
+          "sku": "shop_d_book",
+          "currency": "coins",
+          "price": 3000,
+          "quantity": 1
+        }
+      }
+    },
+    "next": [],
+    "on_error": [],
+    "max_hit": 1
+  },
+  "玩法_shop_wind_page": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_navigation_dialog_guard": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          280,
+          130,
+          900,
+          565
+        ],
+        "expected": [
+          "^(?:继续游戏|回到游戏|重新开始|退出游戏|暂停|提示|温馨提示|网络异常|连接中断|购买|确认购买|是否复活|立即复活|复活|继续接力|接力|免费接力|勾玉接力|复活倒计时.*|物品过期|以下物品已过期)$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_purchase_dialog_guard": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          280,
+          130,
+          900,
+          565
+        ],
+        "expected": [
+          "^(?:继续游戏|回到游戏|重新开始|退出游戏|暂停|提示|温馨提示|网络异常|连接中断|是否复活|立即复活|复活|继续接力|接力|免费接力|勾玉接力|复活倒计时.*|物品过期|以下物品已过期)$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_navigation_guard": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "玩法_pve_navigation_friend_overlay",
+          "玩法_shop_wind_navigation_dialog_guard",
+          "玩法_narrow_fast_relay_selector"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_purchase_guard": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "玩法_pve_navigation_friend_overlay",
+          "玩法_shop_wind_purchase_dialog_guard",
+          "玩法_narrow_fast_relay_selector"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_title_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          20,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^风锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_remaining_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          45,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_count_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          40,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_pack_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          156,
+          280,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_coin_0": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          75,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_price_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          110,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_0_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          45,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_0",
+          "玩法_shop_wind_remaining_0",
+          "玩法_shop_wind_pack_0",
+          "玩法_shop_wind_coin_0",
+          "玩法_shop_wind_price_0",
+          "玩法_shop_wind_card_0_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_unique_0": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 0,
+          "sku": "shop_wind_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_open_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_card_0",
+          "玩法_shop_wind_unique_0"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_0",
+          "玩法_shop_wind_soldout_count_0"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_title_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          258,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^风锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_remaining_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          283,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_count_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          278,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_pack_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          394,
+          280,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_coin_1": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          313,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_price_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          348,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_1_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          283,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_1",
+          "玩法_shop_wind_remaining_1",
+          "玩法_shop_wind_pack_1",
+          "玩法_shop_wind_coin_1",
+          "玩法_shop_wind_price_1",
+          "玩法_shop_wind_card_1_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_unique_1": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 1,
+          "sku": "shop_wind_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_open_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_card_1",
+          "玩法_shop_wind_unique_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_1",
+          "玩法_shop_wind_soldout_count_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_title_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          496,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^风锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_remaining_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          521,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_count_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          516,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_pack_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          632,
+          280,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_coin_2": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          551,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_price_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          586,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_2_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          521,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_2",
+          "玩法_shop_wind_remaining_2",
+          "玩法_shop_wind_pack_2",
+          "玩法_shop_wind_coin_2",
+          "玩法_shop_wind_price_2",
+          "玩法_shop_wind_card_2_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_unique_2": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 2,
+          "sku": "shop_wind_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_open_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_card_2",
+          "玩法_shop_wind_unique_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_2",
+          "玩法_shop_wind_soldout_count_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_title_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          733,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^风锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_remaining_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          758,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_count_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          753,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_pack_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          869,
+          280,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_coin_3": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          788,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_price_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          823,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_3_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          758,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_3": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_3",
+          "玩法_shop_wind_remaining_3",
+          "玩法_shop_wind_pack_3",
+          "玩法_shop_wind_coin_3",
+          "玩法_shop_wind_price_3",
+          "玩法_shop_wind_card_3_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_unique_3": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 3,
+          "sku": "shop_wind_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_open_3": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_card_3",
+          "玩法_shop_wind_unique_3"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_3": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_3",
+          "玩法_shop_wind_soldout_count_3"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_title_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          20,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^风锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_remaining_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          45,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_count_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          40,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_pack_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          156,
+          550,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_coin_4": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          75,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_price_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          110,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_4_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          45,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_4": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_4",
+          "玩法_shop_wind_remaining_4",
+          "玩法_shop_wind_pack_4",
+          "玩法_shop_wind_coin_4",
+          "玩法_shop_wind_price_4",
+          "玩法_shop_wind_card_4_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_unique_4": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 4,
+          "sku": "shop_wind_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_open_4": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_card_4",
+          "玩法_shop_wind_unique_4"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_4": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_4",
+          "玩法_shop_wind_soldout_count_4"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_title_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          258,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^风锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_remaining_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          283,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_count_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          278,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_pack_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          394,
+          550,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_coin_5": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          313,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_price_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          348,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_5_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          283,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_5": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_5",
+          "玩法_shop_wind_remaining_5",
+          "玩法_shop_wind_pack_5",
+          "玩法_shop_wind_coin_5",
+          "玩法_shop_wind_price_5",
+          "玩法_shop_wind_card_5_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_unique_5": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 5,
+          "sku": "shop_wind_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_open_5": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_card_5",
+          "玩法_shop_wind_unique_5"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_5": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_5",
+          "玩法_shop_wind_soldout_count_5"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_title_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          496,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^风锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_remaining_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          521,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_count_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          516,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_pack_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          632,
+          550,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_coin_6": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          551,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_price_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          586,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_6_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          521,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_6": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_6",
+          "玩法_shop_wind_remaining_6",
+          "玩法_shop_wind_pack_6",
+          "玩法_shop_wind_coin_6",
+          "玩法_shop_wind_price_6",
+          "玩法_shop_wind_card_6_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_unique_6": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 6,
+          "sku": "shop_wind_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_open_6": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_card_6",
+          "玩法_shop_wind_unique_6"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_6": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_6",
+          "玩法_shop_wind_soldout_count_6"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_title_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          733,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^风锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_remaining_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          758,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_count_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          753,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_pack_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          869,
+          550,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_coin_7": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          788,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_price_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          823,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_7_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          758,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_card_7": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_7",
+          "玩法_shop_wind_remaining_7",
+          "玩法_shop_wind_pack_7",
+          "玩法_shop_wind_coin_7",
+          "玩法_shop_wind_price_7",
+          "玩法_shop_wind_card_7_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_unique_7": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 7,
+          "sku": "shop_wind_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_open_7": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_card_7",
+          "玩法_shop_wind_unique_7"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_soldout_7": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_page",
+          "玩法_shop_wind_title_7",
+          "玩法_shop_wind_soldout_count_7"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_dialog_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          515,
+          265,
+          190,
+          50
+        ],
+        "expected": [
+          "^风锤[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_dialog_limit": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          515,
+          320,
+          230,
+          38
+        ],
+        "expected": [
+          "^限购数量[(（]1/1[)）]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_dialog_description": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          520,
+          390,
+          315,
+          29
+        ],
+        "expected": [
+          "^武器强化材料[，,]\\s*\\+10000经验$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_fixed_packet_empty": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          450,
+          445,
+          550,
+          45
+        ],
+        "lower": [
+          [
+            170,
+            180,
+            180
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ],
+        "count": 23000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_dialog": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_dialog_title",
+          "玩法_shop_wind_dialog_limit",
+          "玩法_shop_wind_dialog_description",
+          "玩法_shop_wind_fixed_packet_empty"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_dialog_coin": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          540,
+          510,
+          58,
+          65
+        ],
+        "template": [
+          "神秘商店忍币1.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_dialog_price": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          600,
+          508,
+          100,
+          65
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_dialog_buy": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          710,
+          508,
+          85,
+          65
+        ],
+        "expected": [
+          "^购买$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_purchase_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          540,
+          508,
+          255,
+          65
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_purchase": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_dialog",
+          "玩法_shop_wind_dialog_coin",
+          "玩法_shop_wind_dialog_price",
+          "玩法_shop_wind_dialog_buy",
+          "玩法_shop_wind_purchase_target"
+        ],
+        "box_index": 4
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_reward_title": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_reward_title"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_reward_confirm": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_reward_confirm"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_reward_name": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          560,
+          410,
+          180,
+          75
+        ],
+        "expected": [
+          "^风锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_reward_quantity": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          610,
+          350,
+          110,
+          50
+        ],
+        "expected": [
+          "^[xX×]?3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_reward": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_reward_title",
+          "玩法_shop_wind_reward_name",
+          "玩法_shop_wind_reward_quantity",
+          "玩法_shop_wind_reward_confirm"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_wind_reward_close": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_wind_reward",
+          "玩法_shop_wind_reward_confirm"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_page": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_mystery_page"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_navigation_dialog_guard": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          280,
+          130,
+          900,
+          565
+        ],
+        "expected": [
+          "^(?:继续游戏|回到游戏|重新开始|退出游戏|暂停|提示|温馨提示|网络异常|连接中断|购买|确认购买|是否复活|立即复活|复活|继续接力|接力|免费接力|勾玉接力|复活倒计时.*|物品过期|以下物品已过期)$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_purchase_dialog_guard": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          280,
+          130,
+          900,
+          565
+        ],
+        "expected": [
+          "^(?:继续游戏|回到游戏|重新开始|退出游戏|暂停|提示|温馨提示|网络异常|连接中断|是否复活|立即复活|复活|继续接力|接力|免费接力|勾玉接力|复活倒计时.*|物品过期|以下物品已过期)$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_navigation_guard": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "玩法_pve_navigation_friend_overlay",
+          "玩法_shop_thunder_navigation_dialog_guard",
+          "玩法_narrow_fast_relay_selector"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_purchase_guard": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "玩法_pve_navigation_friend_overlay",
+          "玩法_shop_thunder_purchase_dialog_guard",
+          "玩法_narrow_fast_relay_selector"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_title_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          20,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^雷锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_remaining_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          45,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_count_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          40,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_pack_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          156,
+          280,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_coin_0": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          75,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_price_0": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          110,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_0_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          45,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_0",
+          "玩法_shop_thunder_remaining_0",
+          "玩法_shop_thunder_pack_0",
+          "玩法_shop_thunder_coin_0",
+          "玩法_shop_thunder_price_0",
+          "玩法_shop_thunder_card_0_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_unique_0": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 0,
+          "sku": "shop_thunder_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_open_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_card_0",
+          "玩法_shop_thunder_unique_0"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_0": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_0",
+          "玩法_shop_thunder_soldout_count_0"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_title_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          258,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^雷锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_remaining_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          283,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_count_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          278,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_pack_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          394,
+          280,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_coin_1": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          313,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_price_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          348,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_1_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          283,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_1",
+          "玩法_shop_thunder_remaining_1",
+          "玩法_shop_thunder_pack_1",
+          "玩法_shop_thunder_coin_1",
+          "玩法_shop_thunder_price_1",
+          "玩法_shop_thunder_card_1_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_unique_1": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 1,
+          "sku": "shop_thunder_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_open_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_card_1",
+          "玩法_shop_thunder_unique_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_1": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_1",
+          "玩法_shop_thunder_soldout_count_1"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_title_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          496,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^雷锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_remaining_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          521,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_count_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          516,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_pack_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          632,
+          280,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_coin_2": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          551,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_price_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          586,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_2_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          521,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_2",
+          "玩法_shop_thunder_remaining_2",
+          "玩法_shop_thunder_pack_2",
+          "玩法_shop_thunder_coin_2",
+          "玩法_shop_thunder_price_2",
+          "玩法_shop_thunder_card_2_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_unique_2": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 2,
+          "sku": "shop_thunder_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_open_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_card_2",
+          "玩法_shop_thunder_unique_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_2": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_2",
+          "玩法_shop_thunder_soldout_count_2"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_title_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          733,
+          112,
+          225,
+          43
+        ],
+        "expected": [
+          "^雷锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_remaining_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          758,
+          148,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_count_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          753,
+          146,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_pack_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          869,
+          280,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_coin_3": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          788,
+          297,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_price_3": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          823,
+          297,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_3_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          758,
+          197,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_3": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_3",
+          "玩法_shop_thunder_remaining_3",
+          "玩法_shop_thunder_pack_3",
+          "玩法_shop_thunder_coin_3",
+          "玩法_shop_thunder_price_3",
+          "玩法_shop_thunder_card_3_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_unique_3": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 3,
+          "sku": "shop_thunder_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_open_3": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_card_3",
+          "玩法_shop_thunder_unique_3"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_3": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_3",
+          "玩法_shop_thunder_soldout_count_3"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_title_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          20,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^雷锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_remaining_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          45,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_count_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          40,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_pack_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          156,
+          550,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_coin_4": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          75,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_price_4": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          110,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_4_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          45,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_4": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_4",
+          "玩法_shop_thunder_remaining_4",
+          "玩法_shop_thunder_pack_4",
+          "玩法_shop_thunder_coin_4",
+          "玩法_shop_thunder_price_4",
+          "玩法_shop_thunder_card_4_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_unique_4": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 4,
+          "sku": "shop_thunder_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_open_4": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_card_4",
+          "玩法_shop_thunder_unique_4"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_4": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_4",
+          "玩法_shop_thunder_soldout_count_4"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_title_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          258,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^雷锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_remaining_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          283,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_count_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          278,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_pack_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          394,
+          550,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_coin_5": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          313,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_price_5": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          348,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_5_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          283,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_5": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_5",
+          "玩法_shop_thunder_remaining_5",
+          "玩法_shop_thunder_pack_5",
+          "玩法_shop_thunder_coin_5",
+          "玩法_shop_thunder_price_5",
+          "玩法_shop_thunder_card_5_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_unique_5": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 5,
+          "sku": "shop_thunder_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_open_5": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_card_5",
+          "玩法_shop_thunder_unique_5"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_5": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_5",
+          "玩法_shop_thunder_soldout_count_5"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_title_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          496,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^雷锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_remaining_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          521,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_count_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          516,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_pack_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          632,
+          550,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_coin_6": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          551,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_price_6": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          586,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_6_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          521,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_6": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_6",
+          "玩法_shop_thunder_remaining_6",
+          "玩法_shop_thunder_pack_6",
+          "玩法_shop_thunder_coin_6",
+          "玩法_shop_thunder_price_6",
+          "玩法_shop_thunder_card_6_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_unique_6": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 6,
+          "sku": "shop_thunder_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_open_6": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_card_6",
+          "玩法_shop_thunder_unique_6"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_6": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_6",
+          "玩法_shop_thunder_soldout_count_6"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_title_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          733,
+          382,
+          225,
+          43
+        ],
+        "expected": [
+          "^雷锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_remaining_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          758,
+          418,
+          185,
+          45
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*1/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_count_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          753,
+          416,
+          195,
+          55
+        ],
+        "expected": [
+          "^剩余次数[:：]?\\s*0/1$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_pack_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          869,
+          550,
+          42,
+          25
+        ],
+        "expected": [
+          "^[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_coin_7": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          788,
+          567,
+          85,
+          60
+        ],
+        "template": [
+          "神秘商店忍币.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_price_7": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          823,
+          567,
+          125,
+          60
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_7_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          758,
+          467,
+          185,
+          150
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_card_7": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_7",
+          "玩法_shop_thunder_remaining_7",
+          "玩法_shop_thunder_pack_7",
+          "玩法_shop_thunder_coin_7",
+          "玩法_shop_thunder_price_7",
+          "玩法_shop_thunder_card_7_target"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_unique_7": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ShopNoSoldout",
+        "custom_recognition_param": {
+          "slot": 7,
+          "sku": "shop_thunder_hammer"
+        }
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_open_7": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_card_7",
+          "玩法_shop_thunder_unique_7"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_soldout_7": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_page",
+          "玩法_shop_thunder_title_7",
+          "玩法_shop_thunder_soldout_count_7"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_dialog_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          515,
+          265,
+          190,
+          50
+        ],
+        "expected": [
+          "^雷锤[xX×]3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_dialog_limit": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          515,
+          320,
+          230,
+          38
+        ],
+        "expected": [
+          "^限购数量[(（]1/1[)）]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_dialog_description": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          520,
+          390,
+          315,
+          29
+        ],
+        "expected": [
+          "^武器强化材料[，,]\\s*\\+10000经验$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_fixed_packet_empty": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          450,
+          445,
+          550,
+          45
+        ],
+        "lower": [
+          [
+            170,
+            180,
+            180
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            255
+          ]
+        ],
+        "count": 23000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_dialog": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_dialog_title",
+          "玩法_shop_thunder_dialog_limit",
+          "玩法_shop_thunder_dialog_description",
+          "玩法_shop_thunder_fixed_packet_empty"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_dialog_coin": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          540,
+          510,
+          58,
+          65
+        ],
+        "template": [
+          "神秘商店忍币1.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_dialog_price": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          600,
+          508,
+          100,
+          65
+        ],
+        "expected": [
+          "^6000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_dialog_buy": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          710,
+          508,
+          85,
+          65
+        ],
+        "expected": [
+          "^购买$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_purchase_target": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          540,
+          508,
+          255,
+          65
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_purchase": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_dialog",
+          "玩法_shop_thunder_dialog_coin",
+          "玩法_shop_thunder_dialog_price",
+          "玩法_shop_thunder_dialog_buy",
+          "玩法_shop_thunder_purchase_target"
+        ],
+        "box_index": 4
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_reward_title": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_reward_title"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_reward_confirm": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_reward_confirm"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_reward_name": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          560,
+          410,
+          180,
+          75
+        ],
+        "expected": [
+          "^雷锤$"
+        ],
+        "threshold": 0.8,
+        "only_rec": false,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_reward_quantity": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          610,
+          350,
+          110,
+          50
+        ],
+        "expected": [
+          "^[xX×]?3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_reward": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_reward_title",
+          "玩法_shop_thunder_reward_name",
+          "玩法_shop_thunder_reward_quantity",
+          "玩法_shop_thunder_reward_confirm"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_shop_thunder_reward_close": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_shop_thunder_reward",
+          "玩法_shop_thunder_reward_confirm"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  }
+}

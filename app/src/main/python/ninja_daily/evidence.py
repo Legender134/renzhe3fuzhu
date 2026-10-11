@@ -1,4 +1,71 @@
 """A successful engine task is not sufficient proof of a reward."""
+import re
+
+RUN_SCOPED_TASKS = frozenset(('arena', '3v3', 'narrow', 'treasure', 'bounty',
+                            'weekly_summon', 'weekly_summon_ssplus', 'weekly_abyss'))
+_FINAL_COUNTERS = {'bounty': 'bounty_count', 'weekly_summon': 'summon_S_count',
+                   'weekly_summon_ssplus': 'summon_SS+_count'}
+_PARTIAL_REASON = '所选局数已结算；每日或周常全部目标与奖励尚未确认完成。'
+
+
+def daily_result(result):
+    """Project a run outcome onto the daily plan without discarding its evidence."""
+    task = result.get('id')
+    if result.get('state') != 'completed' or task not in RUN_SCOPED_TASKS:
+        return result
+    rows = result.get('evidence', [])
+    if task == 'arena':
+        scopes = [row for row in rows if isinstance(row, dict)
+                  and row.get('kind') == 'arena_objective_scope']
+        if scopes:
+            scope = scopes[-1]
+            observations = scope.get('observations', [])
+            check = (observations[-1].get('check', {}) if isinstance(observations, list)
+                     and observations and isinstance(observations[-1], dict) else {})
+            if not isinstance(check, dict): check = {}
+            objectives = check.get('objectives', [])
+            diagnostics = check.get('diagnostics', [])
+            run_id = check.get('run_id')
+            # The flow persists each image first. Projection retains the two
+            # distinct diagnostic identities and their common source run.
+            paired = (isinstance(run_id, str) and re.fullmatch(r'[a-f0-9]{32}', run_id)
+                      and isinstance(diagnostics, list) and len(diagnostics) == 2
+                      and all(isinstance(row, dict) and row.get('run_id') == run_id
+                              and isinstance(row.get('path'), str)
+                              and re.fullmatch(r'diagnostics/' + run_id + r'-[a-f0-9]{32}\.png', row['path'])
+                              and re.fullmatch(r'[a-f0-9]{64}', str(row.get('sha256', '')))
+                              for row in diagnostics)
+                      and diagnostics[0]['path'] != diagnostics[1]['path'])
+            if (all(scope.get(key) is True for key in ('success', 'all_terminal', 'returned_home', 'rank_checked'))
+                    and check.get('kind') == 'objective_check' and check.get('success') is True
+                    and check.get('all_terminal') is True and check.get('claimable_ids') == []
+                    and isinstance(objectives, list) and all(isinstance(row, dict) for row in objectives)
+                    and [row.get('id') for row in objectives] in (
+                        ['coins', 'weapon', 'boss'], ['coins', 'weapon', 'monsters'],
+                        ['ninjutsu', 'score', 'monsters'], ['coins', 'score', 'boss'])
+                    and all(row.get('state') == 'terminal' for row in objectives)
+                    and paired):
+                return result
+    counter = _FINAL_COUNTERS.get(task)
+    candidates = [(i, row) for i, row in enumerate(rows) if isinstance(row, dict)
+                  and row.get('kind') == 'counter' and row.get('counter') == counter]
+    if counter and candidates:
+        index, last = candidates[-1]
+        reward = any(isinstance(row, dict) and row.get('kind') == 'reward'
+                     and row.get('success') is True and row.get('receipt')
+                     for row in rows[:index])
+        if (reward and last.get('success') is True and type(last.get('before')) is int
+                and last['before'] == 1 and type(last.get('after')) is int and last['after'] == 0):
+            return result
+    if (task == 'bounty' and type(result.get('remaining')) is int and result['remaining'] == 0
+            and type(result.get('completed_runs')) is int and 1 <= result['completed_runs'] <= 4
+            and any(isinstance(row, dict) and row.get('kind') == 'reward_receipt'
+                    and row.get('success') is True and row.get('receipt') for row in rows)):
+        return result
+    return dict(result, state='checked_unverified',
+                reason=(result.get('reason', '') + ' ' + _PARTIAL_REASON).strip())
+
+
 PROOF = {'mail':[('点击一键领取邮件','一键领取点击确定')],
          'rank':[('领取每周随机道具','每周随机道具确定'),('点击点击领取','忍阶宝箱继续')],
          'battle_pass':[('点击一键领取','战令确定'),('点击奖励-0','每日试炼确定')],
@@ -18,6 +85,10 @@ def classify(task_id,nodes,succeeded,stopped):
     if stopped: state,reason='stopped','用户停止，未确认完成。'
     elif not succeeded or any('任务出错' in x['name'] or x['name']=='Default_on_error' or not x.get('success') for x in nodes):
         state,reason='failed','引擎失败、动作失败或命中错误分支。'
+    elif task_id=='launch' and any(x['name']=='离线启动提示未完整' and x.get('success') for x in nodes):
+        state,reason='failed','启动提示仍遮挡页面，未确认关闭或返回主页。'
+    elif task_id=='quiz' and any(x['name'] in ('离线问答上次成绩未完整','离线问答奖杯结算未完整','离线问答降级未完整','离线问答遗留竞技币未完整') and x.get('success') for x in nodes):
+        state,reason='failed','竞技场结算提示缺少完整证明，未确认或进入问答。'
     elif has_proof(task_id,nodes):
         state,reason='completed','命中已审核的奖励确认分支；请结合设备实测验证。'
     elif task_id=='launch' and any(x['name']=='启动游戏到了主页面' and x.get('success') for x in nodes):

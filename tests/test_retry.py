@@ -148,11 +148,11 @@ def test_stop_before_unsupported_items_does_not_make_them_retryable():
         def isStopped(self): return True
         def onStatus(self, value): pass
 
-    request = {"tasks": ["arena", "patrol", "mail"]}
+    request = {"tasks": ["close", "patrol", "mail"]}
     result = json.loads(api.run("vendor/mr3a", "unused", StoppedBridge(), json.dumps(request)))
     rows = {item["id"]: item for item in result["results"]}
 
-    assert rows["arena"]["state"] == "blocked" and "unstarted" not in rows["arena"]
+    assert rows["close"]["state"] == "blocked" and "unstarted" not in rows["close"]
     assert rows["patrol"]["state"] == "skipped" and "unstarted" not in rows["patrol"]
     assert rows["mail"]["state"] == "skipped" and rows["mail"]["unstarted"] is True
     assert retry_request(request, result) == {"tasks": ["mail"], 'budgets':{'rice':0,'buns':0,'coins':0,'patrol_rations':0}}

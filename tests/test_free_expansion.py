@@ -118,7 +118,7 @@ def test_q7_alias_cannot_hide_a_conflicting_exact_bank_row():
     assert quiz.select_answer(observed,[('冰天雪葬',[827,490,166,36])],bank) is None
 
 
-def test_launch_and_quiz_enabled_with_combat_still_blocked():
+def test_launch_and_quiz_stay_free_with_arena_behind_budget_gate():
     items = {x['id']:x for x in load_catalog(VENDOR)}
     assert items['launch']['supported']
     assert items['quiz']['entry'] == '老板娘问答entry'
@@ -126,7 +126,8 @@ def test_launch_and_quiz_enabled_with_combat_still_blocked():
     assert prepare_task(VENDOR, 'quiz', {}, {})['state'] == 'ready'
     for name in ('launch','quiz'):
         assert not items[name]['emulator_verified'] and not items[name]['phone_verified']
-    assert not items['arena']['supported']
+    assert items['arena']['supported'] and items['arena']['experimental']
+    assert prepare_task(VENDOR,'arena',{}, {})['state']=='skipped'
     assert all(guard_overrides({n:{'enabled':True}})[n]['enabled'] is False for n in DENIED)
 
 
@@ -262,7 +263,8 @@ def test_pending_quiz_receipt_precedes_terminal_without_fabricating_a_claim():
     assert choices.index('离线问答奖励确认') < choices.index('离线问答全部答完')
     assert nodes['离线问答奖励确认']['next'] == ['离线问答页面']
     params=nodes['离线问答奖励确认']['recognition']['param']
-    assert params['all_of'] == ['离线问答页面','离线问答奖励标题','离线问答确定字样']
+    assert params['all_of'] == ['离线问答页面','离线问答奖励标题','离线问答确定字样',
+                               '离线问答日奖忍币','玩法_quiz_weekly_reward_amount']
     assert params['box_index'] == 2
     resumed=[{'name':name,'success':True} for name in
              ('离线问答奖励确认','离线问答全部答完','离线问答退出完成')]

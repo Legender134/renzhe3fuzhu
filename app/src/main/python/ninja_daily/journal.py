@@ -8,14 +8,15 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .budget import RESOURCES, RESOURCE_NAMES, validate_limits
-from .budget import TASK_COSTS
+from .budget import RESOURCES, RESOURCE_NAMES, resolve_resource_plan, validate_limits
+from .evidence import RUN_SCOPED_TASKS, daily_result
 
 _TZ = timezone(timedelta(hours=8))
 _VERSION = 1
 _MAX_RUNS = 30
 _MAX_RECEIPTS = 40
 _RESULT_STATES = {"completed","checked_unverified","failed","stopped","blocked","unsupported","skipped"}
+_EXHAUSTED_REWARD = '已核对本项奖励次数用尽并保存奖励回执。'
 
 
 def _default_now(): return datetime.now(_TZ)
@@ -61,8 +62,8 @@ class Journal:
                 totals=dict.fromkeys(RESOURCES,0)
                 for action in row["actions"]:
                     if (not isinstance(action,dict) or set(action)!={"run_id","task","resource","amount","reserved_at"} or
-                            not re.fullmatch(r"[a-f0-9]{32}",action["run_id"]) or action["task"] not in TASK_COSTS or
-                            (action["resource"],action["amount"]) != TASK_COSTS[action["task"]][:2] or not isinstance(action["reserved_at"],str)):
+                            not re.fullmatch(r"[a-f0-9]{32}",action["run_id"]) or
+                            not self._historical_action(action["task"],action["resource"],action["amount"]) or not isinstance(action["reserved_at"],str)):
                         raise ValueError
                     totals[action["resource"]]+=action["amount"]
                 if totals != reserved: raise ValueError
@@ -78,6 +79,14 @@ class Journal:
             raise ValueError("每日日志损坏，已停止以避免恢复额度") from exc
 
     @staticmethod
+    def _historical_action(task,resource,amount):
+        return ((task,resource,amount) in {
+            ('house_training','rice',5), ('village','rice',5),
+            ('patrol','patrol_rations',2), ('patrol','patrol_rations',4), ('patrol','patrol_rations',8),
+            ('arena','rice',1), ('shop','coins',3000), ('shop','coins',6000),
+        })
+
+    @staticmethod
     def _valid_task_status(value):
         if (not isinstance(value,dict) or set(value)!={"state","source","updated_at","reason"} or
                 not isinstance(value["updated_at"],str) or not isinstance(value["reason"],str)):
@@ -89,7 +98,7 @@ class Journal:
     def _valid_receipt(receipt):
         return (isinstance(receipt,dict) and set(receipt)=={"run_id","task_id","label","path","created_at"} and
                 re.fullmatch(r"[a-f0-9]{32}",receipt["run_id"]) and re.fullmatch(r"[A-Za-z0-9_-]+",receipt["task_id"]) and
-                receipt["label"]=="reward" and isinstance(receipt["created_at"],str) and
+                receipt["label"] in ("reward","settlement") and isinstance(receipt["created_at"],str) and
                 re.fullmatch(r"receipts/[A-Za-z0-9_-]+-[a-f0-9]{32}\.(?:bin|png)",receipt["path"]))
 
     @staticmethod
@@ -169,7 +178,27 @@ class Journal:
     def task_state(self, task_id):
         row = self._day_row().get("tasks", {}).get(task_id)
         if not row: return {"state": "unknown", "source": "local"}
+        row = self._daily_status(task_id, row)
         return {"state": row["state"], "source": row["source"]}
+
+    def _daily_status(self, task_id, row):
+        # Older versions recorded selected-run completion as daily completion.
+        # Project that status read-only; preserve manual marks and the raw history.
+        if (task_id not in RUN_SCOPED_TASKS or row['source'] != 'observed'
+                or row['state'] != 'completed'):
+            return row
+        if row['reason'].endswith(_EXHAUSTED_REWARD):
+            return row
+        outcome = dict(id=task_id, state='completed', reason=row['reason'], evidence=[])
+        for run in reversed(self.data['recent_runs']):
+            if run['day'] != self.current_day(): continue
+            found = next((result for result in run['results'] if result['id'] == task_id
+                          and not result.get('journal_completed') and not result.get('unstarted')), None)
+            if found is not None:
+                outcome = found
+                break
+        projected = daily_result(outcome)
+        return dict(row, state=projected['state'], reason=projected['reason'])
 
     def set_task_state(self, task_id, state):
         if state not in ("completed", "unknown") or not isinstance(task_id, str) or not task_id: raise ValueError("无效任务状态")
@@ -198,8 +227,22 @@ class Journal:
     def _apply_observed(self,day,results):
         tasks=self._day_row(day)["tasks"]; now=self.now().isoformat()
         for result in results:
-            if result.get("unstarted") or result.get("journal_completed"): continue
-            tasks[result["id"]]={"state":result["state"],"source":"observed","updated_at":now,"reason":result.get("reason","")}
+            if result.get("unstarted"): continue
+            if result.get("journal_completed"):
+                previous=tasks.get(result['id'])
+                if (day==self.current_day() and previous and previous['source']=='observed'
+                        and result['id'] in RUN_SCOPED_TASKS
+                        and self._daily_status(result['id'],previous)['state']=='completed'
+                        and not previous['reason'].endswith(_EXHAUSTED_REWARD)):
+                    # Promote an old proven completion during a normal write,
+                    # before bounded recent-run history can evict its proof.
+                    previous['reason']=(previous['reason']+' '+_EXHAUSTED_REWARD).strip()
+                continue
+            result=daily_result(result)
+            reason=result.get('reason','')
+            if result['id'] in RUN_SCOPED_TASKS and result['state']=='completed':
+                reason=(reason+' '+_EXHAUSTED_REWARD).strip()
+            tasks[result["id"]]={"state":result["state"],"source":"observed","updated_at":now,"reason":reason}
 
     def _run_receipts(self,run_id): return [deepcopy(x) for x in self.data["receipts"] if x["run_id"]==run_id]
 
@@ -207,15 +250,35 @@ class Journal:
         reserved=deepcopy(self._day_row(day)["daily_reserved"])
         return {"reserved":reserved}
 
+    def _check_reservation(self,run_id,task,resource,amount,limits):
+        active = self.data["active_run"]
+        if not active or active["run_id"] != run_id: raise RuntimeError("运行日志已失效")
+        if task not in active['request']['tasks']:
+            raise ValueError('预算任务未选择')
+        plan=resolve_resource_plan(active['request'].get('options',{}))
+        if task not in plan or (resource,amount)!=plan[task][:2]:
+            raise ValueError('预算动作与请求资源费用不一致')
+        if game_day(self.now()) != active["day"]: raise RuntimeError("运行跨越每日边界，已停止")
+        day=self.data['days'].get(active['day'],{})
+        actions=day.get('actions',[])
+        used=sum(row['task']==task and (task=='shop' or row['run_id']==run_id) for row in actions)
+        if used >= plan[task][2]:
+            raise ValueError('今日已达到商店授权次数上限' if task=='shop' else '已达到本项消费尝试次数上限')
+        reserved=day.get('daily_reserved',dict.fromkeys(RESOURCES,0))
+        if limits[resource] - reserved[resource] < amount:
+            raise ValueError(RESOURCE_NAMES[resource] + "每日剩余额度不足，已跳过；尚未发出消费手势。")
+
+    def available(self,run_id,task,resource,amount,daily_limits):
+        limits=validate_limits(daily_limits)
+        with self._lock:
+            self._check_reservation(run_id,task,resource,amount,limits)
+
     def reserve(self, run_id, task, resource, amount, daily_limits):
         limits = validate_limits(daily_limits)
         with self._lock:
-            active = self.data["active_run"]
-            if not active or active["run_id"] != run_id: raise RuntimeError("运行日志已失效")
-            if game_day(self.now()) != active["day"]: raise RuntimeError("运行跨越每日边界，已停止")
-            row = self._day_row(active["day"]); reserved = row["daily_reserved"]
-            if limits[resource] - reserved[resource] < amount:
-                raise ValueError(RESOURCE_NAMES[resource] + "每日剩余额度不足，已跳过；尚未发出消费手势。")
+            self._check_reservation(run_id,task,resource,amount,limits)
+            row = self._day_row(self.data["active_run"]["day"]); reserved = row["daily_reserved"]
+            active=self.data["active_run"]
             candidate = deepcopy(self.data)
             day = candidate["days"][active["day"]]
             day["daily_reserved"][resource] += amount
@@ -236,7 +299,7 @@ class Journal:
             self.data["active_run"] = None; self._write(); return deepcopy(active)
 
     def record_receipt(self, task_id, image, label):
-        if label in ("final_page", "final-page") or label != "reward": raise ValueError("最终页不能标记为奖励回执")
+        if label not in ("reward","settlement"): raise ValueError("最终页不能标记为奖励回执")
         suffix="bin"; payload=None
         if isinstance(image,(bytes,bytearray,memoryview)) and image:
             payload=bytes(image)
@@ -257,11 +320,40 @@ class Journal:
             self.data["receipts"].append(meta); self.data["receipts"] = self.data["receipts"][-_MAX_RECEIPTS:]; self._write()
             return deepcopy(meta)
 
+    def record_diagnostic(self, image):
+        """Save the already judged frame without changing ledger or receipts."""
+        import hashlib
+        with self._lock:
+            active = self.data["active_run"]
+            run_id = active.get("run_id") if isinstance(active, dict) else None
+            if (not isinstance(run_id, str) or not re.fullmatch(r"[a-f0-9]{32}", run_id) or
+                    active.get("state") != "running"):
+                raise RuntimeError("运行日志已失效")
+            if getattr(image, "ndim", None) not in (2, 3) or not getattr(image, "size", 0):
+                raise ValueError("诊断图像无效")
+            import cv2
+            ok, encoded = cv2.imencode(".png", image)
+            if not ok: raise ValueError("诊断图像编码失败")
+            payload = encoded.tobytes()
+            relative = "diagnostics/%s-%s.png" % (run_id, uuid.uuid4().hex)
+            target = self.root / relative
+            if not target.resolve().is_relative_to(self.root.resolve()):
+                raise ValueError("诊断路径不属于本机私有目录")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            temp = target.with_suffix(".tmp")
+            try:
+                temp.write_bytes(payload); os.replace(temp, target)
+            finally:
+                if temp.exists(): temp.unlink()
+            return dict(run_id=run_id, path=relative, sha256=hashlib.sha256(payload).hexdigest(),
+                        created_at=self.now().isoformat())
+
     def dashboard(self, catalog):
         day = game_day(self.now()); row = self._day_row(day)
         tasks=[]
         for item in catalog:
             status=row["tasks"].get(item["id"], {"state":"unknown", "source":"local", "updated_at":None, "reason":""})
+            status=self._daily_status(item['id'],status)
             tasks.append({"id":item["id"], "name":item["name"], **status})
         return {"day":day, "boundary":boundary_text(day), "tasks":tasks,
                 "recent_runs":deepcopy(self.data["recent_runs"]), "daily_reserved":deepcopy(row["daily_reserved"]),

@@ -780,6 +780,51 @@
       "type": "DoNothing"
     }
   },
+  "日常试炼_refresh_cooldown_text": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1135,
+          145,
+          80,
+          55
+        ],
+        "expected": [
+          "^0[0-5]秒$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
+  "日常试炼_refresh_cooldown": {
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0,
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "日常试炼_bounty_lobby",
+          "日常试炼_refresh_cooldown_text"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    }
+  },
   "日常试炼_join_expired_card": {
     "next": [],
     "on_error": [],
@@ -1444,10 +1489,10 @@
       "type": "OCR",
       "param": {
         "roi": [
-          75,
+          60,
           0,
-          320,
-          100
+          244,
+          105
         ],
         "expected": [
           "^悬赏[令合]$"

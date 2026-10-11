@@ -1,0 +1,2613 @@
+{
+  "玩法_3v3_daily_lobby_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          95,
+          8,
+          220,
+          70
+        ],
+        "expected": [
+          "^3[Vv]3决斗场$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_entry_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          849,
+          77,
+          76,
+          24
+        ],
+        "expected": [
+          "^每日任务$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_lobby": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_lobby_title",
+          "玩法_3v3_daily_entry_label"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_open": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_lobby",
+          "玩法_3v3_daily_entry_label"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_notice_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          370,
+          305,
+          545,
+          50
+        ],
+        "expected": [
+          "^各位忍忍们[，,]?\\s*距本赛季结束还有\\s*(?:[1-9]|1\\d|2[0-4])\\s*小时$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_notice_black": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          350,
+          248,
+          575,
+          165
+        ],
+        "lower": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            25,
+            25,
+            25
+          ]
+        ],
+        "count": 70000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_notice": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_lobby_title",
+          "玩法_3v3_daily_season_notice_text",
+          "玩法_3v3_daily_season_notice_black"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          455,
+          218,
+          350,
+          65
+        ],
+        "expected": [
+          "^S28\\s*赛季奖励$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_rank": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          587,
+          295,
+          130,
+          35
+        ],
+        "expected": [
+          "^初心奖励$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_quantity": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          651,
+          411,
+          43,
+          38
+        ],
+        "expected": [
+          "^50$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_claim": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          588,
+          497,
+          108,
+          40
+        ],
+        "expected": [
+          "^领取$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_jade": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          610,
+          363,
+          35,
+          40
+        ],
+        "lower": [
+          [
+            5,
+            140,
+            70
+          ]
+        ],
+        "upper": [
+          [
+            130,
+            255,
+            220
+          ]
+        ],
+        "count": 500,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_button": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          555,
+          503,
+          30,
+          30
+        ],
+        "lower": [
+          [
+            215,
+            160,
+            30
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            240,
+            160
+          ]
+        ],
+        "count": 650,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_surface": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          15,
+          210,
+          380,
+          300
+        ],
+        "lower": [
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            25,
+            25,
+            25
+          ]
+        ],
+        "count": 105000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_lobby_title",
+          "玩法_3v3_daily_season_reward_title",
+          "玩法_3v3_daily_season_reward_rank",
+          "玩法_3v3_daily_season_reward_quantity",
+          "玩法_3v3_daily_season_reward_jade",
+          "玩法_3v3_daily_season_reward_button",
+          "玩法_3v3_daily_season_reward_claim",
+          "玩法_3v3_daily_season_reward_surface"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_received": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          530,
+          75,
+          230,
+          75
+        ],
+        "expected": [
+          "^恭喜获得$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_closed_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          910,
+          449,
+          175,
+          40
+        ],
+        "expected": [
+          "^下次开启时间$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_closed": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_lobby",
+          "玩法_3v3_daily_closed_text"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          565,
+          125,
+          155,
+          42
+        ],
+        "expected": [
+          "^每日任务$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_footer": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          585,
+          220,
+          38
+        ],
+        "expected": [
+          "^每日5[:：]00重置任务$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_close_x": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          1125,
+          95,
+          75,
+          70
+        ],
+        "template": [
+          "叉叉0.png",
+          "叉叉1.png",
+          "叉叉2.png",
+          "叉叉4.png",
+          "叉叉5.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.85
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_panel": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_title",
+          "玩法_3v3_daily_footer",
+          "玩法_3v3_daily_close_x"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_close": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_panel",
+          "玩法_3v3_daily_close_x"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_scroll_down_box": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          770,
+          450,
+          20,
+          20
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_scroll_down": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_panel",
+          "玩法_3v3_daily_scroll_down_box"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_scroll_up_box": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {
+        "roi": [
+          770,
+          250,
+          20,
+          20
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_scroll_up": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_panel",
+          "玩法_3v3_daily_scroll_up_box"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_top_participate_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          212,
+          235,
+          38
+        ],
+        "expected": [
+          "^参加3场3[Vv]3比赛$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_top_participate_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          190,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*3$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_top_win_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          322,
+          235,
+          38
+        ],
+        "expected": [
+          "^获得1场3[Vv]3胜利$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_top_win_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          300,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_top_goldfish_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          432,
+          235,
+          38
+        ],
+        "expected": [
+          "^收集2000个金鱼币$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_top_goldfish_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          410,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*2000$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_bottom_win_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          289,
+          235,
+          38
+        ],
+        "expected": [
+          "^获得1场3[Vv]3胜利$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_bottom_win_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          267,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_bottom_goldfish_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          399,
+          235,
+          38
+        ],
+        "expected": [
+          "^收集2000个金鱼币$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_bottom_goldfish_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          377,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*2000$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_bottom_boss_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          509,
+          235,
+          38
+        ],
+        "expected": [
+          "^累计击杀1个BOSS$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_bottom_boss_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          487,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_top": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "玩法_3v3_daily_top_legacy",
+          "玩法_3v3_daily_s29_top",
+          "玩法_3v3_daily_s29_claimed_top"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_bottom": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "玩法_3v3_daily_bottom_legacy",
+          "玩法_3v3_daily_s29_bottom",
+          "玩法_3v3_daily_s29_claimed_bottom"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top_participate_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          212,
+          270,
+          38
+        ],
+        "expected": [
+          "^参加3场3[Vv]3比赛$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top_participate_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          190,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*3$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top_boss_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          322,
+          270,
+          38
+        ],
+        "expected": [
+          "^3[Vv]3中累计击杀2个[Bb][Oo][Ss][Ss]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top_boss_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          300,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*2$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top_goldfish_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          432,
+          270,
+          38
+        ],
+        "expected": [
+          "^收集2000个金鱼币$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top_goldfish_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          410,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*2000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_panel",
+          "玩法_3v3_daily_s29_top_participate_label",
+          "玩法_3v3_daily_s29_top_participate_state",
+          "玩法_3v3_daily_s29_top_boss_label",
+          "玩法_3v3_daily_s29_top_boss_value",
+          "玩法_3v3_daily_s29_top_goldfish_label",
+          "玩法_3v3_daily_s29_top_goldfish_value"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_bottom_boss_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          289,
+          270,
+          38
+        ],
+        "expected": [
+          "^3[Vv]3中累计击杀2个[Bb][Oo][Ss][Ss]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_bottom_boss_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          267,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*2$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_bottom_goldfish_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          399,
+          270,
+          38
+        ],
+        "expected": [
+          "^收集2000个金鱼币$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_bottom_goldfish_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          377,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*2000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_bottom_damage_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          509,
+          270,
+          38
+        ],
+        "expected": [
+          "^累计对BOSS造成10万伤害$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_bottom_damage_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          487,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*100000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_bottom": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_panel",
+          "玩法_3v3_daily_s29_bottom_boss_label",
+          "玩法_3v3_daily_s29_bottom_boss_value",
+          "玩法_3v3_daily_s29_bottom_goldfish_label",
+          "玩法_3v3_daily_s29_bottom_goldfish_value",
+          "玩法_3v3_daily_s29_bottom_damage_label",
+          "玩法_3v3_daily_s29_bottom_damage_value"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_bottom_legacy": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_panel",
+          "玩法_3v3_daily_bottom_boss_label",
+          "玩法_3v3_daily_bottom_boss_value"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top_participate_claim_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1007,
+          211,
+          78,
+          35
+        ],
+        "expected": [
+          "^领取$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top_participate_claim_gold": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          989,
+          216,
+          16,
+          24
+        ],
+        "lower": [
+          [
+            225,
+            150,
+            25
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            225,
+            95
+          ]
+        ],
+        "count": 350,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top_participate_claimable": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_panel",
+          "玩法_3v3_daily_s29_top_participate_label",
+          "玩法_3v3_daily_s29_top_participate_claim_text",
+          "玩法_3v3_daily_s29_top_participate_claim_gold"
+        ],
+        "box_index": 2
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_top_participate_state": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "玩法_3v3_daily_s29_top_participate_value",
+          "玩法_3v3_daily_s29_top_participate_claimable"
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_top_legacy": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_panel",
+          "玩法_3v3_daily_top_participate_label",
+          "玩法_3v3_daily_top_participate_value"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_participation_reward_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          550,
+          85,
+          178,
+          58
+        ],
+        "expected": [
+          "^恭喜获得$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_participation_reward_left_name": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          450,
+          418,
+          138,
+          42
+        ],
+        "expected": [
+          "^彩虹鱼币$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_participation_reward_left_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          515,
+          348,
+          69,
+          43
+        ],
+        "expected": [
+          "^[xX×]?35$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_participation_reward_right_name": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          694,
+          418,
+          138,
+          42
+        ],
+        "expected": [
+          "^彩虹鱼币$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_participation_reward_right_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          759,
+          348,
+          69,
+          43
+        ],
+        "expected": [
+          "^[xX×]?35$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_participation_reward_bonus": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          713,
+          201,
+          101,
+          33
+        ],
+        "expected": [
+          "^额外奖励$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_participation_reward_confirm_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          601,
+          621,
+          82,
+          44
+        ],
+        "expected": [
+          "^确定$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_participation_reward_gold": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          548,
+          625,
+          23,
+          27
+        ],
+        "lower": [
+          [
+            230,
+            170,
+            30
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            240,
+            135
+          ]
+        ],
+        "count": 580,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_participation_reward": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_lobby_title",
+          "玩法_3v3_daily_participation_reward_title",
+          "玩法_3v3_daily_participation_reward_left_name",
+          "玩法_3v3_daily_participation_reward_right_name",
+          "玩法_3v3_daily_participation_reward_left_amount",
+          "玩法_3v3_daily_participation_reward_right_amount",
+          "玩法_3v3_daily_participation_reward_bonus",
+          "玩法_3v3_daily_participation_reward_gold",
+          "玩法_3v3_daily_participation_reward_confirm_text"
+        ],
+        "box_index": 8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_participation_reward_confirm": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_participation_reward"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_top_boss_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          212,
+          270,
+          38
+        ],
+        "expected": [
+          "^3[Vv]3中累计击杀2个[Bb][Oo][Ss][Ss]$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_top_boss_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          190,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*2$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_top_goldfish_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          322,
+          270,
+          38
+        ],
+        "expected": [
+          "^收集2000个金鱼币$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_top_goldfish_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          300,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*2000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_top_damage_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          432,
+          270,
+          38
+        ],
+        "expected": [
+          "^累计对BOSS造成10万伤害$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_top_damage_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          410,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*100000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_top": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_panel",
+          "玩法_3v3_daily_s29_claimed_top_boss_label",
+          "玩法_3v3_daily_s29_claimed_top_boss_value",
+          "玩法_3v3_daily_s29_claimed_top_goldfish_label",
+          "玩法_3v3_daily_s29_claimed_top_goldfish_value",
+          "玩法_3v3_daily_s29_claimed_top_damage_label",
+          "玩法_3v3_daily_s29_claimed_top_damage_value"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_bottom_goldfish_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          289,
+          270,
+          38
+        ],
+        "expected": [
+          "^收集2000个金鱼币$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_bottom_goldfish_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          267,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*2000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_bottom_damage_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          399,
+          270,
+          38
+        ],
+        "expected": [
+          "^累计对BOSS造成10万伤害$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_bottom_damage_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1020,
+          377,
+          125,
+          33
+        ],
+        "expected": [
+          "^\\d{1,6}\\s*/\\s*100000$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_bottom_participate_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          535,
+          509,
+          270,
+          38
+        ],
+        "expected": [
+          "^参加3场3[Vv]3比赛$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_bottom_participate_claimed": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          970,
+          500,
+          165,
+          65
+        ],
+        "expected": [
+          "^已领取$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true,
+        "model": "pve_navigation"
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_s29_claimed_bottom": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_panel",
+          "玩法_3v3_daily_s29_claimed_bottom_goldfish_label",
+          "玩法_3v3_daily_s29_claimed_bottom_goldfish_value",
+          "玩法_3v3_daily_s29_claimed_bottom_damage_label",
+          "玩法_3v3_daily_s29_claimed_bottom_damage_value",
+          "玩法_3v3_daily_s29_claimed_bottom_participate_label",
+          "玩法_3v3_daily_s29_claimed_bottom_participate_claimed"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_entry_label": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          865,
+          65,
+          65,
+          35
+        ],
+        "expected": [
+          "^任务$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_lobby": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_narrow_lobby",
+          "玩法_narrow_daily_entry_label"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_open": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_narrow_daily_lobby",
+          "玩法_narrow_daily_entry_label"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          595,
+          108,
+          115,
+          45
+        ],
+        "expected": [
+          "^奖励$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_rule_1": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          317,
+          360,
+          640,
+          34
+        ],
+        "expected": [
+          "^赛季开启时每日5[:：]00刷新一个宝箱[，,]?至多可以积累3个$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_rule_2": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          317,
+          394,
+          485,
+          34
+        ],
+        "expected": [
+          "^宝箱[，,]?获得胜利可以解锁一个宝箱奖励[。.]?$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_detail": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          675,
+          175,
+          165,
+          42
+        ],
+        "expected": [
+          "^决胜宝箱$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_close_x": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          965,
+          57,
+          94,
+          94
+        ],
+        "template": [
+          "local-narrow-reward-close.png"
+        ],
+        "threshold": 0.95
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_left_icon": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          407,
+          208,
+          103,
+          102
+        ],
+        "template": [
+          "决胜狭路亮色宝箱.png"
+        ],
+        "threshold": 0.85
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_left_quantity": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          486,
+          273,
+          15,
+          25
+        ],
+        "expected": [
+          "^1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_middle_icon": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          588,
+          208,
+          103,
+          102
+        ],
+        "template": [
+          "决胜狭路亮色宝箱.png"
+        ],
+        "threshold": 0.85
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_middle_quantity": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          666,
+          273,
+          15,
+          25
+        ],
+        "expected": [
+          "^1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_right_icon": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          768,
+          208,
+          103,
+          102
+        ],
+        "template": [
+          "决胜狭路亮色宝箱.png"
+        ],
+        "threshold": 0.85
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_right_quantity": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          846,
+          273,
+          15,
+          25
+        ],
+        "expected": [
+          "^1$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_panel": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_narrow_daily_title",
+          "玩法_narrow_daily_rule_1",
+          "玩法_narrow_daily_rule_2",
+          "玩法_narrow_daily_close_x",
+          "玩法_narrow_daily_left_icon",
+          "玩法_narrow_daily_left_quantity",
+          "玩法_narrow_daily_middle_icon",
+          "玩法_narrow_daily_middle_quantity",
+          "玩法_narrow_daily_right_icon",
+          "玩法_narrow_daily_right_quantity"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_close_identity": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_narrow_daily_title",
+          "玩法_narrow_daily_close_x",
+          "玩法_narrow_daily_left_icon",
+          "玩法_narrow_daily_middle_icon",
+          "玩法_narrow_daily_right_icon"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_close": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_narrow_daily_close_identity",
+          "玩法_narrow_daily_close_x"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  }
+}

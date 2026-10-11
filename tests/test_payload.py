@@ -30,7 +30,21 @@ def test_only_audited_callbacks_exist_in_prepared_graph():
         if isinstance(value,list):
             for v in value: walk(v)
     walk(graph())
-    assert used=={'Count','ResetCount','DisableNode','OfflineQuizAnswer','BudgetedResourceFlow','DailyTrialFlow'}
+    assert used=={'Count','ResetCount','DisableNode','OfflineQuizAnswer','NarrowBloodCutIn','NarrowDepletedRightBar','BudgetedResourceFlow','DailyTrialFlow','GameplayFlow','ShopFlow','ShopNoSoldout','QuizWeeklyFlow','QuizNavigation','FamilyBlessingFlow','ArenaPreviousReward'}
+
+
+def test_quiz_navigation_callback_is_limited_to_the_three_proved_entry_steps():
+    expected={'离线问答进入决斗场':'home_duel','离线问答进入竞技场':'arena_entry','离线问答入口':'quiz_entry'}
+    actual={}
+    for name,node in graph().items():
+        action=node.get('action',{})
+        if action.get('param',{}).get('custom_action')=='QuizNavigation':
+            assert action['type']=='Custom' and node['recognition']['type']=='And'
+            assert set(action['param'])=={'custom_action','custom_action_param'}
+            params=action['param']['custom_action_param']
+            assert set(params)=={'target'}
+            actual[name]=params['target']
+    assert actual==expected
 
 def test_reward_aggregate_and_rice_paths_do_not_reach_gift_or_purchase():
     nodes=graph()

@@ -35,7 +35,7 @@ final class TodayPlan {
         return result;
     }
     static int minutesToSeconds(int minutes) {
-        if (minutes!=10 && minutes!=20 && minutes!=40) throw new IllegalArgumentException("运行时长只能选择 10、20 或 40 分钟");
+        if (minutes!=10 && minutes!=20 && minutes!=40 && minutes!=60) throw new IllegalArgumentException("运行时长只能选择 10、20、40 或 60 分钟");
         return minutes*60;
     }
     static File privateReceipt(File root,String relative) {
@@ -48,7 +48,35 @@ final class TodayPlan {
     static List<String> freePreset(List<CatalogTask> tasks) {
         List<String> result=new ArrayList<>();
         for (CatalogTask task:tasks) if (task.supported && !task.budgeted && !task.experimental && !task.id.equals("rewards")) result.add(task.id);
+        rewardsLast(result);
         return result;
+    }
+    static List<String> dailyWeeklyPreset(List<CatalogTask> tasks) {
+        HashSet<String> supported=new HashSet<>();
+        for (CatalogTask task:tasks) if (task.supported) supported.add(task.id);
+        List<String> result=new ArrayList<>();
+        // Collect finished timers before starting another, and collect task rewards last.
+        for (String id:List.of("launch","rice","summon","house","patrol_rewards","family_blessing","quiz",
+                "village","house_training","patrol","shop","bounty","treasure","weekly_summon",
+                "weekly_summon_ssplus","weekly_prepare","weekly_abyss","arena","3v3","narrow",
+                "mail","rank","battle_pass")) if (supported.contains(id)) result.add(id);
+        return result;
+    }
+    static Map<String,String> dailyWeeklyOptions(String id) {
+        return switch (id) {
+            case "arena" -> Map.of("任务目标","推进周常挑战","最多完成局数","10");
+            case "bounty" -> Map.of("执行方式","加入公开队伍（实验）","最多完成局数","4");
+            case "treasure" -> Map.of("执行方式","加入公开队伍（实验）","最多完成局数","3");
+            case "weekly_prepare" -> Map.of("最多完成局数","30");
+            case "weekly_summon" -> Map.of("最多完成局数","7");
+            case "weekly_summon_ssplus","weekly_abyss","3v3","narrow" -> Map.of("最多完成局数","3");
+            case "shop" -> Map.of("购买方式","D级悬赏奖册 ×1（3000忍币）");
+            default -> Map.of();
+        };
+    }
+    private static void rewardsLast(List<String> tasks) {
+        List<String> collectors=List.of("rewards","mail","rank","battle_pass");
+        tasks.sort((a,b) -> Boolean.compare(collectors.contains(a),collectors.contains(b)));
     }
     static boolean restoreSelection(String id,boolean supported,boolean budgeted,boolean experimental,boolean hasSaved,boolean saved) {
         if (!supported) return false;
@@ -64,6 +92,7 @@ final class TodayPlan {
         List<String> result=new ArrayList<>(); HashSet<String> allowed=new HashSet<>(selectedCatalogOrder);
         if (saved!=null && !saved.isEmpty()) for (String id:saved.split(",")) if (allowed.remove(id)) result.add(id);
         for (String id:selectedCatalogOrder) if (allowed.remove(id)) result.add(id);
+        if (saved==null || saved.isEmpty()) rewardsLast(result);
         return result;
     }
     static String restoreOption(String saved,List<String> allowed) {
@@ -73,8 +102,8 @@ final class TodayPlan {
     static String remainingText(Map<String,String> limits,Map<String,Integer> reserved) {
         try {
             Map<String,Integer> parsed=parseLimits(limits);
-            return "饭团 "+(parsed.get("rice")-reserved.getOrDefault("rice",0))+"，特制兵粮丸 "+(parsed.get("patrol_rations")-reserved.getOrDefault("patrol_rations",0))+
-                "，包子 "+(parsed.get("buns")-reserved.getOrDefault("buns",0))+"，忍币 "+(parsed.get("coins")-reserved.getOrDefault("coins",0));
+            return "饭团 "+Math.max(0,parsed.get("rice")-reserved.getOrDefault("rice",0))+"，特制兵粮丸 "+Math.max(0,parsed.get("patrol_rations")-reserved.getOrDefault("patrol_rations",0))+
+                "，包子 "+Math.max(0,parsed.get("buns")-reserved.getOrDefault("buns",0))+"，忍币 "+Math.max(0,parsed.get("coins")-reserved.getOrDefault("coins",0));
         } catch (IllegalArgumentException e) { return "每日上限输入无效"; }
     }
 }

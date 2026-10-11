@@ -15,6 +15,9 @@ def trial_task_cap(trial):
     per_run=trial.get('room_wait_seconds',0)+60+180+30
     return max(180,runs*per_run)
 
+def gameplay_task_cap(plan):
+    return 60+plan['max_runs']*(plan.get('room_wait_seconds',0)+660)
+
 def load_native(library_dir,log_dir):
     os.environ['MAAFW_BINARY_PATH']=str(Path(library_dir))
     from maa.library import Library
@@ -42,6 +45,7 @@ class Engine:
     def __init__(self,root,library_dir,bridge,stop_event,viewport=None,notify=None,log_dir=None,ledger=None,
                  deadline=None,day=None,day_provider=None,journal=None):
         self.root=Path(root)
+        self.journal=journal
         self.deadline=deadline
         self.version=load_native(library_dir,log_dir or self.root.parent/'logs')
         from maa.resource import Resource
@@ -69,10 +73,57 @@ class Engine:
         self.session.block_gestures(reason)
         self.tasker.post_stop()
 
+    def invitation_settings(self,lease,command):
+        """One bounded native callback; cancellation uses the same gesture gate."""
+        from maa.custom_action import CustomAction
+        from .duel_modes import GameplayFlow
+        from .invite_settings import InvitationUI
+        from .visual_flow import FlowStopped
+        if command not in ('begin','restore'):raise ValueError('未知邀请设置操作')
+        engine=self;outcome={}
+        class Settings(CustomAction):
+            def run(self,context,args):
+                flow=GameplayFlow(engine.session,context.run_recognition,journal=engine.journal)
+                try:
+                    outcome['value']=getattr(lease,command)(InvitationUI(flow))
+                    if flow.evidence:outcome['value']['evidence']=flow.evidence
+                except Exception as exc:
+                    outcome['value']=dict(state='failed',reason=str(exc),restore_pending=bool(lease.pending()))
+                    if flow.evidence:outcome['value']['evidence']=flow.evidence
+                    if engine.journal and flow.image is not None:
+                        outcome['value']['diagnostic']=engine.journal.record_diagnostic(flow.image)
+                return True
+        callback=Settings()
+        if not self.resource.register_custom_action('InvitationSettings',callback):
+            raise RuntimeError('邀请设置回调注册失败')
+        # Retain the callback if native cancellation cannot drain immediately.
+        self.invitation_callback=callback
+        job=self.tasker.post_task('InvitationSettings',{'InvitationSettings':dict(
+            action=dict(type='Custom',param=dict(custom_action='InvitationSettings')),
+            next=[],pre_delay=0,post_delay=0)})
+        try:
+            bounded(job,90,self.session)
+        except Exception as exc:
+            self.stop(str(exc))
+            # Only a drained, permanently gesture-blocked session may be
+            # released for a later explicit run. A drain timeout propagates
+            # with engine ownership intact so api.run quarantines it.
+            bounded(job,5,require_success=False)
+            return dict(state='failed',reason=str(exc),restore_pending=bool(lease.pending()))
+        if 'value' not in outcome:raise RuntimeError('邀请设置回调未执行')
+        return outcome['value']
+
     def execute(self,item):
+        from .free_reward_receipts import execute_with_receipts
+        return execute_with_receipts(self,item,self._execute)
+
+    def _execute(self,item):
+        self.session.gameplay_failure=None  # Evidence belongs to this execution only.
+        if item['id']=='quiz':self.session.quiz_weekly_result=None
+        if item['id']=='family_blessing':self.session.family_blessing_result=None
         job=self.tasker.post_task(item['entry'],item['overrides'])
         trial=item.get('trial') or {}
-        task_cap=trial_task_cap(trial)
+        task_cap=gameplay_task_cap(item['gameplay']) if 'gameplay' in item and not trial and not (item['id']=='treasure' and item['gameplay']['mode']=='readonly') else trial_task_cap(trial)
         task_deadline=time.monotonic()+task_cap
         overall_deadline=getattr(self,'deadline',None)
         deadline=min(task_deadline,overall_deadline) if overall_deadline is not None else task_deadline
@@ -94,13 +145,28 @@ class Engine:
         nodes=[] if detail is None else [dict(name=n.name,success=n.completed and (n.action is None or n.action.success)) for n in detail.nodes]
         result=classify(item['id'],nodes,job.succeeded and not self.session.failure and not timed_out and not crossed_day,self.session.stopped())
         from .budget import TASK_COSTS
-        if item['id'] in set(TASK_COSTS)|{'bounty','treasure'} and result['state'] not in ('failed','stopped'):
+        if item['id'] in set(TASK_COSTS)|{'bounty','treasure','3v3','narrow','weekly_summon','weekly_summon_ssplus','weekly_prepare','weekly_abyss'} and result['state'] not in ('failed','stopped'):
             result=getattr(self.session,'resource_result',dict(state='checked_unverified',reason='没有限定消费回执。',evidence=[]))
+        if item['id']=='quiz' and result['state'] not in ('failed','stopped'):
+            result=self.session.quiz_weekly_result or dict(state='checked_unverified',
+                reason='未确认问答累计蓝箱检查及返回主页。',evidence=result['evidence'])
+        if item['id']=='family_blessing' and result['state'] not in ('failed','stopped'):
+            result=self.session.family_blessing_result or dict(state='checked_unverified',
+                reason='未确认本次家族首次免费祈福检查及返回主页。',evidence=result['evidence'])
+        failure=getattr(self.session,'gameplay_failure',None)
+        if result['state'] in ('failed','stopped') and failure and failure['task']==item['id']:
+            result['evidence'].extend(failure['evidence'])
         if self.session.failure: result['reason']=self.session.failure
         if crossed_day: result['reason']='运行跨越每日边界，已停止。'
         if timed_out:
             result['reason']='运行时间预算已到，已停止。' if overall_timeout else (
                 '单项任务超过180秒，已停止。' if task_cap==180 else '单项试运行超过限定时间，已停止。')
+        # A checked observation can still end on an unknown page. Preserve its
+        # diagnostic/pending evidence, but stop the plan and enable explicit retry.
+        if result.get('continuation_blocked') is True and result['state']=='checked_unverified':
+            result=dict(result,state='failed')
+        if 'continuation_blocked' in result:
+            result={key:value for key,value in result.items() if key!='continuation_blocked'}
         return dict(id=item['id'],name=item['name'],**result)
 
     def diagnose(self):

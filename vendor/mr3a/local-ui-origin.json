@@ -76,5 +76,401 @@
     ],
     "normalization": "2560x1440 to1280x720 INTER_AREA",
     "sha256": "1927f0e39dbcd5a1d3b9e255c798038d0156fb65dc2f9ce761c51beb6e859030"
+  },
+  "local-family-main-title.png": {
+    "source": "controller-inspected local neutral game heading; no account information",
+    "date": "2026-09-08",
+    "private_frame": "expanded_fix14_progress.png",
+    "normalized_roi": [
+      100,
+      0,
+      235,
+      97
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "0f980590a8536daa32741d93d92168635f6352b3dc332d6f772781f6053a0607"
+  },
+  "local-narrow-reward-close.png": {
+    "source": "controller-inspected local game UI; no resource spend",
+    "date": "2026-09-08",
+    "private_frame": "goal_day8_narrow_rewards.png",
+    "normalized_roi": [
+      980,
+      76,
+      58,
+      54
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "5904ab124390c2e405837722eac5a7eaa2ae5cd2b5e6bc6eb39160f339735b5c"
+  },
+  "local-arena-classic-chest-mode.png": {
+    "source": "controller-inspected static arena chest title; no account or character content",
+    "date": "2026-09-09",
+    "private_frame": "goal_arena_score_animation_natural_end.png",
+    "normalized_roi": [
+      80,
+      68,
+      300,
+      81
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "c3ac8068c172f0744312f98eb4a76d7b67f13437c9801393d8f1c6300bfaa1e8"
+  },
+  "local-summon-filter-s-tight.png": {
+    "source": "controller-inspected static summon S filter label; no account or selection-state content",
+    "date": "2026-09-09",
+    "private_frame": "goal_weekly_summon_night_failure.png",
+    "normalized_roi": [
+      901,
+      158,
+      22,
+      28
+    ],
+    "normalization": "1280x720 exact pixel crop; no resizing",
+    "sha256": "8b7c585898468e9a12e811a74e3cbe8916025bb7c670902ad632d7742ad003e6"
+  },
+  "local-arena-challenge-title.png": {
+    "source": "controller-inspected neutral Arena label; no account or character content",
+    "date": "2026-09-09",
+    "private_frame": "goal_arena_component_daily_before.png",
+    "normalized_roi": [
+      897,
+      123,
+      174,
+      47
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "374a90b6b80bb9d64b7ae5cb80daee200190abdbe45823a8fe208df07b9cd6d8"
+  },
+  "local-arena-quiz-label.png": {
+    "source": "controller-inspected neutral Arena label; no account or character content",
+    "date": "2026-09-09",
+    "private_frame": "goal_arena_component_daily_before.png",
+    "normalized_roi": [
+      1038,
+      68,
+      110,
+      33
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "1f41d1d48ca0d102393cee6c620e38e2bbc79590f6e4627f594d32f77e8d9023"
+  },
+  "local-arena-challenge-title-reward.png": {
+    "source": "controller-inspected neutral Arena heading under the actual reward dimming; no account content",
+    "date": "2026-09-09",
+    "private_frame": "goal_arena_component_daily_reward.png",
+    "normalized_roi": [
+      897,
+      123,
+      174,
+      47
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "2048010460364a6613b8d7b44c0ed2f18c9b7d570b8c54ffd64cc748c869ba7f"
+  },
+  "local-arena-jump-shape.png": {
+    "source": "controller-inspected neutral arena control glyph and local contrast margin; no account or character content",
+    "date": "2026-09-09",
+    "private_frame": "goal_arena_component_running_0.png",
+    "normalized_roi": [
+      1050,
+      576,
+      86,
+      90
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA; grayscale>155 mask dilated by11x11; outside mask pure green",
+    "sha256": "c3a1c2cd0524239f2e04a59e6ee96730b0b112f60cfa9a06253936f6ab16e387"
+  },
+  "local-arena-drop-shape.png": {
+    "source": "controller-inspected neutral arena control glyph and local contrast margin; no account or character content",
+    "date": "2026-09-09",
+    "private_frame": "goal_arena_controlled_probe_r1_29_before.png",
+    "normalized_roi": [
+      154,
+      588,
+      74,
+      78
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA; grayscale>155 mask dilated by11x11; outside mask pure green",
+    "sha256": "68e4fe64626fe0dcef3a5ae0d5765d3da928b2c43b81e8126e345040d1f090d0"
+  },
+  "local-arena-slide-shape.png": {
+    "source": "controller-inspected neutral arena control glyph and local contrast margin; no account or character content",
+    "date": "2026-09-09",
+    "private_frame": "goal_arena_grade_pending_observe_series_01.png",
+    "normalized_roi": [
+      158,
+      602,
+      85,
+      47
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA; grayscale>155 mask dilated by11x11; outside mask pure green",
+    "sha256": "a7d2bede47736792845386417629329f271648800a20f2dd46f74b56e766e933"
+  },
+  "local-arena-weapon-tier16-star.png": {
+    "source": "controller-inspected neutral Arena weapon tier16 bright reward star; no account content",
+    "date": "2026-09-09",
+    "private_frame": "goal_arena_r9_recover_diagnostic.png",
+    "normalized_roi": [
+      1170,
+      274,
+      58,
+      61
+    ],
+    "normalization": "already1280x720 native diagnostic; exact unmodified pixel crop",
+    "sha256": "c9d1bd420791926fef11da326aec13b4bb71388bcd3174cd7119db3c5b60955d"
+  },
+  "local-family-portal-pillar.png": {
+    "source": "controller-inspected local game UI; neutral portal pedestal only",
+    "date": "2026-09-26",
+    "private_frame": "sep26_family_portal_stable2.png",
+    "normalized_roi": [
+      963,
+      499,
+      32,
+      108
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "400926133c01b632601e7c6a89abe18b20c20cab393b03ef98a3f7c09ff5bbfa"
+  },
+  "local-settings-gear.png": {
+    "sha256": "4c1b813ad199bcffd5a37d244c34dc0b43e3d018a52d3c24e60e8677a44c41fe",
+    "source": "Local MuMu validation 2026-09-26, current HOME settings icon only",
+    "roi": [
+      1234,
+      23,
+      37,
+      37
+    ],
+    "normalized_size": [
+      1280,
+      720
+    ],
+    "contains_account_data": false
+  },
+  "local-arena-monsters-tier1500-coin.png": {
+    "source": "Local MuMu validation 2026-09-26, neutral reward coin icon only",
+    "private_frame": "sep26_r82d_last.png",
+    "roi": [
+      1175,
+      371,
+      50,
+      52
+    ],
+    "normalized_size": [
+      1280,
+      720
+    ],
+    "contains_account_data": false,
+    "sha256": "c2b356abbbbcf6a3181900539165538718c04ebbbab6432462f17cbf24b077df"
+  },
+  "local-launch-shanhai-signin.png": {
+    "source": "Local MuMu validation 2026-10-02, event sign-in title only",
+    "private_frame": "oct02_r90_progress_b.png",
+    "roi": [
+      201,
+      48,
+      524,
+      91
+    ],
+    "normalized_size": [
+      1280,
+      720
+    ],
+    "contains_account_data": false,
+    "sha256": "0dd65558012358e4c77ca26f7d054f9b448db59633c3e7d3258bea9d6d16281c"
+  },
+  "local-launch-3v3-notice-title.png": {
+    "source": "Local MuMu validation 2026-10-02, announcement title/close icon only",
+    "private_frame": "oct02_r95_stable.png",
+    "roi": [
+      551,
+      152,
+      310,
+      102
+    ],
+    "normalized_size": [
+      1280,
+      720
+    ],
+    "contains_account_data": false,
+    "sha256": "ba0b0bf8520eeee27b70c16113153ba9157d3858c11a6eea9b991a3f684e36a5"
+  },
+  "local-launch-3v3-notice-close.png": {
+    "source": "Local MuMu validation 2026-10-02, announcement title/close icon only",
+    "private_frame": "oct02_r95_stable.png",
+    "roi": [
+      1190,
+      157,
+      70,
+      61
+    ],
+    "normalized_size": [
+      1280,
+      720
+    ],
+    "contains_account_data": false,
+    "sha256": "54f00c06f7d67f709073d3db6747e0add405e6e6e5cc05ca4614f2343469203d"
+  },
+  "local-arena-previous-platinum.png": {
+    "source": "controller-inspected weekly arena information panel",
+    "date": "2026-10-02",
+    "private_frame": "oct02_r98_progress3.png",
+    "normalized_roi": [
+      489,
+      28,
+      225,
+      79
+    ],
+    "contains_account_data": false,
+    "sha256": "9815a662e1a664dde81a15698bf9e19767edc951d786c1a5a0522883b60885d3"
+  },
+  "local-arena-trophy-summary.png": {
+    "source": "controller-inspected weekly arena information panel",
+    "date": "2026-10-02",
+    "private_frame": "oct02_r100_progress1.png",
+    "normalized_roi": [
+      579,
+      305,
+      87,
+      75
+    ],
+    "contains_account_data": false,
+    "sha256": "e4ce993b8cf77033478411bb7aacc617f2b7a71ae015536cbfa40e60f5f9fc6f"
+  },
+  "local-arena-previous-coins.png": {
+    "source": "controller-inspected weekly arena information panel",
+    "date": "2026-10-02",
+    "private_frame": "oct02_resume_r103_current.png",
+    "normalized_roi": [
+      574,
+      260,
+      132,
+      88
+    ],
+    "contains_account_data": false,
+    "sha256": "5c25f242e62ba6187c2c41fa4d3f7ba233b7634946941bd32110251ea27afa5f"
+  },
+  "local-launch-tongqing-title.png": {
+    "source": "controller-inspected seasonal gift notice, title and close control only",
+    "date": "2026-10-02",
+    "private_frame": "oct02_r117_cold_progress2.png",
+    "normalized_roi": [
+      285,
+      67,
+      510,
+      98
+    ],
+    "contains_account_data": false,
+    "sha256": "3050426baa15628e6d274852c22e6dab41f40fd8cb1008671db43465ee3eb49f"
+  },
+  "local-launch-tongqing-close.png": {
+    "source": "controller-inspected seasonal gift notice, title and close control only",
+    "date": "2026-10-02",
+    "private_frame": "oct02_r117_cold_progress2.png",
+    "normalized_roi": [
+      1140,
+      85,
+      66,
+      58
+    ],
+    "contains_account_data": false,
+    "sha256": "ad88591c162c5e9c19a2f78723cc13568fdbff7a412410b38cd6a6e796e0926a"
+  },
+  "local-3v3-goldfish-counter.png": {
+    "source": "controller-inspected S29 3v3 goldfish counter icon only",
+    "date": "2026-10-02",
+    "private_frame": "oct02_r128_trace_d_13.png",
+    "normalized_roi": [
+      1062,
+      4,
+      40,
+      40
+    ],
+    "contains_account_data": false,
+    "sha256": "b4bf3b58d2b9126e1a9f31ad96bd5b8403ac1e70397145fe8fbdefb0194adf89"
+  },
+  "local-arena-challenge-title-reverse-reward.png": {
+    "source": "controller-inspected neutral Arena heading under actual reverse reward rays; no account content",
+    "date": "2026-10-03",
+    "private_frame": "r155_claim_1416_00.png",
+    "private_frame_sha256": "3b47bbfc23a60be1c301596ac92734c5e246590c88a2daf7ee333ea8d6f275c5",
+    "normalized_roi": [
+      897,
+      123,
+      174,
+      47
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "sha256": "6e411a0be17f12bd9f21a52e9e629763560e29a6bb3b78f397ceb9dd5ba3bcee"
+  },
+  "local-arena-challenge-title-hammer-star.png": {
+    "source": "Controller-inspected neutral Arena heading under actual hammer and competitive-coin reward rays",
+    "date": "2026-10-03",
+    "private_frame": "r158_resume_1823_00.png",
+    "private_frame_sha256": "c6e6c97b4b7aef52a588de5f9d0a3248daaf36f350a4cc925873493a6d95922b",
+    "normalized_roi": [
+      897,
+      123,
+      174,
+      47
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "contains_account_data": false,
+    "sha256": "111bf7849116d95dba8d75553da9e6c6eebe56399442faa7db349223a7805e9e"
+  },
+  "local-3v3-ready-count-slash.png": {
+    "source": "Automatic-run failure diagnosis; neutral player-count separator only",
+    "date": "2026-10-04",
+    "private_frame": "bdfcdfd6e23a48a2b6f4f03da2eacd98-b4d33dec42164d8caef9836b2cfbfa81.png",
+    "normalized_roi": [
+      630,
+      462,
+      22,
+      32
+    ],
+    "normalization": "Already normalized 1280x720",
+    "sha256": "e69916c35945276aa99483edb256eebc100dcf03796a8e069728860a2d50d100"
+  },
+  "local-narrow-mvp-full-badge.png": {
+    "sha256": "d7d56976f956e776d480697bf4bd87ec73fadb0f3a06f0950e6d5670f5404af3",
+    "private_frame": "52f36f08199d4485b70f49e52125fdd7-9b96792e483f41b3a0a02607aa95e845.png",
+    "roi": [
+      17,
+      5,
+      54,
+      52
+    ],
+    "purpose": "Full purple MVP badge only; exact MVP and bilateral scores/control identity remain independent"
+  },
+  "local-3v3-progress-red-current.png": {
+    "source": "Controller-inspected complete neutral red progress artwork; numeric meaning unverified and never converted",
+    "date": "2026-10-04",
+    "private_frame": "r176_victory_progress_stable_00.png",
+    "private_frame_sha256": "760d8670ad9caaaa95429a5dca877d0b1b463272ac0b64f6ea3a6e247b0ee501",
+    "normalized_roi": [
+      1172,
+      426,
+      101,
+      34
+    ],
+    "normalization": "2560x1440 to1280x720 INTER_AREA",
+    "contains_account_data": false,
+    "sha256": "887460a580a59aedb159b546b83039d11ae82168a00c806d9894ff52e3a94dc1"
+  },
+  "local-3v3-progress-red-enemy-defeated.png": {
+    "source": "Controller-inspected complete neutral red progress artwork; numeric meaning unverified and never converted",
+    "date": "2026-10-04",
+    "private_frame": "r178_manual_enemy_progress_stable_00.png",
+    "private_frame_sha256": "0fc81b992505ced8d0fb864670cc1dd6f9b0684be9cb1f6e5c3bd042683c79ce",
+    "normalized_roi": [
+      888,
+      422,
+      112,
+      40
+    ],
+    "normalization": "2560x1440 to 1280x720 INTER_AREA",
+    "contains_account_data": false,
+    "sha256": "4c5cc207a6aa0f1cac2a5074073299512e845db0c1b836dc1ede513faf3c896f"
   }
 }

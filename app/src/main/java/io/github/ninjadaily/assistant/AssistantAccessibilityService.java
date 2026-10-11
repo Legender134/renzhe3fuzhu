@@ -10,6 +10,7 @@ import android.graphics.Path;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.hardware.HardwareBuffer;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -17,8 +18,10 @@ import android.os.SystemClock;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.WindowManager;
+import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.Button;
 
 import java.util.concurrent.CountDownLatch;
@@ -35,7 +38,9 @@ public final class AssistantAccessibilityService extends AccessibilityService {
     private final ExecutorService screenshots=Executors.newSingleThreadExecutor();
     private volatile boolean connected;
     private Button overlay;
+    private long overlayToken;
     private final Rect overlayBounds=new Rect();
+    private final AtomicBoolean capturePending=new AtomicBoolean();
     private long lastCaptureRequest;
     private final LosslessFrame losslessFrame=new LosslessFrame();
     volatile int frameWidth,frameHeight;
@@ -85,65 +90,167 @@ public final class AssistantAccessibilityService extends AccessibilityService {
         Point size=new Point(); d.getRealSize(size);
         return new int[]{size.x,size.y,d.getRotation()};
     }
-    byte[] capture(ControlBridge b) {
-        if (Looper.myLooper()==Looper.getMainLooper() || !targetAllowed(b)) return null;
-        // Android throttles screenshots; this wait counts toward the bounded call.
-        long started=SystemClock.uptimeMillis();
-        failure=""; screenshotCallbackMs=-1; imageEncodeMs=-1; captureTotalMs=-1;
-        CountDownLatch done=new CountDownLatch(1);
-        FrameHandoff result=new FrameHandoff();
-        AtomicBoolean expired=new AtomicBoolean();
-        int[] before=geometry();
-        main.post(() -> {
-            if (expired.get() || !targetAllowed(b)) { done.countDown(); return; }
-            long wait=Math.max(0,350-(SystemClock.uptimeMillis()-lastCaptureRequest));
-            main.postDelayed(() -> {
-                if (expired.get() || !targetAllowed(b)) { done.countDown(); return; }
-                lastCaptureRequest=SystemClock.uptimeMillis();
+    private CaptureRequest.Window captureWindow() {
+        AccessibilityNodeInfo root=getRootInActiveWindow();
+        if(root==null) return null;
+        AccessibilityWindowInfo window=null;
+        try {
+            window=root.getWindow();
+            if(window==null || window.getId()!=root.getWindowId()) return null;
+            Rect bounds=new Rect();window.getBoundsInScreen(bounds);
+            return new CaptureRequest.Window(window.getId(),window.getDisplayId(),bounds.left,bounds.top,
+                bounds.width(),bounds.height(),String.valueOf(root.getPackageName()),
+                window.getType()==AccessibilityWindowInfo.TYPE_APPLICATION,window.isActive(),window.isFocused());
+        } finally { if(window!=null) window.recycle();root.recycle(); }
+    }
+    private boolean captureWindowAllowed(ControlBridge b,CaptureRequest.Window window) {
+        if(window==null) return false;
+        if(b.mode==ControlBridge.Mode.GAME) return GAME.equals(window.pkg);
+        if(b.mode==ControlBridge.Mode.SELF_TEST) return getPackageName().equals(window.pkg) && MainActivity.selfTestVisible;
+        return GAME.equals(window.pkg) || getPackageName().equals(window.pkg);
+    }
+    private final class CaptureOperation {
+        final ControlBridge bridge;
+        final CaptureRequest request;
+        final FrameHandoff result=new FrameHandoff();
+        final CountDownLatch done=new CountDownLatch(1);
+        Button hidden;
+        ViewTreeObserver observer;
+        Runnable committed,afterCommit;
+        CaptureOperation(ControlBridge bridge,long started,int[] size,CaptureRequest.Window window) {
+            this.bridge=bridge;
+            request=new CaptureRequest(bridge.token,started,size[0],size[1],size[2],
+                captureWindowAllowed(bridge,window)?window:null,
+                CaptureRequest.useWindow(Build.VERSION.SDK_INT,window!=null && GAME.equals(window.pkg)));
+        }
+        boolean valid() {
+            if(!targetAllowed(bridge)) return false;
+            int[] g=geometry();
+            if(g[0]!=request.width || g[1]!=request.height || g[2]!=request.rotation) {
+                stopFailure("截图尺寸变化");return false;
+            }
+            CaptureRequest.Window window=captureWindow();
+            return captureWindowAllowed(bridge,window) && request.valid(SystemClock.uptimeMillis(),window,g[0],g[1],g[2]);
+        }
+        void stopFailure(String reason) {
+            synchronized(gate) { if(gate.active(bridge.token)) { gate.stop();failure=reason; } }
+        }
+        void finish() {
+            if(!request.beginFinish()) return;
+            main.post(() -> {
                 try {
-                    takeScreenshot(Display.DEFAULT_DISPLAY,screenshots,new TakeScreenshotCallback() {
-                        @Override public void onSuccess(ScreenshotResult screenshot) {
-                            screenshotCallbackMs=SystemClock.uptimeMillis()-started;
-                            try (HardwareBuffer buffer=screenshot.getHardwareBuffer()) {
-                                long timestamp=screenshot.getTimestamp();
-                                if (expired.get() || !targetAllowed(b) || timestamp<started
-                                    || SystemClock.uptimeMillis()-timestamp>1650) return;
-                                Bitmap hardware=Bitmap.wrapHardwareBuffer(buffer,screenshot.getColorSpace());
-                                if (hardware==null) return;
-                                Bitmap bitmap;
-                                try { bitmap=hardware.copy(Bitmap.Config.ARGB_8888,false); }
-                                finally { hardware.recycle(); }
-                                if (bitmap==null) return;
-                                try {
-                                    int[] now=geometry();
-                                    if (now[0]!=before[0] || now[1]!=before[1] || now[2]!=before[2]
-                                        || bitmap.getWidth()!=now[0] || bitmap.getHeight()!=now[1]) {
-                                        gate.stop(); failure="截图尺寸变化"; return;
-                                    }
-
-                                    long encodingStarted=SystemClock.uptimeMillis();
-                                    byte[] encoded=losslessFrame.capture(b.token,now[0],now[1],(y,row)->bitmap.getPixels(row,0,now[0],0,y,now[0],1));
-                                    imageEncodeMs=SystemClock.uptimeMillis()-encodingStarted;
-                                    if (!expired.get() && targetAllowed(b)) {
-                                        frameWidth=now[0]; frameHeight=now[1];
-                                        gate.frame(b.token,now[0],now[1],now[2],started);
-                                        result.publish(encoded,()->losslessFrame.release(b.token));
-                                    } else losslessFrame.release(b.token);
-                                } finally { bitmap.recycle(); }
-                            } catch (OutOfMemoryError e) { gate.stop(); failure="截图内存不足，已停止"; }
-                            catch (Exception e) { failure="截图失败："+e.getClass().getSimpleName(); }
-                            finally { done.countDown(); }
-                        }
-                        @Override public void onFailure(int code) { failure="截图失败："+code; done.countDown(); }
-                    });
-                } catch (Exception e) { failure="截图请求失败"; done.countDown(); }
-            },wait);
+                    if(observer!=null && observer.isAlive() && committed!=null)
+                        observer.unregisterFrameCommitCallback(committed);
+                    if(hidden!=null && afterCommit!=null) hidden.removeCallbacks(afterCommit);
+                    int[] g=geometry();
+                    CaptureRequest.Cleanup cleanup=request.cleanup(SystemClock.uptimeMillis(),captureWindow(),
+                        g[0],g[1],g[2],targetAllowed(bridge),hidden,overlay,overlayToken,!bridge.isStopped() && ready());
+                    if(cleanup==CaptureRequest.Cleanup.REJECT_REMOVE || cleanup==CaptureRequest.Cleanup.REJECT_KEEP) {
+                        request.expire();result.expire();stopFailure("截图窗口已变化");
+                        if(cleanup==CaptureRequest.Cleanup.REJECT_REMOVE && overlayToken==request.token) removeOverlayNow();
+                    } else if(cleanup==CaptureRequest.Cleanup.RESTORE) {
+                        hidden.setAlpha(1f);
+                    }
+                } catch(Exception e) {
+                    result.expire();
+                    stopFailure("停止按钮恢复失败");
+                    if(overlayToken==request.token) removeOverlayNow();
+                }
+                finally { request.restored();capturePending.set(false);done.countDown(); }
+            });
+        }
+        void prepare() {
+            try {
+                if(!valid()) { finish();return; }
+                if(request.windowCapture) { take();return; }
+                if(overlay==null || overlayToken!=request.token || !overlay.isHardwareAccelerated()) {
+                    failure="停止按钮未就绪，未截图";finish();return;
+                }
+                hidden=overlay;observer=hidden.getViewTreeObserver();
+                // Keep the stop button's input window/listener/bounds while its
+                // pixels are absent. A timer alone cannot prove a rendered frame.
+                afterCommit=this::take;
+                committed=() -> main.post(() -> {
+                    if(valid() && hidden==overlay && overlayToken==request.token) hidden.postOnAnimation(afterCommit);
+                    else finish();
+                });
+                observer.registerFrameCommitCallback(committed);
+                hidden.setAlpha(0f);hidden.invalidate();
+            } catch(Exception e) { failure="停止按钮隐藏失败";finish(); }
+        }
+        void take() {
+            try {
+                if(!valid() || (!request.windowCapture && (hidden!=overlay || overlayToken!=request.token))) {
+                    finish();return;
+                }
+                long issued=SystemClock.uptimeMillis();
+                if(!request.requested(issued)) { finish();return; }
+                lastCaptureRequest=issued;
+                TakeScreenshotCallback callback=new TakeScreenshotCallback() {
+                    @Override public void onSuccess(ScreenshotResult screenshot) {
+                        if(gate.active(bridge.token)) screenshotCallbackMs=SystemClock.uptimeMillis()-request.started;
+                        try(HardwareBuffer buffer=screenshot.getHardwareBuffer()) {
+                            int[] g=geometry();long timestamp=screenshot.getTimestamp();
+                            if(!targetAllowed(bridge) || !request.accepts(SystemClock.uptimeMillis(),timestamp,
+                                captureWindow(),g[0],g[1],g[2])) return;
+                            Bitmap hardware=Bitmap.wrapHardwareBuffer(buffer,screenshot.getColorSpace());
+                            if(hardware==null) return;
+                            Bitmap bitmap;
+                            try { bitmap=hardware.copy(Bitmap.Config.ARGB_8888,false); }
+                            finally { hardware.recycle(); }
+                            if(bitmap==null) return;
+                            try {
+                                if(bitmap.getWidth()!=g[0] || bitmap.getHeight()!=g[1]) {
+                                    stopFailure("截图尺寸变化");return;
+                                }
+                                long encodingStarted=SystemClock.uptimeMillis();
+                                byte[] encoded=losslessFrame.capture(bridge.token,g[0],g[1],
+                                    (y,row)->bitmap.getPixels(row,0,g[0],0,y,g[0],1));
+                                imageEncodeMs=SystemClock.uptimeMillis()-encodingStarted;
+                                if(valid()) {
+                                    frameWidth=g[0];frameHeight=g[1];
+                                    gate.frame(bridge.token,g[0],g[1],g[2],request.started);
+                                    result.publish(encoded,()->losslessFrame.release(bridge.token));
+                                } else losslessFrame.release(bridge.token);
+                            } finally { bitmap.recycle(); }
+                        } catch(OutOfMemoryError e) { stopFailure("截图内存不足，已停止"); }
+                        catch(Exception e) { if(gate.active(bridge.token)) failure="截图失败："+e.getClass().getSimpleName(); }
+                        finally { finish(); }
+                    }
+                    @Override public void onFailure(int code) {
+                        if(gate.active(bridge.token)) failure="截图失败："+code;finish();
+                    }
+                };
+                if(Build.VERSION.SDK_INT>=34 && request.windowCapture)
+                    takeScreenshotOfWindow(request.window.id,screenshots,callback);
+                else takeScreenshot(Display.DEFAULT_DISPLAY,screenshots,callback);
+            } catch(Exception e) { failure="截图请求失败";finish(); }
+        }
+    }
+    byte[] capture(ControlBridge b) {
+        if(Looper.myLooper()==Looper.getMainLooper() || !targetAllowed(b) || !capturePending.compareAndSet(false,true)) return null;
+        long started=SystemClock.uptimeMillis();
+        failure="";screenshotCallbackMs=-1;imageEncodeMs=-1;captureTotalMs=-1;
+        CaptureOperation operation;
+        try { operation=new CaptureOperation(b,started,geometry(),captureWindow()); }
+        catch(Exception e) { capturePending.set(false);failure="截图窗口不可用";return null; }
+        main.post(() -> {
+            long wait=Math.max(0,350-(SystemClock.uptimeMillis()-lastCaptureRequest));
+            main.postDelayed(operation::prepare,wait);
         });
         try {
-            if (!done.await(1650,TimeUnit.MILLISECONDS)) { expired.set(true); result.expire(); gate.stop(); failure="截图超时"; }
-        } catch (InterruptedException e) { Thread.currentThread().interrupt(); expired.set(true); result.expire(); gate.stop(); }
+            long remaining=Math.max(0,1650-(SystemClock.uptimeMillis()-started));
+            if(!operation.done.await(remaining,TimeUnit.MILLISECONDS)) {
+                operation.request.expire();operation.result.expire();operation.stopFailure("截图超时");operation.finish();
+            }
+        } catch(InterruptedException e) {
+            Thread.currentThread().interrupt();operation.request.expire();operation.result.expire();operation.stopFailure("截图被中断");operation.finish();
+        }
         captureTotalMs=SystemClock.uptimeMillis()-started;
-        return result.take();
+        // Main-thread restoration and the last live-window check are included
+        // in done, hence in the original total deadline rather than another wait.
+        if(!operation.request.deliverable(SystemClock.uptimeMillis()) || b.isStopped()) operation.result.expire();
+        return operation.result.take();
     }
     void releaseCapture(ControlBridge b) { losslessFrame.release(b.token); }
     private boolean canGesture(ControlBridge b,int x1,int y1,int x2,int y2) {
@@ -204,14 +311,17 @@ public final class AssistantAccessibilityService extends AccessibilityService {
         main.post(() -> {
             try {
                 if (expired.get() || bridge.isStopped()) return;
-                if (overlay!=null) { ok.set(true); return; }
+                if (overlay!=null && overlayToken==bridge.token) { ok.set(true); return; }
+                if (overlay!=null) removeOverlayNow();
                 overlay=new Button(this); overlay.setText("运行中 · 停止"); overlay.setTextSize(13);
+                overlayToken=bridge.token;
                 overlay.setPadding(0,0,0,0); overlay.setContentDescription("停止所有操作");
                 overlay.setOnClickListener(v -> RunCoordinator.get(this).stop("用户停止"));
                 float density=getResources().getDisplayMetrics().density;
                 WindowManager.LayoutParams p=new WindowManager.LayoutParams(Math.round(112*density),Math.round(40*density),
                     WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                     android.graphics.PixelFormat.TRANSLUCENT);
                 p.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL; p.y=8;
                 getSystemService(WindowManager.class).addView(overlay,p);
@@ -228,10 +338,11 @@ public final class AssistantAccessibilityService extends AccessibilityService {
         return !expired.get() && ok.get() && !bridge.isStopped();
     }
     void hideOverlay() {
-        main.post(() -> {
-            if (overlay!=null) { try { getSystemService(WindowManager.class).removeView(overlay); } catch (Exception ignored) {} overlay=null; }
-            synchronized (overlayBounds) { overlayBounds.setEmpty(); }
-        });
+        main.post(this::removeOverlayNow);
+    }
+    private void removeOverlayNow() {
+        if (overlay!=null) { try { getSystemService(WindowManager.class).removeView(overlay); } catch (Exception ignored) {} overlay=null; }
+        synchronized (overlayBounds) { overlayBounds.setEmpty(); }
     }
     void updateOverlay(String taskName,int completed,int total) {
         main.post(() -> {

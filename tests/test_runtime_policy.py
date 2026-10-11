@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1] / "vendor/mr3a"
 
 def test_catalog_preserves_all_thirteen_daily_tasks():
     items = load_catalog(ROOT)
-    assert len([x for x in items if x["daily"]]) == 13
+    assert len([x for x in items if x["daily"] and x["imported"]]) == 13
+    assert {x['id'] for x in items if x['daily'] and not x['imported']} == {'family_blessing'}
     assert {"mail", "rank", "battle_pass"} <= {x["id"] for x in items}
 
 def test_options_are_isolated_and_unknown_rejected():

@@ -77,19 +77,39 @@ class DailyTrialFlow:
         return image
     def _join(self,lobby,seconds):
         end=self.now()+seconds
-        for _ in range(4):
+        joins=0; refreshes=0
+        # Empty lists must not spend the four room attempts. The observed refresh
+        # cooldown is five seconds; retain a finite bound as well as the deadline.
+        refresh_limit=min(25,max(1,seconds//5+1))
+        pending_join=False
+        while True:
+            if self._hit('room_not_ready',lobby):
+                if self._hit('boss_A_80',lobby): return lobby
+                self._fail('加入公开队伍后的页面未知。')
+            if not self._hit('bounty_lobby',lobby):
+                self._fail('加入公开队伍后的页面未知。' if pending_join else '公开队伍列表状态未知，未加入。')
             if self.now()>end: break
-            if self._hit('join_expired',lobby) and self._hit('bounty_lobby',lobby):
-                self._act_on(lobby,'refresh',('bounty_lobby','join_expired'))
-            elif self._hit('known_A_row',lobby): self._act_on(lobby,'join_A',('bounty_lobby','known_A_row'))
-            elif self._hit('empty_lobby',lobby): self._act_on(lobby,'refresh',('bounty_lobby','empty_lobby'))
+            expired=self._hit('join_expired',lobby) and self._hit('bounty_lobby',lobby)
+            known=self._hit('known_A_row',lobby)
+            cooldown=self._hit('refresh_cooldown',lobby)
+            if pending_join and cooldown:
+                self.pause()
+                if self.now()>end: break
+                lobby=self._image(); continue
+            if joins>=4: break
+            if known and not expired:
+                self._act_on(lobby,'join_A',('bounty_lobby','known_A_row')); joins+=1; pending_join=True
+            elif cooldown:
+                self.pause()
+                if self.now()>end: break
+                lobby=self._image(); continue
+            elif expired or self._hit('empty_lobby',lobby):
+                if refreshes>=refresh_limit: break
+                self._act_on(lobby,'refresh',('bounty_lobby','join_expired' if expired else 'empty_lobby'))
+                refreshes+=1; pending_join=False
             else: self._fail('公开队伍列表状态未知，未加入。')
-            image=self._image()
-            if self._hit('room_not_ready',image) and self._hit('boss_A_80',image): return image
-            if self._hit('join_expired',image) and self._hit('bounty_lobby',image):
-                lobby=image # Observed failure remains on lobby; refresh on next loop.
-            elif self._hit('bounty_lobby',image): lobby=image
-            else: self._fail('加入公开队伍后的页面未知。')
+            if self.now()>end: break
+            lobby=self._image()
         return None
     def _cancel_prepared_and_exit(self,prepared):
         self._act_on(prepared,'cancel_prepare',('room_prepared','boss_A_80'))
