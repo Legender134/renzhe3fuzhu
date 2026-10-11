@@ -1,2 +1,6 @@
+* text=auto
+*.sh text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
 # Vendor provenance hashes cover exact upstream bytes, including line endings.
 vendor/** -text
