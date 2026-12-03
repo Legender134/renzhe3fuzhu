@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -58,10 +58,19 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Fetch pinned upstream MR3A source for anti-drift and graph tests
+        run: |
+          MR3A_COMMIT="e0c17b978aa350da823721f7cbdc8b0b65620d46"
+          mkdir -p .local/research
+          curl -fsSL "https://github.com/originalsage/MR3A/archive/${MR3A_COMMIT}.tar.gz" \
+            | tar -xz -C .local/research
+          test -f ".local/research/MR3A-${MR3A_COMMIT}/assets/resource/pipeline/竞技场.json"
+
       - name: Prepare vendor assets and verify anti-drift checks
         run: |
+          MR3A_SRC=".local/research/MR3A-e0c17b978aa350da823721f7cbdc8b0b65620d46"
           python scripts/prepare_vendor.py
-          python scripts/prepare_vendor.py --check
+          python scripts/prepare_vendor.py --check --source "$MR3A_SRC"
 
       - name: Run Python unit test suite
         run: |
