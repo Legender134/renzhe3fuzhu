@@ -5587,6 +5587,8 @@ def test_bounded_finally_stale_rem2_after_isolation_skips_join_and_raises(monkey
     job=DoneOnceJob()
     orig_is_set=threading.Event.is_set
     orig_wait=threading.Event.wait
+    orig_set=threading.Event.set
+    in_finally=[False]
     forced_wait_branch=[False]
     probe_exited_wait_succeeded=[False]
     orig_budget=e.session._drain_join_budget
@@ -5600,9 +5602,13 @@ def test_bounded_finally_stale_rem2_after_isolation_skips_join_and_raises(monkey
     monkeypatch.setattr(threading.Thread,'join',spy_join)
     main_tid=threading.get_ident()
     in_finally_after_rem1=[False]
+    def hook_set(self):
+        if threading.get_ident()==main_tid and done_read.is_set() and not in_finally[0]:
+            in_finally[0]=True
+        return orig_set(self)
     def hook_budget(cap):
         val=orig_budget(cap)
-        if threading.get_ident()==main_tid and cap==0.05 and done_read.is_set():
+        if threading.get_ident()==main_tid and cap==0.05 and in_finally[0]:
             if not probe_exited_wait_succeeded[0]:
                 in_finally_after_rem1[0]=True
             elif not fired[0]:
@@ -5620,7 +5626,10 @@ def test_bounded_finally_stale_rem2_after_isolation_skips_join_and_raises(monkey
         return val
     e.session._drain_join_budget=hook_budget
     def hook_is_set(self):
-        if threading.get_ident()==main_tid and in_finally_after_rem1[0] and not forced_wait_branch[0] and orig_is_set(self):
+        if (threading.get_ident()==main_tid and in_finally_after_rem1[0]
+                and not forced_wait_branch[0]
+                and self is not e.session.stop_event
+                and self is not getattr(e.session,'_gesture_blocked',None)):
             forced_wait_branch[0]=True
             return False
         return orig_is_set(self)
@@ -5629,6 +5638,7 @@ def test_bounded_finally_stale_rem2_after_isolation_skips_join_and_raises(monkey
         if threading.get_ident()==main_tid and forced_wait_branch[0] and not probe_exited_wait_succeeded[0] and timeout==0.05 and res:
             probe_exited_wait_succeeded[0]=True
         return res
+    monkeypatch.setattr(threading.Event,'set',hook_set)
     monkeypatch.setattr(threading.Event,'is_set',hook_is_set)
     monkeypatch.setattr(threading.Event,'wait',hook_wait)
     with pytest.raises(RuntimeError,match='引擎未及时停止'):
