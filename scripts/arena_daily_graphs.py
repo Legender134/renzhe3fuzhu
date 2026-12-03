@@ -261,4 +261,28 @@ def arena_daily_graphs():
         assert not clone['recognition']['param'].get('model')
         clone['recognition']['param']['model'] = 'pve_navigation'
         graph[prefix + 'claim_fast_' + field] = clone
+    # Slot-indexed generic row readers supporting any 3-row permutation & target tier.
+    for slot_idx, offset in enumerate((0, 92, 185)):
+        slot = f'slot{slot_idx}_'
+        ocr(slot + 'title', [902, 180 + offset, 145, 28],
+            r'^(?:金币收集|武器大师|击杀BOSS|击杀怪物|忍术达人|勤学苦练)$')
+        graph[prefix + slot + 'title']['recognition']['param']['only_rec'] = True
+        ocr(slot + 'goal', [900, 210 + offset, 235, 29],
+            r'^(?:拾取\s*[1-9]\d{0,5}\s*个\s*忍币|释放\s*[1-9]\d{0,5}\s*次\s*武器技能|消灭\s*[1-9]\d{0,5}\s*个\s*BOSS|消灭\s*[1-9]\d{0,5}\s*只\s*怪物|释放\s*[1-9]\d{0,5}\s*次\s*忍术|累计得分达到\s*[1-9]\d{0,4}\s*万)$')
+        ocr(slot + 'value', [927, 237 + offset, 185, 26], r'^\d{1,9}\s*/\s*\d{1,9}$')
+        graph[prefix + slot + 'value']['recognition']['param']['only_rec'] = True
+        color(slot + 'active_arrow', [1103, 180 + offset, 38, 36],
+              [150, 140, 70], [255, 255, 190], 170)
+        color(slot + 'active_bright', [1153, 182 + offset, 14, 77],
+              [170, 195, 215], [205, 232, 250], 1000)
+        color(slot + 'full_bar', [1080, 240 + offset, 42, 15],
+              [210, 160, 0], [255, 230, 100], 400)
+        ocr(slot + 'reward_amount', [1166, 244 + offset, 80, 23], r'^[xX×]\s*[1-9]\d{0,5}$')
+        graph[prefix + slot + 'reward_amount']['recognition']['param']['only_rec'] = True
+        both(slot + 'active_tier', slot + 'reward_amount', slot + 'active_bright')
+        both(slot + 'claimable_tier', slot + 'reward_amount', slot + 'full_bar')
+        ocr(slot + 'stamp_text', [1133, 203 + offset, 117, 59], r'^已完成$')
+        color(slot + 'stamp_red', [1137, 211 + offset, 108, 41],
+              [130, 20, 20], [255, 130, 130], 600)
+        both(slot + 'terminal', slot + 'stamp_red', slot + 'stamp_text', box=1)
     return {'竞技场挑战目标': graph}

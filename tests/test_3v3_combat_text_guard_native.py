@@ -19,12 +19,12 @@ def test_live_3v3_hud_has_a_negative_scan(native,file):
 
 @pytest.mark.parametrize('phrase',['继续游戏','提示','角色死亡','是否复活','正在加载'])
 def test_original_stop_words_over_live_3v3_never_authorize_combat(native,phrase):
-    from PIL import Image,ImageDraw,ImageFont
+    from PIL import Image,ImageDraw
     import numpy as np
-    font=Path('/mnt/c/Windows/Fonts/msyh.ttc')
-    if not font.exists():pytest.skip('test font unavailable')
+    from _support.fonts import load_cjk_font
+    font=load_cjk_font(28)
     canvas=Image.fromarray(frame('oct02_r129_trace_b_03.png')[:,:,::-1])
-    ImageDraw.Draw(canvas).text((400,350),phrase,font=ImageFont.truetype(str(font),28),fill=(255,255,255),stroke_width=2,stroke_fill=(0,0,0))
+    ImageDraw.Draw(canvas).text((400,350),phrase,font=font,fill=(255,255,255),stroke_width=2,stroke_fill=(0,0,0))
     img=np.asarray(canvas)[:,:,::-1].copy()
     def check(reco):
         assert reco('玩法_3v3_hud',img).hit and reco('玩法_arena_battle_text_guard',img).hit

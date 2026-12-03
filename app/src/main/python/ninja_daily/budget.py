@@ -84,6 +84,12 @@ class BudgetLedger:
         self._actions = []
         self._reserve_callback = reserve_callback
         self._lock = threading.Lock()
+        self._last_snapshot = self._build_snapshot_locked()
+
+    def _build_snapshot_locked(self):
+        return dict(limits=deepcopy(self._limits),reserved=deepcopy(self._reserved),
+                    remaining={k:self._limits[k]-self._reserved[k] for k in RESOURCES},
+                    actions=deepcopy(self._actions))
 
     def _check(self, task, resource, amount):
         if task not in self._plan or (resource, amount) != self._plan[task][:2] or type(amount) is not int:
@@ -110,12 +116,19 @@ class BudgetLedger:
                 self._reserve_callback(task, resource, amount)
             self._reserved[resource] += amount
             self._actions.append(dict(task=task,resource=resource,amount=amount))
+            self._last_snapshot = self._build_snapshot_locked()
 
     def snapshot(self):
         with self._lock:
-            return dict(limits=deepcopy(self._limits),reserved=deepcopy(self._reserved),
-                        remaining={k:self._limits[k]-self._reserved[k] for k in RESOURCES},
-                        actions=deepcopy(self._actions))
+            return self._build_snapshot_locked()
+
+    def try_snapshot(self):
+        if self._lock.acquire(blocking=False):
+            try:
+                return self._build_snapshot_locked()
+            finally:
+                self._lock.release()
+        return deepcopy(self._last_snapshot)
 
 
 def retry_remaining(request, report):

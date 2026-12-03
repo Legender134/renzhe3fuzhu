@@ -1,5 +1,5 @@
 """Interruptible basic controls, never obstacle AI or a win assertion."""
-from .visual_flow import FlowStopped, BlankCapture, MissingPreActionProof, StalePreAction
+from .visual_flow import FlowStopped, BlankCapture, MissingPreActionProof, RecognizerScope, StalePreAction, clamp_local_deadline, local_deadline
 
 class BattleFlow:
     def __init__(self, flow):
@@ -57,7 +57,7 @@ class BattleFlow:
         return 'unknown'
 
     def run(self, task, seconds=600, intro=(), map_name=None):
-        f=self.flow;original=f.recognize
+        f=self.flow;original=f.recognize;scoped_recognize=None
         if task=='narrow':
             names={ '玩法_'+name:'玩法_narrow_'+name for name in ('hud','boss_hud','cut_in') }
             names.update({'玩法_'+name:'玩法_pve_navigation_'+name
@@ -92,8 +92,7 @@ class BattleFlow:
                     if controls[name] in ('flip','ultimate'):f.require('boss_hud')
                     return original('玩法_narrow_'+controls[name]+'_ready',image)
                 return original(names.get(name,name),image)
-            f.recognize=recognize
-            f.cache={};f.details={};f.frame_consumed=True;self._narrow_scoped=True
+            scoped_recognize=recognize;self._narrow_scoped=True
         elif task=='arena':
             names={'玩法_hud':'玩法_arena_live_hud','玩法_cut_in':'玩法_narrow_cut_in'}
             names.update({'玩法_'+name:'玩法_pve_navigation_'+name
@@ -132,8 +131,7 @@ class BattleFlow:
                     return original('玩法_arena_neutral_hud' if name=='玩法_hud' else
                                     '玩法_arena_neutral_surface',image)
                 return result
-            f.recognize=recognize
-            f.cache={};f.details={};f.frame_consumed=True
+            scoped_recognize=recognize
         elif task=='3v3':
             # Use the same complete danger rules with the already shipped
             # lightweight model; no ROI, regex or confidence is relaxed.
@@ -164,8 +162,7 @@ class BattleFlow:
                     if name=='玩法_flip':f.require('boss_hud')
                     return original(name.replace('玩法_','玩法_3v3_')+'_ready',image)
                 return original(names.get(name,name),image)
-            f.recognize=recognize
-            f.cache={};f.details={};f.frame_consumed=True
+            scoped_recognize=recognize
         elif task=='weekly_prepare':
             # Same fixed full-frame blood templates and threshold as cut_in;
             # the existing existence matcher avoids expensive native NMS.
@@ -183,17 +180,18 @@ class BattleFlow:
                     proof=f.details['arena_battle_text_guard']
                     if proof.hit is False:return proof
                 return original('玩法_narrow_cut_in' if name=='玩法_cut_in' else name,image)
-            f.recognize=recognize
-            f.cache={};f.details={};f.frame_consumed=True
-        try:return self._run(task,seconds,intro,map_name)
+            scoped_recognize=recognize
+        try:
+            if scoped_recognize is not None:
+                with RecognizerScope(f,recognize=scoped_recognize,clear_cache=True,consume_frame=True):
+                    return self._run(task,seconds,intro,map_name)
+            return self._run(task,seconds,intro,map_name)
         finally:
             f.battle_active=False
             if task=='narrow':
-                f.recognize=original;f.cache={};f.details={};f.frame_consumed=True;self._narrow_scoped=False
+                self._narrow_scoped=False
             elif task=='arena':
-                f.recognize=original;f.cache={};f.details={};f.frame_consumed=True;self._arena_weapon_scoped=False
-            elif task in ('3v3','weekly_prepare'):
-                f.recognize=original;f.cache={};f.details={};f.frame_consumed=True
+                self._arena_weapon_scoped=False
 
     def arena_result_safe(self,allow_relay=False):
         f=self.flow;hits={}
@@ -215,8 +213,7 @@ class BattleFlow:
     def _arena_results(self,end,battle_seen=False):
         if not battle_seen:raise FlowStopped('竞技场结果前缺少本局战斗HUD证明，未计完成。')
         f=self.flow;f.battle_active=False
-        original_deadline=getattr(f.session,'deadline',None)
-        deadline=min(end,f.now()+60,original_deadline if original_deadline is not None else end)
+        deadline=clamp_local_deadline(f,min(end,f.now()+60))
         step_end=min(deadline,f.now()+45);relay_end=None;unknown_end=None;chest_pending_end=None
         attempted=set();last_rank=-1
         evidence=dict(name='玩法_arena_result_steps',kind='postbattle_steps',attempted=[],acknowledged=[],
@@ -280,11 +277,9 @@ class BattleFlow:
                     else:chest_pending_end=None
                     def guard():
                         self.arena_result_safe();ready();return 'safe'
-                    f.session.deadline=min(deadline,step_end)
-                    try:
+                    with local_deadline(f,min(deadline,step_end),'竞技场结果确认达到有界时限。'):
                         if not f.act('arena_result_'+state+'_confirm',priority_guard=(guard,'safe')):
                             raise FlowStopped('竞技场结果未授权确认，未重试。')
-                    finally:f.session.deadline=original_deadline
                     evidence['acknowledged'].append(state)
                     step_end=min(deadline,f.now()+45);unknown_end=None
             elif state=='score_animation':
@@ -330,21 +325,17 @@ class BattleFlow:
                 proof=f.details['arena_battle_text_guard']
                 if proof.hit is False:return proof
             return original(names.get(name,name),image)
-        f.recognize=recognize
-        f.cache={};f.details={};f.frame_consumed=True
-        try:return operation()
-        finally:
-            f.recognize=original;f.cache={};f.details={};f.frame_consumed=True
+        with RecognizerScope(f,recognize=recognize,clear_cache=True,consume_frame=True):
+            return operation()
 
     def _finish_arena_result(self):
-        f=self.flow;original_deadline=getattr(f.session,'deadline',None)
-        end=min(f.now()+15,original_deadline if original_deadline is not None else float('inf'))
+        f=self.flow
+        end=clamp_local_deadline(f,f.now()+15)
         def ready():
             f.session.ready()
             if f.now()>=end:raise FlowStopped('竞技场终局后返回大厅达到有界时限。')
         def guard():self.arena_result_safe();ready();return 'safe'
-        f.session.deadline=end
-        try:
+        with local_deadline(f,end,'竞技场终局后返回大厅达到有界时限。'):
             proof_end=min(end,f.now()+6)
             dispatch_reserved=False
             def before_dispatch():
@@ -363,7 +354,6 @@ class BattleFlow:
                     if dispatch_reserved or f.frame_consumed or attempt==2 or f.now()>=proof_end:raise
                     f.pause()
                     if f.now()>=proof_end:raise
-        finally:f.session.deadline=original_deadline
         transition=dict(name='竞技场结算返回大厅',kind='navigation',success=False,
                         confirmation_acknowledged=True,score_wait_frames=0,loading_frames=0)
         f.evidence.append(transition)
@@ -403,12 +393,12 @@ class BattleFlow:
         # Only a freshly acknowledged score page can enter this extra round
         # summary step. It neither saves another receipt nor counts a battle.
         if not self.dismiss_narrow_result():raise FlowStopped('狭路比分页面未确认，未继续。')
-        f=self.flow;original_deadline=getattr(f.session,'deadline',None)
+        f=self.flow
         # act() retained the exact fresh score frame that authorized dismissal.
         # This extra free choice belongs only to that observed victory, never
         # to an unrelated lobby underlay or a new run on a stopped result.
         victory=f.hit('narrow_victory_settlement') and not f.hit('narrow_defeat_settlement')
-        end=min(f.now()+15,original_deadline if original_deadline is not None else float('inf'))
+        end=clamp_local_deadline(f,f.now()+15)
         attempted=False;unknown_since=None;proof=None;talent_attempted=False;talent_proof=None
         def ready():
             f.session.ready()
@@ -425,12 +415,10 @@ class BattleFlow:
                     talent_proof=dict(kind='free_victory_talent',title='紧急充能',
                                       attempted=True,acknowledged=False,returned_lobby=False)
                     f.evidence.append(talent_proof)
-                    f.session.deadline=end
-                    try:
+                    with local_deadline(f,end,'狭路终局返回大厅达到有界时限。'):
                         if not f.act('narrow_won_talent_select',priority_guard=(safe,'safe')):
                             raise FlowStopped('获胜天赋新截图未授权选择，未重试。')
                         talent_proof['acknowledged']=True
-                    finally:f.session.deadline=original_deadline
                 f.pause();continue
             # The lobby stays visible behind the mandatory draft. A fading
             # card or an unrecognized card name cannot prove the overlay gone.
@@ -448,12 +436,10 @@ class BattleFlow:
                     attempted=True
                     proof=dict(kind='round_end_transition',attempted=True,acknowledged=False,returned_lobby=False)
                     f.evidence.append(proof)
-                    f.session.deadline=end
-                    try:
+                    with local_deadline(f,end,'狭路终局返回大厅达到有界时限。'):
                         if not f.act('narrow_round_next',priority_guard=(safe,'safe')):
                             raise FlowStopped('狭路轮终页未授权下一步。')
                         proof['acknowledged']=True
-                    finally:f.session.deadline=original_deadline
             elif f.hit('loading'):
                 ready();unknown_since=None
             else:
@@ -465,8 +451,7 @@ class BattleFlow:
     def _narrow_results(self,end,battle_seen=False):
         if not battle_seen:raise FlowStopped('狭路结果前缺少本局战斗HUD证明，未计完成。')
         f=self.flow;f.battle_active=False
-        original_deadline=getattr(f.session,'deadline',None)
-        deadline=min(end,f.now()+30,original_deadline if original_deadline is not None else end)
+        deadline=clamp_local_deadline(f,min(end,f.now()+30))
         transition_end=min(deadline,f.now()+15);unknown_end=None;attempted=set();last_rank=-1
         evidence=dict(name='玩法_narrow_result_steps',kind='postbattle_steps',
             acknowledged=[],outcome='unverified',settlement_confirmed=False)
@@ -506,13 +491,11 @@ class BattleFlow:
                     attempted.add(state)
                     def guard():
                         self.narrow_result_safe();ready();return 'safe'
-                    # The narrowed session deadline is only for this fresh
+                    # The narrowed local deadline is only for this fresh
                     # dispatch, including the final ready(True) check.
-                    f.session.deadline=min(deadline,transition_end)
-                    try:
+                    with local_deadline(f,min(deadline,transition_end),'狭路结果单步确认达到有界时限。'):
                         acted=f.act('narrow_'+state+'_continue',priority_guard=(guard,'safe'))
                         if not acted:raise FlowStopped('狭路结果新截图未授权继续，未重试。')
-                    finally:f.session.deadline=original_deadline
                     evidence['acknowledged'].append(state)
                     transition_end=min(deadline,f.now()+15);unknown_end=None
             elif state=='unknown':
@@ -523,9 +506,9 @@ class BattleFlow:
 
     def _readonly_settlement(self,task,end,classify,attempts,stale_attempts,error,battle_seen=False):
         """Permanently suspend this run's controls; only a new result can return."""
-        f=self.flow; started=f.now(); original_deadline=getattr(f.session,'deadline',None)
+        f=self.flow; started=f.now()
         arena_battle=task=='arena' and battle_seen
-        deadline=min(end,original_deadline if original_deadline is not None else end)
+        deadline=clamp_local_deadline(f,end)
         if not arena_battle:deadline=min(deadline,started+120)
         poll_seconds=max(0,deadline-started) if arena_battle else 120
         before=dict(attempts)
@@ -550,94 +533,93 @@ class BattleFlow:
                     raise FlowStopped('暂停控制后的结算或接力与危险证明冲突。')
                 ready()
             return state
-        f.session.deadline=deadline
         try:
-            for _ in range(int(poll_seconds/.35)+1):
-                state=current();now=f.now()
-                if task=='arena' and state in ('arena_chest','arena_chest_pending','arena_rank',
-                                               'arena_rank_animation','arena_revive_wait',
-                                               'settlement','relay'):
-                    acknowledgments=self._arena_results(deadline,battle_seen=battle_seen)
-                    evidence.update(settlement_confirmed=True,outcome='settlement',postbattle_acknowledgments=acknowledgments)
-                    return
-                if task=='narrow' and state in ('narrow_notice','narrow_progress','narrow_final'):
-                    acknowledgments=self._narrow_results(deadline,battle_seen=battle_seen)
-                    evidence.update(settlement_confirmed=True,outcome='settlement',postbattle_acknowledgments=acknowledgments)
-                    return
-                if task=='3v3' and state in ('3v3_result','settlement'):
-                    from .three_v_three_results import advance
-                    acknowledgments=advance(f,deadline,battle_seen=battle_seen)
-                    evidence.update(settlement_confirmed=True,outcome='settlement',postbattle_acknowledgments=acknowledgments)
-                    return
-                if state=='settlement':
-                    # Keep the existing receipt format, with a second full
-                    # current-frame classification and final deadline check.
-                    if current()!='settlement':
-                        raise FlowStopped('暂停控制后的结算新截图已变化，未保存回执。')
-                    if f.journal is None:raise FlowStopped('结算无法持久化，保留页面供人工确认。')
-                    ready()
-                    receipt=f.journal.record_receipt(task,f.image,'settlement')
-                    f.evidence.append(dict(name='玩法_'+task+'_settlement',success=True,
-                        kind='settlement',receipt=receipt))
-                    evidence.update(settlement_confirmed=True,outcome='settlement')
-                    return
-                if state in ('blocked','death','shop'):
-                    raise FlowStopped('暂停控制后出现危险页面，未发出后续动作。')
-                if task=='3v3' and (state in ('relay','3v3_spectator','3v3_spectator_loading') or relay_end is not None or spectating):
-                    if not battle_seen:raise FlowStopped('3v3接力或观战之前缺少本局战斗证明。')
-                    if relay_end is not None and now>=relay_end:
-                        raise FlowStopped('3v3接力等待超时，未发出动作。')
-                    if state=='relay' and not spectating:
-                        if relay_end is None:
-                            relay_end=min(deadline,now+30)
-                            f.evidence.append(dict(name='玩法_3v3_relay',kind='readonly_wait',success=True,deadline=relay_end))
+            with local_deadline(f,deadline,'暂停控制后达到有界结算时限。'):
+                for _ in range(int(poll_seconds/.35)+1):
+                    state=current();now=f.now()
+                    if task=='arena' and state in ('arena_chest','arena_chest_pending','arena_rank',
+                                                   'arena_rank_animation','arena_revive_wait',
+                                                   'settlement','relay'):
+                        acknowledgments=self._arena_results(deadline,battle_seen=battle_seen)
+                        evidence.update(settlement_confirmed=True,outcome='settlement',postbattle_acknowledgments=acknowledgments)
+                        return
+                    if task=='narrow' and state in ('narrow_notice','narrow_progress','narrow_final'):
+                        acknowledgments=self._narrow_results(deadline,battle_seen=battle_seen)
+                        evidence.update(settlement_confirmed=True,outcome='settlement',postbattle_acknowledgments=acknowledgments)
+                        return
+                    if task=='3v3' and state in ('3v3_result','settlement'):
+                        from .three_v_three_results import advance
+                        acknowledgments=advance(f,deadline,battle_seen=battle_seen)
+                        evidence.update(settlement_confirmed=True,outcome='settlement',postbattle_acknowledgments=acknowledgments)
+                        return
+                    if state=='settlement':
+                        # Keep the existing receipt format, with a second full
+                        # current-frame classification and final deadline check.
+                        if current()!='settlement':
+                            raise FlowStopped('暂停控制后的结算新截图已变化，未保存回执。')
+                        if f.journal is None:raise FlowStopped('结算无法持久化，保留页面供人工确认。')
+                        ready()
+                        receipt=f.journal.record_receipt(task,f.image,'settlement')
+                        f.evidence.append(dict(name='玩法_'+task+'_settlement',success=True,
+                            kind='settlement',receipt=receipt))
+                        evidence.update(settlement_confirmed=True,outcome='settlement')
+                        return
+                    if state in ('blocked','death','shop'):
+                        raise FlowStopped('暂停控制后出现危险页面，未发出后续动作。')
+                    if task=='3v3' and (state in ('relay','3v3_spectator','3v3_spectator_loading') or relay_end is not None or spectating):
+                        if not battle_seen:raise FlowStopped('3v3接力或观战之前缺少本局战斗证明。')
+                        if relay_end is not None and now>=relay_end:
+                            raise FlowStopped('3v3接力等待超时，未发出动作。')
+                        if state=='relay' and not spectating:
+                            if relay_end is None:
+                                relay_end=min(deadline,now+30)
+                                f.evidence.append(dict(name='玩法_3v3_relay',kind='readonly_wait',success=True,deadline=relay_end))
+                            unknown_end=None
+                        elif state=='3v3_spectator_loading':
+                            relay_end=min(relay_end if relay_end is not None else deadline,now+15)
+                            unknown_end=None
+                        elif state=='3v3_spectator':
+                            if not spectating:f.evidence.append(dict(name='玩法_3v3_spectator',kind='readonly_wait',success=True))
+                            spectating=True;relay_end=None;unknown_end=None
+                        elif state=='unknown':
+                            # The observed overview slides in after relay expiry.
+                            # This is read-only and cannot exceed the fixed relay
+                            # window; later unknown spectator pages keep 3 seconds.
+                            grace=8 if relay_end is not None and not spectating else 3
+                            unknown_end=unknown_end or min(deadline,now+grace)
+                            if now>=unknown_end:raise FlowStopped('3v3接力或观战后的未知画面超时。')
+                        else:raise FlowStopped('3v3接力或观战页面变化，未恢复战斗操作。')
+                        f.pause();continue
+                    if state=='relay':
+                        if task!='weekly_prepare':raise FlowStopped('暂停控制后出现接力选择，已停止。')
+                        relay_end=relay_end or min(deadline,now+30)
+                    if relay_end is not None:
+                        if now>=relay_end or state not in ('relay','transient','unknown'):
+                            raise FlowStopped('暂停控制后接力未在限定时间自行结算。')
+                    if state=='unknown':
+                        unknown_end=unknown_end or min(deadline,now+3)
+                        if now>=unknown_end:raise FlowStopped('暂停控制后未知画面超过短等待时限。')
+                    elif arena_battle and state=='arena_controls_wait':
+                        # Gray controls are a continuing known battle, read-only
+                        # until its original deadline; never resume gestures.
                         unknown_end=None
-                    elif state=='3v3_spectator_loading':
-                        relay_end=min(relay_end if relay_end is not None else deadline,now+15)
-                        unknown_end=None
-                    elif state=='3v3_spectator':
-                        if not spectating:f.evidence.append(dict(name='玩法_3v3_spectator',kind='readonly_wait',success=True))
-                        spectating=True;relay_end=None;unknown_end=None
-                    elif state=='unknown':
-                        # The observed overview slides in after relay expiry.
-                        # This is read-only and cannot exceed the fixed relay
-                        # window; later unknown spectator pages keep 3 seconds.
-                        grace=8 if relay_end is not None and not spectating else 3
-                        unknown_end=unknown_end or min(deadline,now+grace)
-                        if now>=unknown_end:raise FlowStopped('3v3接力或观战后的未知画面超时。')
-                    else:raise FlowStopped('3v3接力或观战页面变化，未恢复战斗操作。')
-                    f.pause();continue
-                if state=='relay':
-                    if task!='weekly_prepare':raise FlowStopped('暂停控制后出现接力选择，已停止。')
-                    relay_end=relay_end or min(deadline,now+30)
-                if relay_end is not None:
-                    if now>=relay_end or state not in ('relay','transient','unknown'):
-                        raise FlowStopped('暂停控制后接力未在限定时间自行结算。')
-                if state=='unknown':
-                    unknown_end=unknown_end or min(deadline,now+3)
-                    if now>=unknown_end:raise FlowStopped('暂停控制后未知画面超过短等待时限。')
-                elif arena_battle and state=='arena_controls_wait':
-                    # Gray controls are a continuing known battle, read-only
-                    # until its original deadline; never resume gestures.
-                    unknown_end=None
-                    transient_end=None
-                elif state in ('transient','arena_controls_wait'):
-                    transient_end=transient_end or min(deadline,now+45)
-                    if now>=transient_end:raise FlowStopped('暂停控制后过场等待超时。')
-                elif state=='combat':
-                    if arena_battle:unknown_end=None
-                    transient_end=None
-                elif state!='relay':
-                    raise FlowStopped('暂停控制后无法分类当前画面。')
-                f.pause()
-            raise FlowStopped('暂停控制后达到只读轮询上限。')
+                        transient_end=None
+                    elif state in ('transient','arena_controls_wait'):
+                        transient_end=transient_end or min(deadline,now+45)
+                        if now>=transient_end:raise FlowStopped('暂停控制后过场等待超时。')
+                    elif state=='combat':
+                        if arena_battle:unknown_end=None
+                        transient_end=None
+                    elif state!='relay':
+                        raise FlowStopped('暂停控制后无法分类当前画面。')
+                    f.pause()
+                raise FlowStopped('暂停控制后达到只读轮询上限。')
         except Exception as stopped:
             evidence.update(outcome='stopped',stop_reason=str(stopped))
             raise
         finally:
             evidence['actions_after_suspend']=sum(attempts.values())-sum(before.values())
             evidence['ended_at']=f.now()
-            f.session.deadline=original_deadline
 
     def _run(self, task, seconds=600, intro=(), map_name=None):
         f=self.flow; end=f.now()+seconds; transient_end=None; battle_seen=False
@@ -697,11 +679,9 @@ class BattleFlow:
                     # The acknowledged map entry can fade through black. Only
                     # wait here, inside both the entry and session deadlines;
                     # never classify a blank buffer or retry any start action.
-                    original_deadline=getattr(f.session,'deadline',None)
-                    limit=min(frame_end,entry_end,entry_blank_end if entry_blank_end is not None else end,
-                        original_deadline if original_deadline is not None else end)
-                    f.session.deadline=limit
-                    try:
+                    limit=clamp_local_deadline(f,min(frame_end,entry_end,
+                        entry_blank_end if entry_blank_end is not None else end))
+                    with local_deadline(f,limit,'入场画面超过等待时限：'+task):
                         if f.now()>=limit:raise FlowStopped('入场空白画面等待超时：'+task)
                         try:f.capture()
                         except BlankCapture:
@@ -713,7 +693,6 @@ class BattleFlow:
                         f.session.ready()
                         if f.now()>=limit:raise FlowStopped('入场画面超过等待时限：'+task)
                         frame_end=min(frame_end,limit)
-                    finally:f.session.deadline=original_deadline
                 else:f.capture()
             reuse_frame=False; state=classify(); now=f.now()
             if now>=end: raise FlowStopped('单局战斗达到有界时长，未确认结算。')
@@ -811,10 +790,8 @@ class BattleFlow:
                     # act() owns a separate new capture and all proof checks.
                     # Bound its final ready()/dispatch as well as classification;
                     # never change the original battle end or session deadline.
-                    original_deadline=getattr(f.session,'deadline',None)
-                    f.session.deadline=min(free_relay_resume_end,
-                        original_deadline if original_deadline is not None else end)
-                    try:
+                    relay_limit=clamp_local_deadline(f,free_relay_resume_end)
+                    with local_deadline(f,relay_limit,'免费接力动作前达到单局或恢复时限。'):
                         try:
                             acted=f.act('family_free_relay',('relay_selector',),
                                 text_guard=('family_free_relay_price','0'),
@@ -822,8 +799,6 @@ class BattleFlow:
                         except (MissingPreActionProof,StalePreAction) as error:
                             raise FlowStopped('免费接力的新截图证明不足或过期，未重试。') from error
                         if not acted: raise FlowStopped('免费接力页面已变化，未重试。')
-                    finally:
-                        f.session.deadline=original_deadline
                     free_relay_evidence['acknowledged']=True
                     continue
                 # The known selector can expire to settlement without a click.

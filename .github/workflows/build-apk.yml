@@ -1,0 +1,142 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional release tag (e.g. v0.4.0-refactor) to publish APKs to GitHub Releases"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python 3.10 (required by Chaquopy)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Export exact Python 3.10 path for Chaquopy
+        run: |
+          PY310="$(which python)"
+          echo "NINJA_BUILD_PYTHON=$PY310" >> "$GITHUB_ENV"
+          "$PY310" --version
+
+      - name: Install Python test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest numpy opencv-python-headless strenum pillow
+
+      - name: Ensure Android SDK 35 and Build Tools 35.0.0
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "Using Android SDK at: $SDK_ROOT"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Prepare vendor assets and verify anti-drift checks
+        run: |
+          python scripts/prepare_vendor.py
+          python scripts/prepare_vendor.py --check
+
+      - name: Run Python unit test suite
+        run: |
+          python -m pytest -m unit -q --tb=short
+
+      - name: Download and SHA-256 verify MaaFramework 5.12.2 Android native libraries
+        run: |
+          python scripts/prepare_android_native.py --download
+
+      - name: Prepare Android debug signing keystore
+        env:
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p .local/signing
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_B64" ]; then
+            printf '%s' "$ANDROID_DEBUG_KEYSTORE_B64" | base64 -d > .local/signing/debug.keystore
+            echo "Restored debug signing keystore from repository secret."
+          else
+            keytool -genkeypair \
+              -keystore .local/signing/debug.keystore \
+              -storepass android -keypass android \
+              -alias androiddebugkey \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA -keysize 2048 -validity 10000 -noprompt
+            echo "Generated ephemeral debug signing keystore."
+          fi
+
+      - name: Run Gradle offline verification, Java unit tests, dual-ABI APK build and lint
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:verifyOfflineInputs :app:testX86_64DebugUnitTest :app:assembleDebug :app:lintX86_64Debug --console=plain
+
+      - name: Prepare release artifacts and checksums
+        run: |
+          mkdir -p release-artifacts
+          cp app/build/outputs/apk/arm64/debug/app-arm64-debug.apk release-artifacts/
+          cp app/build/outputs/apk/x86_64/debug/app-x86_64-debug.apk release-artifacts/
+          (cd release-artifacts && sha256sum app-arm64-debug.apk app-x86_64-debug.apk > SHA256SUMS.txt)
+          cat release-artifacts/SHA256SUMS.txt
+
+      - name: Upload APK build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ninja-daily-apks
+          path: |
+            release-artifacts/app-arm64-debug.apk
+            release-artifacts/app-x86_64-debug.apk
+            release-artifacts/SHA256SUMS.txt
+            app/build/reports/lint-results-x86_64Debug.html
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" \
+              release-artifacts/app-arm64-debug.apk \
+              release-artifacts/app-x86_64-debug.apk \
+              release-artifacts/SHA256SUMS.txt \
+              --clobber
+          else
+            gh release create "$TAG_NAME" \
+              release-artifacts/app-arm64-debug.apk \
+              release-artifacts/app-x86_64-debug.apk \
+              release-artifacts/SHA256SUMS.txt \
+              --title "忍者日常助手 $TAG_NAME" \
+              --notes-file - <<'EOF'
+          ## 忍者日常助手（Phase 0–3 重构版）
+
+          - `app-arm64-debug.apk`：适用于 Android 真机（arm64-v8a）
+          - `app-x86_64-debug.apk`：适用于 MuMu 等 x86_64 模拟器
+          - `SHA256SUMS.txt`：安装包 SHA-256 校验值
+
+          > 已在 CI 自动通过全量 Python 单元测试（`pytest -m unit`）、`prepare_vendor.py --check`、Gradle `verifyOfflineInputs`、Java 单元测试与 Android Lint 检查。
+          EOF
+          fi

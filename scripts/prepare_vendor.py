@@ -29,7 +29,7 @@ PIPELINES = ['免费召唤','领取饭团','领取邮件','忍阶任务','领取
 
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    path.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\n')
 
 def copy(source,target):
     target.parent.mkdir(parents=True,exist_ok=True)
@@ -324,7 +324,7 @@ def curate(source,vendor):
         copy(matches[0],vendor/'resource/image'/name)
     for path in sorted((source/'assets/MaaCommonAssets/OCR/ppocr_v5/zh_cn').iterdir()):
         if path.is_file(): copy(path,vendor/'resource/model/ocr'/path.name)
-    (vendor/'callbacks.py').write_text(curated_callbacks(source),encoding='utf-8')
+    (vendor/'callbacks.py').write_text(curated_callbacks(source),encoding='utf-8',newline='\n')
     write_json(vendor/'provenance.json',dict(project='MR3A',
         source='https://github.com/originalsage/MR3A',commit=COMMIT,license='MIT',
         changes=['Curated 10 original pipeline files plus explicit local closed graphs and referenced images',
@@ -340,30 +340,308 @@ def curate(source,vendor):
         files={str(p.relative_to(vendor)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest()
                for p in sorted(vendor.rglob('*')) if p.is_file() and p.name!='provenance.json'}))
 
+def _generated_local_graphs(source):
+    return dict(
+        free_graphs(source),
+        **resource_graphs(source),
+        **gameplay_graphs(source),
+        **pve_graphs(source),
+        **shop_graphs(source),
+        **duel_daily_graphs(),
+        **family_blessing_graphs(),
+        **arena_daily_graphs(),
+        **arena_rank_graphs(),
+    )
+
+
+def _json_bytes(value):
+    return (json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+
+
+def transform_pipeline_graph(graph, protected):
+    out = deepcopy(graph)
+    for name in list(out):
+        if name in protected:
+            out[name].update(deepcopy(protected[name]))
+        if name.startswith('领取奖励_') and name not in {'领取奖励_领取邮件', '领取奖励_忍阶任务', '领取奖励_领取战令'}:
+            out[name].update(enabled=False, next=[])
+    if '确定碎片' in out:
+        for name in ('小屋取消继续修炼', '小屋继续修炼提示', '小屋继续修炼取消字样'):
+            out[name] = deepcopy(protected[name])
+    if 'back' in out:
+        for name in ('收起悬赏邀请', '悬赏邀请标题', '悬赏邀请来自好友', '悬赏邀请白色收起标签', '悬赏邀请黑色上箭头'):
+            out[name] = deepcopy(protected[name])
+    return out
+
+
+def compute_payload_digest(target):
+    digest = hashlib.sha256()
+    for path in sorted(target.rglob('*'), key=lambda p: p.relative_to(target).as_posix()):
+        if path.is_file() and 'logs' not in path.relative_to(target).parts:
+            digest.update(path.relative_to(target).as_posix().encode('utf-8') + b'\0')
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def _registered_callbacks(vendor):
+    actions = set()
+    recos = set()
+    cb_path = ROOT / 'app/src/main/python/ninja_daily/callbacks.py'
+    if cb_path.is_file():
+        tree = ast.parse(cb_path.read_text('utf-8'))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                if node.func.attr == 'register_custom_action' and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                    actions.add(node.args[0].value)
+                elif node.func.attr == 'register_custom_recognition' and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                    recos.add(node.args[0].value)
+    upstream_cb = vendor / 'callbacks.py'
+    if upstream_cb.is_file():
+        tree = ast.parse(upstream_cb.read_text('utf-8'))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                if node.func.attr == 'custom_action' and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                    actions.add(node.args[0].value)
+                elif node.func.attr == 'custom_recognition' and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                    recos.add(node.args[0].value)
+    return actions, recos
+
+
+def _check_provenance(root_dir, label, errors):
+    manifest_path = root_dir / 'provenance.json'
+    if not manifest_path.is_file():
+        errors.append(f'{label}: missing provenance.json')
+        return None
+    manifest = json.loads(manifest_path.read_text('utf-8'))
+    files = manifest.get('files', {})
+    actual = {
+        str(p.relative_to(root_dir)).replace('\\', '/'): p
+        for p in sorted(root_dir.rglob('*'))
+        if p.is_file() and p.name != 'provenance.json' and '__pycache__' not in p.parts and p.suffix != '.pyc'
+    }
+    for rel, expected_digest in sorted(files.items()):
+        path = root_dir / rel
+        if not path.is_file():
+            errors.append(f'{label}: missing manifested file {rel}')
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != expected_digest:
+            errors.append(f'{label}: hash mismatch for {rel}')
+    for extra in sorted(set(actual) - set(files)):
+        errors.append(f'{label}: unmanifested extra file {extra}')
+    return manifest
+
+
+def check_vendor(vendor, *, source=None, check_staging=True):
+    """Read-only two-stage drift and integrity checker. Writes nothing to disk."""
+    errors = []
+    _check_provenance(vendor, 'vendor/mr3a', errors)
+    bindings = ROOT / 'vendor/maafw'
+    if not bindings.is_dir():
+        errors.append('vendor/maafw: missing checked-in MaaFramework bindings directory')
+    else:
+        _check_provenance(bindings, 'vendor/maafw', errors)
+
+    # Stage 1A: standalone source-free generators (ALWAYS verified even without --source)
+    standalone = dict(
+        duel_daily_graphs(),
+        **family_blessing_graphs(),
+        **arena_daily_graphs(),
+        **arena_rank_graphs(),
+    )
+    for name, expected_graph in sorted(standalone.items()):
+        disk_path = vendor / 'resource/pipeline' / (name + '.json')
+        if not disk_path.is_file():
+            errors.append(f'generator drift: missing checked-in standalone pipeline {name}.json')
+            continue
+        actual_graph = json.loads(disk_path.read_text('utf-8'))
+        if actual_graph != expected_graph:
+            errors.append(f'generator drift: vendor/mr3a/resource/pipeline/{name}.json differs from standalone generator')
+
+    # Stage 1B: upstream-derived generators vs checked-in vendor/mr3a (when --source provided)
+    if source is not None:
+        if source.name != 'MR3A-' + COMMIT:
+            errors.append(f'source: unexpected directory name {source.name} (expected MR3A-{COMMIT})')
+        elif not source.is_dir():
+            errors.append(f'source: directory does not exist: {source}')
+        else:
+            generated = _generated_local_graphs(source)
+            for name, expected_graph in sorted(generated.items()):
+                disk_path = vendor / 'resource/pipeline' / (name + '.json')
+                if not disk_path.is_file():
+                    errors.append(f'generator drift: missing checked-in pipeline {name}.json')
+                    continue
+                actual_graph = json.loads(disk_path.read_text('utf-8'))
+                if actual_graph != expected_graph:
+                    errors.append(f'generator drift: vendor/mr3a/resource/pipeline/{name}.json differs from generator')
+            expected_cb = curated_callbacks(source)
+            cb_disk = vendor / 'callbacks.py'
+            if not cb_disk.is_file() or cb_disk.read_text('utf-8') != expected_cb:
+                errors.append('generator drift: vendor/mr3a/callbacks.py differs from curated_callbacks(source)')
+
+    # Graph structural integrity on the exact post-guard_overrides merged graph
+    python_src = str(ROOT / 'app/src/main/python')
+    if python_src not in sys.path:
+        sys.path.insert(0, python_src)
+    from ninja_daily.policy import guard_overrides, prepare_task
+
+    protected = guard_overrides({})
+    merged = {}
+    node_origin = {}
+    staged_pipelines = {}
+    local_pipeline_names = {
+        '启动游戏', '老板娘问答', '预算资源', '日常试炼', '扩展玩法', '公共周常',
+        '预算商店', '决斗每日目标', '家族免费祈福', '竞技场挑战目标', '竞技场排名奖励',
+    }
+    pipeline_dir = vendor / 'resource/pipeline'
+    for path in sorted(pipeline_dir.glob('*.json')):
+        raw_graph = json.loads(path.read_text('utf-8'))
+        graph = transform_pipeline_graph(raw_graph, protected)
+        staged_pipelines[path.name] = graph
+        for node_name, node_val in graph.items():
+            if node_name in node_origin:
+                errors.append(f'duplicate node across pipelines: {node_name} in {node_origin[node_name]} and {path.name}')
+            else:
+                node_origin[node_name] = path.name
+                merged[node_name] = node_val
+
+    image_dir = vendor / 'resource/image'
+    reg_actions, reg_recos = _registered_callbacks(vendor)
+    for fname, graph in sorted(staged_pipelines.items()):
+        is_local = fname.removesuffix('.json') in local_pipeline_names
+        for node_name, node_val in graph.items():
+            if not isinstance(node_val, dict):
+                continue
+            reco = node_val.get('recognition')
+            if isinstance(reco, dict):
+                param = reco.get('param', {}) if isinstance(reco.get('param'), dict) else {}
+                for list_key in ('all_of', 'any_of'):
+                    refs = param.get(list_key)
+                    if isinstance(refs, list):
+                        for ref in refs:
+                            if isinstance(ref, str) and ref not in merged:
+                                errors.append(f'dangling {list_key} reference: {fname}:{node_name} -> {ref}')
+                tpl = param.get('template')
+                tpl_list = [tpl] if isinstance(tpl, str) else (tpl if isinstance(tpl, list) else [])
+                for item in tpl_list:
+                    if isinstance(item, str) and not (image_dir / item).is_file():
+                        errors.append(f'missing template image: {fname}:{node_name} -> {item}')
+                if is_local and reco.get('type') == 'Custom':
+                    cr = param.get('custom_recognition')
+                    if cr not in reg_recos:
+                        errors.append(f'unregistered custom_recognition: {fname}:{node_name} -> {cr}')
+            act = node_val.get('action')
+            if is_local and isinstance(act, dict) and act.get('type') == 'Custom':
+                param = act.get('param', {}) if isinstance(act.get('param'), dict) else {}
+                ca = param.get('custom_action')
+                if ca not in reg_actions:
+                    errors.append(f'unregistered custom_action: {fname}:{node_name} -> {ca}')
+            if node_val.get('enabled') is not False:
+                for edge_key in ('next', 'on_error'):
+                    edges = node_val.get(edge_key, [])
+                    if isinstance(edges, str):
+                        edges = [edges]
+                    if isinstance(edges, list):
+                        for edge in edges:
+                            raw_ref = edge.get('name') if isinstance(edge, dict) else edge
+                            if not isinstance(raw_ref, str):
+                                continue
+                            clean_ref = raw_ref
+                            while clean_ref.startswith('[') and ']' in clean_ref:
+                                clean_ref = clean_ref.split(']', 1)[1]
+                            if clean_ref not in merged:
+                                errors.append(f'dangling {edge_key} edge: {fname}:{node_name} -> {raw_ref}')
+
+    # Verify runtime WindHammerShopFlow overrides target real entry nodes and registered callback
+    for option_val in ('风锤 ×3（6000忍币）', '雷锤 ×3（6000忍币）'):
+        try:
+            item = prepare_task(vendor, 'shop', {'购买方式': option_val}, {'coins': 6000})
+            entry = item['entry']
+            if entry not in merged:
+                errors.append(f'runtime shop override entry missing from merged graph: {entry}')
+            ca = item['overrides'].get(entry, {}).get('action', {}).get('param', {}).get('custom_action')
+            if ca != 'WindHammerShopFlow' or ca not in reg_actions:
+                errors.append(f'runtime shop override callback invalid for {option_val}: {ca}')
+        except Exception as exc:
+            errors.append(f'runtime shop override check failed for {option_val}: {exc}')
+
+    # Stage 2: checked-in vendor vs staging app/src/main/assets/mr3a and bindings
+    if check_staging:
+        target = ROOT / 'app/src/main/assets/mr3a'
+        if not target.is_dir():
+            errors.append('staging missing: app/src/main/assets/mr3a (run scripts/prepare_vendor.py)')
+        else:
+            expected_staged = {}
+            for path in sorted(vendor.rglob('*')):
+                if path.is_file() and path.name != 'callbacks.py':
+                    rel = path.relative_to(vendor).as_posix()
+                    if rel.startswith('resource/pipeline/') and path.name in staged_pipelines:
+                        expected_staged[rel] = hashlib.sha256(_json_bytes(staged_pipelines[path.name])).hexdigest()
+                    else:
+                        expected_staged[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
+            if bindings.exists():
+                for path in bindings.glob('*.md'):
+                    expected_staged['licenses/' + path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+            actual_staged = {
+                p.relative_to(target).as_posix(): p
+                for p in sorted(target.rglob('*'))
+                if p.is_file() and 'logs' not in p.relative_to(target).parts
+            }
+            for rel, exp_hash in sorted(expected_staged.items()):
+                if rel not in actual_staged:
+                    errors.append(f'staging drift: missing {rel}')
+                elif hashlib.sha256(actual_staged[rel].read_bytes()).hexdigest() != exp_hash:
+                    errors.append(f'staging drift: content mismatch {rel}')
+            for extra in sorted(set(actual_staged) - set(expected_staged)):
+                errors.append(f'staging drift: stale extra file {extra}')
+            sha_file = target.parent / 'mr3a-payload.sha256'
+            expected_payload_sha = compute_payload_digest(target)
+            if not sha_file.is_file() or sha_file.read_text('ascii').strip() != expected_payload_sha:
+                errors.append('staging drift: app/src/main/assets/mr3a-payload.sha256 mismatch')
+
+        upstream_dst = ROOT / 'app/src/main/python/ninja_daily/upstream_callbacks.py'
+        if not upstream_dst.is_file() or upstream_dst.read_bytes() != (vendor / 'callbacks.py').read_bytes():
+            errors.append('staging drift: app/src/main/python/ninja_daily/upstream_callbacks.py mismatch')
+
+        if bindings.is_dir():
+            maa_dst_root = ROOT / 'app/src/main/python/maa'
+            expected_maa = {
+                p.relative_to(bindings / 'maa').as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in sorted((bindings / 'maa').rglob('*.py'))
+            }
+            actual_maa = (
+                {p.relative_to(maa_dst_root).as_posix(): p for p in sorted(maa_dst_root.rglob('*.py'))}
+                if maa_dst_root.is_dir() else {}
+            )
+            for rel, exp_hash in sorted(expected_maa.items()):
+                if rel not in actual_maa:
+                    errors.append(f'staging drift: missing maa/{rel}')
+                elif hashlib.sha256(actual_maa[rel].read_bytes()).hexdigest() != exp_hash:
+                    errors.append(f'staging drift: content mismatch maa/{rel}')
+            for extra in sorted(set(actual_maa) - set(expected_maa)):
+                errors.append(f'staging drift: stale extra maa/{extra}')
+
+    return errors
+
+
 def prepare(vendor):
     manifest=json.loads((vendor/'provenance.json').read_text('utf-8'))
     for name,digest in manifest['files'].items():
         if hashlib.sha256((vendor/name).read_bytes()).hexdigest()!=digest: raise ValueError('Vendor hash mismatch: '+name)
     target=ROOT/'app/src/main/assets/mr3a'
+    expected_paths=set()
     for path in sorted(vendor.rglob('*')):
-        if path.is_file() and path.name!='callbacks.py': copy(path,target/path.relative_to(vendor))
+        if path.is_file() and path.name!='callbacks.py':
+            rel=path.relative_to(vendor)
+            expected_paths.add(rel.as_posix())
+            copy(path,target/rel)
     # Maa validates the entire imported graph before per-task overrides. Remove the
     # aggregate's unavailable branches at preparation, preserving originals in vendor.
-    sys.path.insert(0,str(ROOT/'app/src/main/python'))
+    python_src=str(ROOT/'app/src/main/python')
+    if python_src not in sys.path:
+        sys.path.insert(0,python_src)
     from ninja_daily.policy import guard_overrides
+    protected=guard_overrides({})
     for path in sorted((target/'resource/pipeline').glob('*.json')):
-        graph=json.loads(path.read_text('utf-8'))
-        protected=guard_overrides({})
-        for name in list(graph):
-            if name in protected: graph[name].update(protected[name])
-            if name.startswith('领取奖励_') and name not in {'领取奖励_领取邮件','领取奖励_忍阶任务','领取奖励_领取战令'}:
-                graph[name].update(enabled=False,next=[])
-        if '确定碎片' in graph:
-            for name in ('小屋取消继续修炼','小屋继续修炼提示','小屋继续修炼取消字样'):
-                graph[name]=protected[name]
-        if 'back' in graph:
-            for name in ('收起悬赏邀请','悬赏邀请标题','悬赏邀请来自好友','悬赏邀请白色收起标签','悬赏邀请黑色上箭头'):
-                graph[name]=protected[name]
+        graph=transform_pipeline_graph(json.loads(path.read_text('utf-8')),protected)
         write_json(path,graph)
     copy(vendor/'callbacks.py', ROOT/'app/src/main/python/ninja_daily/upstream_callbacks.py')
     bindings=ROOT/'vendor/maafw'
@@ -374,20 +652,35 @@ def prepare(vendor):
                 raise ValueError('Maa binding hash mismatch: '+name)
         for path in sorted((bindings/'maa').rglob('*.py')):
             copy(path,ROOT/'app/src/main/python/maa'/path.relative_to(bindings/'maa'))
-        for path in bindings.glob('*.md'): copy(path,target/'licenses'/path.name)
+        for path in bindings.glob('*.md'):
+            expected_paths.add('licenses/'+path.name)
+            copy(path,target/'licenses'/path.name)
+    # Remove any stale staged files (preserving logs/) so payload identity never drifts.
+    if target.is_dir():
+        for path in sorted(target.rglob('*')):
+            if path.is_file() and 'logs' not in path.relative_to(target).parts:
+                if path.relative_to(target).as_posix() not in expected_paths:
+                    path.unlink()
     # Bind Android's private extraction cache to the exact shipped resource tree.
-    digest=hashlib.sha256()
-    for path in sorted(target.rglob('*'),key=lambda p:p.relative_to(target).as_posix()):
-        if path.is_file() and 'logs' not in path.relative_to(target).parts:
-            digest.update(path.relative_to(target).as_posix().encode('utf-8')+b'\0')
-            digest.update(hashlib.sha256(path.read_bytes()).digest())
-    (target.parent/'mr3a-payload.sha256').write_text(digest.hexdigest()+'\n',encoding='ascii')
+    (target.parent/'mr3a-payload.sha256').write_text(compute_payload_digest(target)+'\n',encoding='ascii',newline='\n')
     print('Prepared',len(manifest['files']),'verified MR3A files')
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(); parser.add_argument('--source',type=Path)
-    parser.add_argument('--maa',type=Path); args=parser.parse_args()
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--source',type=Path)
+    parser.add_argument('--maa',type=Path)
+    parser.add_argument('--check',action='store_true',help='Read-only drift and graph integrity verification')
+    parser.add_argument('--vendor-only',action='store_true',help='With --check, skip ignored staging directory checks')
+    args=parser.parse_args()
     vendor=ROOT/'vendor/mr3a'
+    if args.check:
+        issues=check_vendor(vendor,source=args.source,check_staging=not args.vendor_only)
+        if issues:
+            for issue in issues:
+                print('ERROR:',issue,file=sys.stderr)
+            sys.exit(1)
+        print('OK: vendor manifests, graph integrity' + (' and staging payload' if not args.vendor_only else '') + ' verified')
+        sys.exit(0)
     if args.source: curate(args.source,vendor)
     if args.maa:
         for path in sorted(args.maa.rglob('*.py')):

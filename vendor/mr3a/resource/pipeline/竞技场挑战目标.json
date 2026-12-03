@@ -3442,5 +3442,1013 @@
     "timeout": 1000,
     "pre_delay": 0,
     "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          902,
+          180,
+          145,
+          28
+        ],
+        "expected": [
+          "^(?:金币收集|武器大师|击杀BOSS|击杀怪物|忍术达人|勤学苦练)$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_goal": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          900,
+          210,
+          235,
+          29
+        ],
+        "expected": [
+          "^(?:拾取\\s*[1-9]\\d{0,5}\\s*个\\s*忍币|释放\\s*[1-9]\\d{0,5}\\s*次\\s*武器技能|消灭\\s*[1-9]\\d{0,5}\\s*个\\s*BOSS|消灭\\s*[1-9]\\d{0,5}\\s*只\\s*怪物|释放\\s*[1-9]\\d{0,5}\\s*次\\s*忍术|累计得分达到\\s*[1-9]\\d{0,4}\\s*万)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          927,
+          237,
+          185,
+          26
+        ],
+        "expected": [
+          "^\\d{1,9}\\s*/\\s*\\d{1,9}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_active_arrow": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1103,
+          180,
+          38,
+          36
+        ],
+        "lower": [
+          [
+            150,
+            140,
+            70
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            190
+          ]
+        ],
+        "count": 170,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_active_bright": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1153,
+          182,
+          14,
+          77
+        ],
+        "lower": [
+          [
+            170,
+            195,
+            215
+          ]
+        ],
+        "upper": [
+          [
+            205,
+            232,
+            250
+          ]
+        ],
+        "count": 1000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_full_bar": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1080,
+          240,
+          42,
+          15
+        ],
+        "lower": [
+          [
+            210,
+            160,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            230,
+            100
+          ]
+        ],
+        "count": 400,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_reward_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1166,
+          244,
+          80,
+          23
+        ],
+        "expected": [
+          "^[xX×]\\s*[1-9]\\d{0,5}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_active_tier": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_daily_slot0_reward_amount",
+          "玩法_arena_daily_slot0_active_bright"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_claimable_tier": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_daily_slot0_reward_amount",
+          "玩法_arena_daily_slot0_full_bar"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_stamp_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1133,
+          203,
+          117,
+          59
+        ],
+        "expected": [
+          "^已完成$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_stamp_red": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1137,
+          211,
+          108,
+          41
+        ],
+        "lower": [
+          [
+            130,
+            20,
+            20
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            130,
+            130
+          ]
+        ],
+        "count": 600,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot0_terminal": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_daily_slot0_stamp_red",
+          "玩法_arena_daily_slot0_stamp_text"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          902,
+          272,
+          145,
+          28
+        ],
+        "expected": [
+          "^(?:金币收集|武器大师|击杀BOSS|击杀怪物|忍术达人|勤学苦练)$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_goal": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          900,
+          302,
+          235,
+          29
+        ],
+        "expected": [
+          "^(?:拾取\\s*[1-9]\\d{0,5}\\s*个\\s*忍币|释放\\s*[1-9]\\d{0,5}\\s*次\\s*武器技能|消灭\\s*[1-9]\\d{0,5}\\s*个\\s*BOSS|消灭\\s*[1-9]\\d{0,5}\\s*只\\s*怪物|释放\\s*[1-9]\\d{0,5}\\s*次\\s*忍术|累计得分达到\\s*[1-9]\\d{0,4}\\s*万)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          927,
+          329,
+          185,
+          26
+        ],
+        "expected": [
+          "^\\d{1,9}\\s*/\\s*\\d{1,9}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_active_arrow": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1103,
+          272,
+          38,
+          36
+        ],
+        "lower": [
+          [
+            150,
+            140,
+            70
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            190
+          ]
+        ],
+        "count": 170,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_active_bright": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1153,
+          274,
+          14,
+          77
+        ],
+        "lower": [
+          [
+            170,
+            195,
+            215
+          ]
+        ],
+        "upper": [
+          [
+            205,
+            232,
+            250
+          ]
+        ],
+        "count": 1000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_full_bar": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1080,
+          332,
+          42,
+          15
+        ],
+        "lower": [
+          [
+            210,
+            160,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            230,
+            100
+          ]
+        ],
+        "count": 400,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_reward_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1166,
+          336,
+          80,
+          23
+        ],
+        "expected": [
+          "^[xX×]\\s*[1-9]\\d{0,5}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_active_tier": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_daily_slot1_reward_amount",
+          "玩法_arena_daily_slot1_active_bright"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_claimable_tier": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_daily_slot1_reward_amount",
+          "玩法_arena_daily_slot1_full_bar"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_stamp_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1133,
+          295,
+          117,
+          59
+        ],
+        "expected": [
+          "^已完成$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_stamp_red": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1137,
+          303,
+          108,
+          41
+        ],
+        "lower": [
+          [
+            130,
+            20,
+            20
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            130,
+            130
+          ]
+        ],
+        "count": 600,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot1_terminal": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_daily_slot1_stamp_red",
+          "玩法_arena_daily_slot1_stamp_text"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_title": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          902,
+          365,
+          145,
+          28
+        ],
+        "expected": [
+          "^(?:金币收集|武器大师|击杀BOSS|击杀怪物|忍术达人|勤学苦练)$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_goal": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          900,
+          395,
+          235,
+          29
+        ],
+        "expected": [
+          "^(?:拾取\\s*[1-9]\\d{0,5}\\s*个\\s*忍币|释放\\s*[1-9]\\d{0,5}\\s*次\\s*武器技能|消灭\\s*[1-9]\\d{0,5}\\s*个\\s*BOSS|消灭\\s*[1-9]\\d{0,5}\\s*只\\s*怪物|释放\\s*[1-9]\\d{0,5}\\s*次\\s*忍术|累计得分达到\\s*[1-9]\\d{0,4}\\s*万)$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_value": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          927,
+          422,
+          185,
+          26
+        ],
+        "expected": [
+          "^\\d{1,9}\\s*/\\s*\\d{1,9}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_active_arrow": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1103,
+          365,
+          38,
+          36
+        ],
+        "lower": [
+          [
+            150,
+            140,
+            70
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            255,
+            190
+          ]
+        ],
+        "count": 170,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_active_bright": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1153,
+          367,
+          14,
+          77
+        ],
+        "lower": [
+          [
+            170,
+            195,
+            215
+          ]
+        ],
+        "upper": [
+          [
+            205,
+            232,
+            250
+          ]
+        ],
+        "count": 1000,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_full_bar": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1080,
+          425,
+          42,
+          15
+        ],
+        "lower": [
+          [
+            210,
+            160,
+            0
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            230,
+            100
+          ]
+        ],
+        "count": 400,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_reward_amount": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1166,
+          429,
+          80,
+          23
+        ],
+        "expected": [
+          "^[xX×]\\s*[1-9]\\d{0,5}$"
+        ],
+        "threshold": 0.8,
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_active_tier": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_daily_slot2_reward_amount",
+          "玩法_arena_daily_slot2_active_bright"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_claimable_tier": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_daily_slot2_reward_amount",
+          "玩法_arena_daily_slot2_full_bar"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_stamp_text": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          1133,
+          388,
+          117,
+          59
+        ],
+        "expected": [
+          "^已完成$"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_stamp_red": {
+    "recognition": {
+      "type": "ColorMatch",
+      "param": {
+        "roi": [
+          1137,
+          396,
+          108,
+          41
+        ],
+        "lower": [
+          [
+            130,
+            20,
+            20
+          ]
+        ],
+        "upper": [
+          [
+            255,
+            130,
+            130
+          ]
+        ],
+        "count": 600,
+        "connected": false
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_arena_daily_slot2_terminal": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_arena_daily_slot2_stamp_red",
+          "玩法_arena_daily_slot2_stamp_text"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
   }
 }

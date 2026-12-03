@@ -59,7 +59,7 @@ def runner(extra=None,count=4,initial='home'):
     trans=base_transitions(); trans.update(extra or {}); session=SceneSession(scenes(count),trans); session.scene=initial
     def recognize(name,image):
         short=name.removeprefix('日常试炼_')
-        if short not in session.scenes[image]: return None
+        if short not in session.scenes[image]: return SimpleNamespace(hit=False,box=None)
         return SimpleNamespace(hit=True,box=BOXES.get(short,(10,100,30,30)))
     return session,DailyTrialFlow(session,recognize,pause=lambda:None)
 
@@ -493,6 +493,85 @@ def test_treasure_noop_swipe_is_incomplete_and_alternate_panel_entry_is_found():
     session,flow=runner({('gathering','swipe_right'):'right',('right','swipe_left'):'left',('left','back'):'home'})
     session.scenes['right'].add('treasure_entry')
     assert flow.run_treasure()['available'] is True
+
+def test_treasure_detects_entry_on_final_left_endpoint_frame():
+    session,flow=runner({('gathering','swipe_right'):'right',('right','swipe_left'):'left',('left','back'):'home'})
+    session.scenes['left'].add('treasure_entry')
+    result=flow.run_treasure()
+    assert result['state']=='checked_unverified' and result['available'] is True and session.scene=='home'
+
+def test_treasure_intermediate_frame_checks_endpoint_and_entry_at_most_once():
+    extra={
+        ('gathering','swipe_right'):'mid_right',
+        ('mid_right','swipe_right'):'right',
+        ('right','swipe_left'):'mid_left',
+        ('mid_left','swipe_left'):'left',
+        ('left','back'):'home',
+    }
+    session,flow=runner(extra)
+    session.scenes['mid_right']={'gathering','back'}
+    session.scenes['mid_left']={'gathering','back'}
+    counts={}
+    original=flow.recognize
+    def spy(name,image):
+        counts[(image,name)]=counts.get((image,name),0)+1
+        return original(name,image)
+    flow.recognize=spy
+    result=flow.run_treasure()
+    assert result['state']=='checked_unverified' and result['available'] is False
+    for frame in ('mid_right','right','mid_left','left'):
+        assert counts.get((frame,'日常试炼_treasure_entry'),0)==1
+        assert counts.get((frame,'日常试炼_right_endpoint'),0)<=1
+        assert counts.get((frame,'日常试炼_left_endpoint'),0)<=1
+
+@pytest.mark.parametrize('bad_result',[None, SimpleNamespace(hit=None,box=None), SimpleNamespace(hit=1,box=None), SimpleNamespace(hit='false',box=None)])
+def test_unexecuted_or_invalid_guard_recognition_blocks_all_gestures(bad_result):
+    session,flow=runner({('gathering','swipe_right'):'right',('right','swipe_left'):'left',('left','back'):'home'})
+    original=flow.recognize
+    def broken_guard(name,image):
+        if name=='日常试炼_friend_overlay': return bad_result
+        return original(name,image)
+    flow.recognize=broken_guard
+    with pytest.raises(RuntimeError,match='日常试炼识别未能执行：friend_overlay'):
+        flow.run_treasure()
+    assert session.calls==[] and '日常试炼识别未能执行' in session.failure
+
+def test_trial_action_rejects_unknown_task_without_gestures(monkeypatch):
+    import sys, types
+    import ninja_daily
+    from ninja_daily import callbacks
+    class FakeCustomAction:
+        class RunResult:
+            def __init__(self,success): self.success=success
+        def __init__(self): pass
+    class FakeCustomRecognition:
+        class AnalyzeResult:
+            def __init__(self,box,detail): self.box=box; self.detail=detail
+        def __init__(self): pass
+    fake_ca=types.SimpleNamespace(CustomAction=FakeCustomAction)
+    fake_cr=types.SimpleNamespace(CustomRecognition=FakeCustomRecognition)
+    fake_upstream=types.SimpleNamespace(Count=types.SimpleNamespace(reset_count=lambda:None))
+    maa_pkg=types.ModuleType('maa'); maa_pkg.__path__=[]
+    monkeypatch.setitem(sys.modules,'maa',maa_pkg)
+    monkeypatch.setitem(sys.modules,'maa.custom_action',fake_ca)
+    monkeypatch.setitem(sys.modules,'maa.custom_recognition',fake_cr)
+    monkeypatch.setitem(sys.modules,'maa.define',types.SimpleNamespace(OCRResult=object))
+    monkeypatch.setitem(sys.modules,'maa.pipeline',types.SimpleNamespace(JOCR=object))
+    from mr3a_registry import Registry
+    monkeypatch.setitem(Registry.recognitions,'Count',lambda:SimpleNamespace())
+    monkeypatch.setitem(Registry.actions,'ResetCount',lambda:SimpleNamespace())
+    monkeypatch.setitem(sys.modules,'ninja_daily.upstream_callbacks',fake_upstream)
+    monkeypatch.setattr(ninja_daily,'upstream_callbacks',fake_upstream,raising=False)
+    actions={}
+    class FakeResource:
+        def register_custom_recognition(self,name,inst): return True
+        def register_custom_action(self,name,inst): actions[name]=inst; return True
+    session=SceneSession(scenes(),base_transitions())
+    callbacks.register_callbacks(FakeResource(),session,ROOT,None,None)
+    ctx=SimpleNamespace(run_recognition=lambda *a,**kw: SimpleNamespace(hit=False,box=None))
+    res=actions['DailyTrialFlow'].run(ctx,SimpleNamespace(custom_action_param='{"task":"unknown_mode"}'))
+    assert res.success is False
+    assert session.calls==[] and '未知日常试炼任务' in session.failure
 
 def test_stop_before_join_never_dispatches_join():
     session,flow=runner({('lobby','refresh'):'list'})

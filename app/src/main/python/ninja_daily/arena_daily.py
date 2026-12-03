@@ -6,7 +6,7 @@ import hashlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from .visual_flow import FlowStopped, MissingProof, MissingPreActionProof, StalePreAction
+from .visual_flow import FlowStopped, MissingProof, MissingPreActionProof, RecognizerScope, StalePreAction, clamp_local_deadline, local_deadline
 
 
 ROWS = {
@@ -81,12 +81,97 @@ def _target(ident, match):
     return int(match[1]) * (10000 if ident == 'score' else 1)
 
 
+_TITLE_TO_IDENT = {title: ident for ident, (title, _) in ROW_TYPES.items()}
+_STANDARD_SLOT_TYPES = (('coins', 'ninjutsu'), ('weapon', 'score'), ('boss', 'monsters'))
+
+
+def _pinned_row_states(flow, ident, current, target):
+    active = _state_hit(flow, ident + '_active')
+    terminal = _state_hit(flow, ident + '_terminal')
+    if ident == 'weapon' and target == 16:
+        active = active or _state_hit(flow, 'weapon_tier16_active')
+    if ident == 'score' and target == 35000000:
+        active = active or _state_hit(flow, 'score_tier3500_active')
+    if ident == 'score' and target == 20000000:
+        active = active or _state_hit(flow, 'score_tier2000_active')
+    if ident == 'monsters' and target == 1500:
+        active = active or _state_hit(flow, 'monsters_tier1500_active')
+        if current == target:
+            active = active or _state_hit(flow, 'monsters_tier1500_claimable')
+    if ident == 'ninjutsu' and target == 8:
+        active = active or _state_hit(flow, 'ninjutsu_tier8_active')
+        if current == target:
+            active = active or _state_hit(flow, 'ninjutsu_tier8_claimable')
+    if ident == 'ninjutsu' and target == 12:
+        active = active or _state_hit(flow, 'ninjutsu_tier12_active')
+        if current == target:
+            active = active or _state_hit(flow, 'ninjutsu_tier12_claimable')
+    if ident == 'monsters' and target == 2500:
+        active = active or _state_hit(flow, 'monsters_tier2500_active')
+        if current == target:
+            active = active or _state_hit(flow, 'monsters_tier2500_claimable')
+    if ident == 'coins' and target == 2000:
+        active = active or _state_hit(flow, 'coins_tier2000_active')
+        if current == target:
+            active = active or _state_hit(flow, 'coins_tier2000_claimable')
+            active = active or _state_hit(flow, 'coins_tier2000_claimable_focused')
+    if ident == 'coins' and target == 4000:
+        active = active or _state_hit(flow, 'coins_tier4000_active')
+        if current == target:
+            active = active or _state_hit(flow, 'coins_tier4000_claimable')
+    if ident == 'boss' and target == 4:
+        active = active or _state_hit(flow, 'boss_tier4_active')
+        if current == target:
+            active = active or _state_hit(flow, 'boss_tier4_claimable')
+    if ident == 'boss' and target == 6:
+        active = active or _state_hit(flow, 'boss_tier6_active')
+    if ident == 'coins' and target in (2500, 4500):
+        active = active or _state_hit(flow, 'coins_tier' + str(target) + '_active')
+        if current == target:
+            active = active or _state_hit(flow, 'coins_tier' + str(target) + '_claimable')
+    return active, terminal
+
+
+def _read_generic_slot(flow, slot_idx):
+    slot = f'slot{slot_idx}_'
+    observed_title = _text(flow, slot + 'title')
+    ident = _TITLE_TO_IDENT.get(observed_title)
+    if ident is None:
+        raise FlowStopped('竞技场挑战行标题缺失或重叠，未操作。')
+    title, pattern = ROW_TYPES[ident]
+    goal = _text(flow, slot + 'goal')
+    fraction = _text(flow, slot + 'value')
+    match = re.fullmatch(pattern, goal)
+    digits = 9 if ident == 'score' else 6
+    progress = re.fullmatch(r'(\d{1,%d})/(\d{1,%d})' % (digits, digits), fraction)
+    if (observed_title != title or not match or not progress
+            or int(progress[2]) != _target(ident, match)
+            or int(progress[1]) > _target(ident, match)):
+        raise FlowStopped('竞技场挑战目标、进度或分母不完整：' + title)
+    current, target = int(progress[1]), _target(ident, match)
+    if ident in _STANDARD_SLOT_TYPES[slot_idx]:
+        # Standard-slot type must still satisfy its pinned reward proofs (never bypass via generic slot).
+        active, terminal = _pinned_row_states(flow, ident, current, target)
+    else:
+        active = _state_hit(flow, slot + 'active_arrow') or _state_hit(flow, slot + 'active_tier')
+        if current == target:
+            active = active or _state_hit(flow, slot + 'claimable_tier')
+        terminal = _state_hit(flow, slot + 'terminal')
+    if active == terminal or (terminal and current != target):
+        raise FlowStopped('竞技场挑战行的活跃或已完成状态未知：' + title)
+    state = 'terminal' if terminal else ('tier_claimable' if current == target else 'in_progress')
+    return dict(id=ident, title=title, goal=goal, current=current, target=target, state=state)
+
+
 def _rows(flow):
     _safe(flow)
     flow.require('arena_daily_page')
     result = []
-    for choices in (('coins', 'ninjutsu'), ('weapon', 'score'), ('boss', 'monsters')):
+    for slot_idx, choices in enumerate(_STANDARD_SLOT_TYPES):
         hits = [name for name in choices if flow.hit('arena_daily_' + name + '_title')]
+        if len(hits) == 0 and flow.hit(f'arena_daily_slot{slot_idx}_title'):
+            result.append(_read_generic_slot(flow, slot_idx))
+            continue
         if len(hits) != 1:
             raise FlowStopped('竞技场挑战行标题缺失或重叠，未操作。')
         ident = hits[0]
@@ -102,56 +187,14 @@ def _rows(flow):
                 or int(progress[1]) > _target(ident, match)):
             raise FlowStopped('竞技场挑战目标、进度或分母不完整：' + title)
         current, target = int(progress[1]), _target(ident, match)
-        active = _state_hit(flow, ident + '_active')
-        terminal = _state_hit(flow, ident + '_terminal')
-        if ident == 'weapon' and target == 16:
-            active = active or _state_hit(flow, 'weapon_tier16_active')
-        if ident == 'score' and target == 35000000:
-            active = active or _state_hit(flow, 'score_tier3500_active')
-        if ident == 'score' and target == 20000000:
-            active = active or _state_hit(flow, 'score_tier2000_active')
-        if ident == 'monsters' and target == 1500:
-            active = active or _state_hit(flow, 'monsters_tier1500_active')
-            if current == target:
-                active = active or _state_hit(flow, 'monsters_tier1500_claimable')
-        if ident == 'ninjutsu' and target == 8:
-            active = active or _state_hit(flow, 'ninjutsu_tier8_active')
-            if current == target:
-                active = active or _state_hit(flow, 'ninjutsu_tier8_claimable')
-        if ident == 'ninjutsu' and target == 12:
-            active = active or _state_hit(flow, 'ninjutsu_tier12_active')
-            if current == target:
-                active = active or _state_hit(flow, 'ninjutsu_tier12_claimable')
-        if ident == 'monsters' and target == 2500:
-            active = active or _state_hit(flow, 'monsters_tier2500_active')
-            if current == target:
-                active = active or _state_hit(flow, 'monsters_tier2500_claimable')
-        if ident == 'coins' and target == 2000:
-            active = active or _state_hit(flow, 'coins_tier2000_active')
-            if current == target:
-                active = active or _state_hit(flow, 'coins_tier2000_claimable')
-                active = active or _state_hit(flow, 'coins_tier2000_claimable_focused')
-        if ident == 'coins' and target == 4000:
-            active = active or _state_hit(flow, 'coins_tier4000_active')
-            if current == target:
-                active = active or _state_hit(flow, 'coins_tier4000_claimable')
-        if ident == 'boss' and target == 4:
-            active = active or _state_hit(flow, 'boss_tier4_active')
-            if current == target:
-                active = active or _state_hit(flow, 'boss_tier4_claimable')
-        if ident == 'boss' and target == 6:
-            active = active or _state_hit(flow, 'boss_tier6_active')
-        if ident == 'coins' and target in (2500, 4500):
-            active = active or _state_hit(flow, 'coins_tier'+str(target)+'_active')
-            if current == target:
-                active = active or _state_hit(flow, 'coins_tier'+str(target)+'_claimable')
+        active, terminal = _pinned_row_states(flow, ident, current, target)
         if active == terminal or (terminal and current != target):
             raise FlowStopped('竞技场挑战行的活跃或已完成状态未知：' + title)
         state = 'terminal' if terminal else ('tier_claimable' if current == target else 'in_progress')
         result.append(dict(id=ident, title=title, goal=goal, current=current,
                            target=target, state=state))
-    if [row['id'] for row in result] not in ROW_ORDERS:
-        raise FlowStopped('竞技场挑战行组合尚未验证，未操作。')
+    if len(result) != 3 or len({row['id'] for row in result}) != 3:
+        raise FlowStopped('竞技场挑战行组合重复或不完整，未操作。')
     return result
 
 
@@ -232,7 +275,9 @@ def _load(flow):
                 or not re.fullmatch(r'[a-f0-9]{32}', value['source_run'])
                 or value['status'] not in ('attempted', 'acknowledged', 'reward_observed', 'reward_saved',
                                             'confirm_attempted', 'completed')
-                or [r['id'] for r in before['objectives']] not in ROW_ORDERS
+                or len(before['objectives']) != 3
+                or len({r['id'] for r in before['objectives']}) != 3
+                or any(r['id'] not in ROW_TYPES for r in before['objectives'])
                 or before['claimable_ids'] != [r['id'] for r in before['objectives']
                                               if r['state'] == 'tier_claimable']
                 or not before['claimable_ids']):
@@ -308,7 +353,7 @@ def guard_historical_navigation(flow):
 def wait_page(flow):
     """Wait only for the observed empty Arena shell to load its challenge panel."""
     day_run = _context(flow)
-    end = min(flow.now()+8,getattr(flow.session,'deadline',None) or float('inf'))
+    end = clamp_local_deadline(flow, flow.now()+8)
     for _ in range(16):
         flow.session.ready()
         if flow.now() >= end or _context(flow) != day_run:
@@ -436,8 +481,7 @@ def _reward_wait_ready(flow, end):
 
 def _await_reward(flow, first_frame=False, readings=1, retry_stale=False):
     start = flow.captured_at if first_frame else flow.now()
-    deadline = getattr(flow.session, 'deadline', None)
-    end = min(start + 8, deadline if deadline is not None else float('inf'))
+    end = clamp_local_deadline(flow, start + 8)
     expected, consecutive = None, 0
     for index in range(24):
         _reward_wait_ready(flow, end)
@@ -496,8 +540,7 @@ def _await_after(flow, items):
     # Acknowledged dismissal can still show the same reward while it fades.
     # Wait read-only on that exact source or the positively identified Arena
     # panel. Arbitrary pages never extend the wait, and confirm is not resent.
-    deadline = getattr(flow.session, 'deadline', None)
-    end = min(flow.now() + 8, deadline if deadline is not None else float('inf'))
+    end = clamp_local_deadline(flow, flow.now() + 8)
     for _ in range(24):
         _reward_wait_ready(flow, end)
         flow.capture()
@@ -633,47 +676,37 @@ def _claim_row_call(flow, operation):
         # text still goes through the original complete-row parser/equality.
         return original(name, image) if detail.hit is False else detail
 
-    flow.recognize = recognize
-    try:
+    # No substituted proof survives this closed operation, including errors.
+    with RecognizerScope(
+        flow,
+        recognize=recognize,
+        clear_cache=False,
+        invalidate_keys=tuple(name.removeprefix('玩法_') for name in names),
+    ):
         return operation()
-    finally:
-        flow.recognize = original
-        # No substituted proof survives this closed operation, including errors.
-        for name in names:
-            key = name.removeprefix('玩法_')
-            flow.cache.pop(key, None)
-            flow.details.pop(key, None)
 
 
 def _claim_action(flow, guard, attempting):
     """Replace only an uncommitted missing/stale claim frame, at most twice."""
-    deadline = getattr(flow.session, 'deadline', None)
-    end = min(flow.now() + 6, deadline if deadline is not None else float('inf'))
-    original_ready = flow.session.ready
+    end = clamp_local_deadline(flow, flow.now() + 6)
     commit_started = False
-
-    def ready(*args, **kwargs):
-        original_ready(*args, **kwargs)
-        if flow.now() >= end:
-            raise FlowStopped('竞技场挑战领取前重新取帧达到时限，未再次尝试。')
 
     def safe():
         result = guard()  # Original complete three rows and four guards, once per new frame.
-        ready()
+        flow.session.ready()
         return result
 
     def commit():
         nonlocal commit_started
-        ready()
+        flow.session.ready()
         commit_started = True  # Before the atomic marker writer, including its failures.
         attempting()
 
     # A local proof window must not trip BridgeSession's irreversible total
     # budget latch. Keep its original checks first, including gesture checks.
-    flow.session.ready = ready
-    try:
+    with local_deadline(flow, end, '竞技场挑战领取前重新取帧达到时限，未再次尝试。'):
         for attempt in range(3):
-            ready()
+            flow.session.ready()
             try:
                 return flow.act('arena_daily_claim', priority_guard=(safe, 'safe'), reserve=commit)
             except (MissingPreActionProof, StalePreAction):
@@ -683,10 +716,8 @@ def _claim_action(flow, guard, attempting):
                     capture_ms=flow.capture_ms, recognition_ms=dict(flow.frame_timings)))
                 if commit_started or flow.frame_consumed or attempt == 2:
                     raise
-                ready()
+                flow.session.ready()
                 flow.pause()
-    finally:
-        flow.session.ready = original_ready
 
 
 def _observed_score_target_reset(historical,current,prior,source,run_id):

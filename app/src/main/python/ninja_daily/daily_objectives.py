@@ -1,6 +1,6 @@
 """Read daily objectives; handle the separately proved free season offer."""
 import re
-from .visual_flow import FlowStopped, MissingPreActionProof, StalePreAction
+from .visual_flow import FlowStopped, MissingPreActionProof, StalePreAction, clamp_local_deadline, local_deadline
 
 OBJECTIVES = {
     'participate': ('参加3场3V3比赛', 3),
@@ -34,26 +34,38 @@ def claim_3v3_season_reward(flow):
             raise FlowStopped('3v3赛季奖励出现其它弹窗或识别失败，未继续。')
         return 'safe'
     flow.capture();safe()
-    if not flow.hit('3v3_daily_season_reward'):
+    reward_node=None
+    season='S28'; tier='初心'; offered_jade=50
+    if flow.hit('3v3_daily_season_reward'):
+        reward_node='3v3_daily_season_reward'
+    elif flow.hit('3v3_daily_season_reward_any'):
+        title_txt=re.sub(r'\s+','',flow.text('3v3_daily_season_reward_title_any'))
+        rank_txt=re.sub(r'\s+','',flow.text('3v3_daily_season_reward_rank_any'))
+        qty_txt=re.sub(r'\s+','',flow.text('3v3_daily_season_reward_quantity_any'))
+        tm=re.fullmatch(r'(S(?:29|[3-9]\d|[1-9]\d{2}))赛季奖励',title_txt)
+        rm=re.fullmatch(r'(.+?)奖励',rank_txt)
+        qm=re.fullmatch(r'([1-9]\d{1,3})',qty_txt)
+        if tm and int(tm.group(1)[1:])>=29 and rm and qm:
+            season=tm.group(1); tier=rm.group(1); offered_jade=int(qm.group(1))
+            reward_node='3v3_daily_season_reward_any'
+    if reward_node is None:
         if _season_reward_blocks_lobby(flow):
             raise FlowStopped('3v3奖励遮罩仍在但完整奖励未知，未点击背后大厅。')
         return
     if getattr(flow,'_three_v_three_season_reward_attempted',False):
         raise FlowStopped('3v3赛季奖励已尝试领取，未重复点击。')
-    original=getattr(flow.session,'deadline',None)
-    end=min(flow.now()+8,original if original is not None else float('inf'))
-    evidence=dict(name='玩法_3v3_daily_season_reward',kind='season_reward',
-                  season='S28',tier='初心',offered_jade=50,acknowledged=False,
+    end=clamp_local_deadline(flow,flow.now()+8)
+    evidence=dict(name='玩法_'+reward_node,kind='season_reward',
+                  season=season,tier=tier,offered_jade=offered_jade,acknowledged=False,
                   lobby_confirmed=False)
-    flow.session.deadline=end
     def ready():
         flow.session.ready()
         if flow.now()>=end:raise FlowStopped('3v3赛季奖励领取后等待超时。')
-    try:
+    with local_deadline(flow,end,'3v3赛季奖励领取后等待超时。'):
         flow._three_v_three_season_reward_attempted=True
         flow.evidence.append(evidence)
         ready()
-        if not flow.act('3v3_daily_season_reward',priority_guard=(safe,'safe')):
+        if not flow.act(reward_node,priority_guard=(safe,'safe')):
             raise FlowStopped('3v3赛季奖励领取未确认，未重试。')
         evidence['acknowledged']=True
         stable=0
@@ -61,7 +73,7 @@ def claim_3v3_season_reward(flow):
             ready();flow.capture();safe()
             if flow.hit('3v3_daily_season_reward_received'):
                 raise FlowStopped('3v3赛季奖励出现领取结果页，已保留供核验。')
-            notice=flow.hit('3v3_daily_season_reward')
+            notice=flow.hit(reward_node)
             lobby=(not notice and not _season_reward_blocks_lobby(flow)
                    and flow.hit('3v3_lobby') and flow.hit('3v3_daily_lobby'))
             ready();stable=stable+1 if lobby else 0
@@ -69,7 +81,6 @@ def claim_3v3_season_reward(flow):
                 evidence['lobby_confirmed']=True;return
             flow.pause()
         raise FlowStopped('3v3赛季奖励领取后达到等待上限。')
-    finally:flow.session.deadline=original
 
 
 def dismiss_3v3_season_notice(flow):
@@ -85,13 +96,11 @@ def dismiss_3v3_season_notice(flow):
     if not flow.hit('3v3_daily_season_notice'):return
     if getattr(flow,'_three_v_three_season_notice_attempted',False):
         raise FlowStopped('3v3赛季公告已尝试关闭，未重复点击。')
-    original=getattr(flow.session,'deadline',None)
-    end=min(flow.now()+8,original if original is not None else float('inf'))
-    flow.session.deadline=end
+    end=clamp_local_deadline(flow,flow.now()+8)
     def ready():
         flow.session.ready()
         if flow.now()>=end:raise FlowStopped('3v3赛季公告关闭等待超时。')
-    try:
+    with local_deadline(flow,end,'3v3赛季公告关闭等待超时。'):
         flow._three_v_three_season_notice_attempted=True
         flow.act('3v3_daily_season_notice',priority_guard=(safe,'safe'))
         for _ in range(24):
@@ -101,7 +110,6 @@ def dismiss_3v3_season_notice(flow):
                 ready();return
             flow.pause()
         raise FlowStopped('3v3赛季公告关闭达到等待上限。')
-    finally:flow.session.deadline=original
 
 
 def read_3v3_daily(flow, phase='before'):
@@ -253,7 +261,10 @@ def read_narrow_rewards(flow, phase='before'):
                         priority_guard=(lambda:safe(lobby=target=='open'), 'safe'))
 
     def read_panel():
-        flow.capture(); safe(); flow.require('narrow_daily_panel')
+        flow.capture(); safe()
+        full_three = flow.hit('narrow_daily_panel')
+        if not full_three:
+            flow.require('narrow_daily_panel_frame')
         expected = ('赛季开启时每日5:00刷新一个宝箱至多可以积累3个',
                     '宝箱获得胜利可以解锁一个宝箱奖励')
         for index, rule in enumerate(expected, 1):
@@ -263,13 +274,24 @@ def read_narrow_rewards(flow, phase='before'):
         slots = []
         for slot in ('left', 'middle', 'right'):
             icon = 'narrow_daily_'+slot+'_icon'
-            flow.require(icon)
-            if len(getattr(flow.details[icon], 'filtered_results', None) or []) != 1:
-                raise FlowStopped('狭路宝箱同槽图案缺失或歧义：'+slot)
-            if flow.text('narrow_daily_'+slot+'_quantity').strip() != '1':
-                raise FlowStopped('狭路宝箱数量与已观察的单槽图案不符：'+slot)
-            slots.append(dict(id=slot, presence='observed', quantity=1,
-                claimability='unknown', unlock_state='unknown', claimed='unknown'))
+            dark_icon = 'narrow_daily_'+slot+'_dark_icon'
+            if full_three or flow.hit(icon):
+                flow.require(icon)
+                if not full_three and flow.hit(dark_icon):
+                    raise FlowStopped('狭路宝箱同槽同时命中亮色与暗色图案：'+slot)
+                if len(getattr(flow.details[icon], 'filtered_results', None) or []) != 1:
+                    raise FlowStopped('狭路宝箱同槽图案缺失或歧义：'+slot)
+                if flow.text('narrow_daily_'+slot+'_quantity').strip() != '1':
+                    raise FlowStopped('狭路宝箱数量与已观察的单槽图案不符：'+slot)
+                slots.append(dict(id=slot, presence='observed', quantity=1,
+                    claimability='unknown', unlock_state='unknown', claimed='unknown'))
+            else:
+                if flow.hit('narrow_daily_'+slot+'_quantity'):
+                    raise FlowStopped('狭路宝箱槽位存在数量但缺少亮色图标，未推断为空槽：'+slot)
+                if not flow.hit(dark_icon):
+                    raise FlowStopped('狭路宝箱槽位缺少暗色空箱正面证明，未推断状态：'+slot)
+                slots.append(dict(id=slot, presence='absent', quantity=0,
+                    claimability='unknown', unlock_state='unknown', claimed='unknown'))
         return slots
 
     flow.capture(); safe(lobby=True); flow.require('narrow_daily_lobby')
@@ -287,15 +309,16 @@ def read_narrow_rewards(flow, phase='before'):
             flow.pause()
             flow.session.ready()
             if flow.now() >= retry_until: raise
-    flow.wait('narrow_daily_panel', 8)
+    flow.wait(('narrow_daily_panel', 'narrow_daily_panel_frame'), 8)
     slots = read_panel()
     flow.pause()
     if read_panel() != slots:
         raise FlowStopped('狭路宝箱两帧读取不一致，未确认检查。')
+    visible_count = sum(1 for item in slots if item['presence'] == 'observed')
     evidence = dict(name='玩法_narrow_daily_objectives', kind='objective_check', success=False,
         inspection_complete=False, phase=phase, completed_runs=flow.completed,
         rule=dict(daily_refill=1, max_stored=3, wins_per_unlock=1, refresh_time='05:00'),
-        visible_slot_count=3, slots=slots,
+        visible_slot_count=visible_count, slots=slots,
         claimable_count='unknown', claimed_count='unknown', unlocked_count='unknown')
     flow.evidence.append(evidence)
     # Save exactly the second judged frame before closing. This never creates a
@@ -303,6 +326,6 @@ def read_narrow_rewards(flow, phase='before'):
     saved = diagnostic(flow.image)
     flow.evidence.append({**saved, 'name':'狭路日箱观察画面', 'kind':'diagnostic', 'success':False,
                           'phase':phase, 'completed_runs':flow.completed})
-    act('close'); flow.wait('narrow_daily_lobby', 8); safe(lobby=True)
+    act('close' if visible_count == 3 else 'close_frame'); flow.wait('narrow_daily_lobby', 8); safe(lobby=True)
     evidence.update(success=True, inspection_complete=True)
     return evidence

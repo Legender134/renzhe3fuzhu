@@ -39,10 +39,11 @@ def test_actual_narrow_hud_negative_scan_and_one_fresh_control(native):
 
 @pytest.mark.parametrize('phrase',['继续游戏','提示','角色死亡','是否复活','正在加载'])
 def test_original_stop_words_over_current_hud_preempt_controls(native,phrase):
-    from PIL import Image,ImageDraw,ImageFont
-    font=Path('/mnt/c/Windows/Fonts/msyh.ttc');assert font.exists()
+    from PIL import Image,ImageDraw
+    from _support.fonts import load_cjk_font
+    font=load_cjk_font(28,required=True)
     canvas=Image.fromarray(current()[:,:,::-1])
-    ImageDraw.Draw(canvas).text((400,350),phrase,font=ImageFont.truetype(str(font),28),
+    ImageDraw.Draw(canvas).text((400,350),phrase,font=font,
         fill=(255,255,255),stroke_width=2,stroke_fill=(0,0,0))
     image=np.asarray(canvas)[:,:,::-1].copy()
     def check(reco):

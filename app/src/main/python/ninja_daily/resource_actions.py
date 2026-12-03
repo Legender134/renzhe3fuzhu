@@ -4,6 +4,7 @@ Maa only calls a closed custom action. No consuming native Click node is enabled
 uncertain dispatch or receipt irrevocably closes this session. Reservations are
 not game deductions. Receipt candidates need post-spend device validation.
 """
+import re
 import time
 
 MODES = {'house_start':'house_training', 'house_continue':'house_training',
@@ -19,6 +20,7 @@ class ResourceFlow:
         self.pause=pause or (lambda:time.sleep(.4))
         self.pending=False; self.entered=False; self.evidence=[]
         self.house_start_opened=False; self.house_first_confirmed=False
+        self.village_stage=None; self.last_village_reward=None
 
     def _capture(self):
         # Match the visual flow's bounded retry for wholly black bridge frames.
@@ -32,22 +34,107 @@ class ResourceFlow:
             if attempt<2: self.pause()
         raise RuntimeError('连续获取到空白资源画面，未发出动作。')
 
+    @staticmethod
+    def _valid_box(detail):
+        if not detail or not getattr(detail,'hit',False) or getattr(detail,'box',None) is None: return None
+        box=list(detail.box)
+        if len(box)!=4 or any(type(v) is not int for v in box): return None
+        x,y,w,h=box
+        if w<=0 or h<=0 or x<0 or y<0 or x+w>1280 or y+h>720: return None
+        return box
+
+    @staticmethod
+    def _detail_text(detail):
+        if not detail or getattr(detail,'hit',None) is not True: return None
+        filtered=getattr(detail,'filtered_results',None)
+        if isinstance(filtered,list):
+            if len(filtered)!=1: return None
+            text=getattr(filtered[0],'text',None)
+            return re.sub(r'\s+','',text) if isinstance(text,str) and text.strip() else None
+        best=getattr(detail,'best_result',None)
+        text=getattr(best,'text',None)
+        return re.sub(r'\s+','',text) if isinstance(text,str) and text.strip() else None
+
+    def _read_village_stage(self,image):
+        detail=self.recognize('预算_village_stage_any',image)
+        text=self._detail_text(detail)
+        if text and re.fullmatch(r'第[1-9]\d{0,2}关',text):
+            return text
+        return None
+
+    def _match_village_receipt_any(self,image):
+        frame_box=self._valid_box(self.recognize('预算_village_reward_generic_frame',image))
+        if frame_box is None: return None
+        stage=self._read_village_stage(image)
+        if stage is None: return None
+        # Stage 50 retains its stricter exact sum==4 predicate; never relax stage 50.
+        if stage=='第50关': return None
+        if self.village_stage is not None and stage!=self.village_stage:
+            self._fail(f'忍村扫荡奖励关卡({stage})与扫荡前关卡({self.village_stage})不一致，已停止。')
+        # Select exact layout strictly from outer-most slots inward checking BOTH name and count crops
+        # (so visible exterior counts with unreadable names cannot silently degrade 4-item -> 2-item).
+        def _hit(key):
+            d=self.recognize('预算_'+key,image)
+            return getattr(d,'hit',None) is True
+        if any(_hit(k) for k in ('village_any_4_name_0','village_any_4_count_0',
+                                  'village_any_4_name_3','village_any_4_count_3')):
+            layout=4
+        elif any(_hit(k) for k in ('village_any_3_name_0','village_any_3_count_0',
+                                    'village_any_3_name_2','village_any_3_count_2')):
+            layout=3
+        elif any(_hit(k) for k in ('village_any_2_name_0','village_any_2_count_0',
+                                    'village_any_2_name_1','village_any_2_count_1')):
+            layout=2
+        else:
+            layout=1
+        items=[]
+        for slot in range(layout):
+            stone=self._detail_text(self.recognize(f'预算_village_any_{layout}_name_{slot}',image))
+            count_text=self._detail_text(self.recognize(f'预算_village_any_{layout}_count_{slot}',image))
+            if not stone or not re.fullmatch(r'(?:风|火|水|雷)纹石',stone):
+                return None
+            m=re.fullmatch(r'[xX×]([1-9]\d?)',count_text or '')
+            if not m:
+                return None
+            items.append({'name':stone,'count':int(m.group(1))})
+        total=sum(item['count'] for item in items)
+        if total<1: return None
+        self.last_village_reward={'stage':stage,'items':items,'total_stones':total}
+        if self.village_stage is None:
+            self.village_stage=stage
+        return frame_box
+
     def _match(self,name,image):
         if name=='village_receipt':
+            self.last_village_reward=None
             # A positively observed outer item identifies the four-item layout.
             # Its middle two slots can resemble an old two-item reward, so never
             # fall back to that layout if any four-item field is missing.
             outer=self.recognize('预算_village_four_outer_present',image)
             if type(getattr(outer,'hit',None)) is not bool:
                 self._fail('忍村奖励布局识别未能执行，未操作。')
-            if outer.hit:name='village_receipt_four'
-        detail=self.recognize('预算_'+name,image)
-        if not detail or not detail.hit or detail.box is None: return None
-        box=list(detail.box)
-        if len(box)!=4 or any(type(v) is not int for v in box): return None
-        x,y,w,h=box
-        if w<=0 or h<=0 or x<0 or y<0 or x+w>1280 or y+h>720: return None
-        return box
+            if outer.hit:
+                detail=self.recognize('预算_village_receipt_four',image)
+                box=self._valid_box(detail)
+                if box is not None:
+                    if self.village_stage is not None and self.village_stage!='第50关':
+                        self._fail(f'忍村扫荡奖励关卡(第50关)与扫荡前关卡({self.village_stage})不一致，已停止。')
+                    self.last_village_reward={'stage':'第50关','pinned':'four'}
+                    return box
+                if getattr(detail,'hit',None) is False:
+                    return self._match_village_receipt_any(image)
+                return None
+            detail=self.recognize('预算_village_receipt',image)
+            box=self._valid_box(detail)
+            if box is not None:
+                if self.village_stage is not None and self.village_stage!='第50关':
+                    self._fail(f'忍村扫荡奖励关卡(第50关)与扫荡前关卡({self.village_stage})不一致，已停止。')
+                self.last_village_reward={'stage':'第50关','pinned':'stage50'}
+                return box
+            if getattr(detail,'hit',None) is False:
+                return self._match_village_receipt_any(image)
+            return None
+        return self._valid_box(self.recognize('预算_'+name,image))
 
     def _fail(self,reason):
         self.session.block_gestures(reason)
@@ -69,12 +156,21 @@ class ResourceFlow:
         image=self._capture()
         target=self._house_first_box(image) if mode=='house_start' else self._match(mode,image)
         if target is None: self._fail('当前画面、精确费用/币种或目标识别不完整，未发出消费手势。')
+        if task=='village' and (self.village_stage is not None or getattr(image,'ndim',None)==3):
+            observed_stage=self._read_village_stage(image)
+            if observed_stage is None:
+                self._fail('忍村扫荡动作帧未能确认当前关卡，已停止以避免误扣饭团。')
+            if self.village_stage is not None and observed_stage!=self.village_stage:
+                self._fail(f'忍村扫荡关卡发生变化({self.village_stage}->{observed_stage})，已停止以避免误扣饭团。')
+            self.village_stage=observed_stage
         # Gesture freshness is checked BEFORE reservation and again by click().
         self.session.ready(True)
         self.ledger.reserve(task,*spec[:2])
         self.pending=True
         reservation=dict(name='预算_'+mode,success=True,kind='authorization_reservation',
                          task=task,resource=spec[0],amount=spec[1],dispatch_acknowledged=False)
+        if task=='village' and self.village_stage is not None:
+            reservation['stage']=self.village_stage
         self.evidence.append(reservation)
         self._click(target)
         reservation['dispatch_acknowledged']=True
@@ -143,17 +239,24 @@ class ResourceFlow:
     def _stable(self,name):
         if name=='village_receipt' and self.pending:
             # The sweep acknowledgement can precede its reward animation.
-            # Wait read-only for two full consecutive receipts; never dispatch
+            # Wait read-only for two full consecutive agreeing receipts; never dispatch
             # another sweep while this reservation is awaiting its receipt.
-            end=time.monotonic()+6; stable=0
+            end=time.monotonic()+6; stable=0; prev_reward=None
             for _ in range(12):
                 self.session.ready()
                 if time.monotonic()>=end: break
                 self.pause(); image=self._capture()
                 target=self._village_reward_box(image)
+                cur_reward=self.last_village_reward
                 self.session.ready()
                 if time.monotonic()>=end: break
-                stable=stable+1 if target is not None else 0
+                if target is not None:
+                    if stable>0 and cur_reward==prev_reward:
+                        stable+=1
+                    else:
+                        stable=1; prev_reward=cur_reward
+                else:
+                    stable=0; prev_reward=None
                 if stable==2: return target
             return None
         if name=='house_active' and self.house_first_confirmed:
@@ -196,14 +299,20 @@ class ResourceFlow:
         match=self._village_reward_box if name=='village_receipt' else lambda image:self._match(name,image)
         self.pause()
         first=match(self._capture())
+        first_reward=self.last_village_reward if name=='village_receipt' else None
         self.pause()
         second=match(self._capture())
-        return second if first is not None and second is not None else None
+        second_reward=self.last_village_reward if name=='village_receipt' else None
+        if first is None or second is None: return None
+        if name=='village_receipt' and first_reward!=second_reward: return None
+        return second
 
     def _record_check(self,task,name,kind):
         check=dict(name='预算_'+name,success=True,kind=kind)
         self.evidence.append(check)
         if task=='village' and name=='village_receipt':
+            if self.last_village_reward is not None:
+                check['reward_detail']=dict(self.last_village_reward)
             save=getattr(self.journal,'record_receipt',None)
             if callable(save): check['receipt']=save(task,self.image,'reward')
         else:
@@ -223,7 +332,11 @@ class ResourceFlow:
         if self.house_first_confirmed: self._house_first_safe(image)
         if village_recovery and not self._village_reward_cleared(image):
             self._fail('忍村收尾返回前仍有奖励弹窗，未操作。')
+        expected_reward=self.last_village_reward if name=='village_receipt' else None
         target=self._village_reward_box(image) if name=='village_receipt' else self._match(name,image)
+        if (name=='village_receipt' and target is not None and expected_reward is not None
+                and self.last_village_reward!=expected_reward):
+            self._fail('忍村奖励内容在确认前发生变化，未确认。')
         # A successful entrance tap can leave one departing hall frame behind.
         # Arrival only returns to the outer scan; spending keeps its own proof.
         if target is None and name=='enter_village' and self._match('village_page',image): return
@@ -271,7 +384,13 @@ class ResourceFlow:
         for _ in range(12):
             image=self._capture()
             if time.monotonic()>=end: break
-            arrived=self._village_reward_cleared(image) and self._match('village_after_reward',image)
+            after_ok=self._match('village_after_reward',image)
+            if after_ok and self.village_stage is not None and self.village_stage!='第50关':
+                after_ok=None
+            if not after_ok and self._match('village_after_reward_any',image):
+                post_stage=self._read_village_stage(image)
+                after_ok=post_stage is not None and (self.village_stage is None or post_stage==self.village_stage)
+            arrived=self._village_reward_cleared(image) and bool(after_ok)
             stable=stable+1 if arrived else 0
             if stable==2:
                 self._return_home(village_recovery=True); evidence['success']=True
@@ -329,6 +448,14 @@ class ResourceFlow:
             if task=='patrol' and action=='patrol_start_2h': modes+=("patrol_start",)
             for mode in modes:
                 if self._match(mode,image):
+                    if task=='village':
+                        observed_stage=self._read_village_stage(image)
+                        if observed_stage is None and getattr(image,'ndim',None)==3:
+                            self._fail('忍村扫荡前未能读取当前关卡号，已停止以避免误扣饭团。')
+                        if observed_stage is not None:
+                            if self.village_stage is not None and observed_stage!=self.village_stage:
+                                self._fail(f'忍村扫荡关卡发生变化({self.village_stage}->{observed_stage})，已停止以避免误扣饭团。')
+                            self.village_stage=observed_stage
                     self.attempt(task,mode); self.receipt(task); consumed+=1
                     if task=='village':
                         # Only the specific sweep reward predicate may dismiss a

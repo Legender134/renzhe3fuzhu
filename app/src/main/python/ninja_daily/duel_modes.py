@@ -1,5 +1,6 @@
 """Closed arena / known beginner-or-difficult 3v3 / narrow duel routes."""
-from .visual_flow import GuardedVisualFlow, FlowStopped, BlankCapture, MissingProof, MissingPreActionProof, StalePreAction
+import contextlib
+from .visual_flow import GuardedVisualFlow, FlowStopped, BlankCapture, MissingProof, MissingPreActionProof, RecognizerScope, StalePreAction, clamp_local_deadline, local_deadline
 from .combat import BattleFlow
 from .gameplay import validate_callback_plan, BEGINNER_3V3_MAPS, DIFFICULT_3V3_MAPS
 from .daily_objectives import read_3v3_daily, read_narrow_rewards
@@ -120,8 +121,7 @@ class GameplayFlow(GuardedVisualFlow):
         if getattr(self,'_three_v_three_home_started',False):
             raise FlowStopped('3v3返回已尝试，未重新发出离队或返回动作。')
         self._three_v_three_home_started=True
-        original=getattr(self.session,'deadline',None)
-        end=min(self.now()+30,original if original is not None else float('inf'))
+        end=clamp_local_deadline(self,self.now()+30)
         pending=None;transition_end=None;unknown_since=None
         def ready():
             self.session.ready()
@@ -134,8 +134,7 @@ class GameplayFlow(GuardedVisualFlow):
                     raise FlowStopped('取消后的队伍已进入准备或战斗，未返回或离队。')
                 ready()
             return 'safe'
-        self.session.deadline=end
-        try:
+        with local_deadline(self,end,'3v3返回主页达到有界时限。'):
             for _ in range(90):
                 ready();self.capture();safe()
                 if (pending=='3v3_lobby' and self.three_v_three_return_safe and
@@ -186,7 +185,6 @@ class GameplayFlow(GuardedVisualFlow):
                     self.act('back',('duel',),priority_guard=(safe,'safe'))
                 pending=state;transition_end=min(end,self.now()+6)
             raise FlowStopped('3v3返回主页达到轮询上限。')
-        finally:self.session.deadline=original
 
     def _arena_menu_call(self,operation):
         # Arena menus and return use these already packaged OCR clones.
@@ -204,11 +202,13 @@ class GameplayFlow(GuardedVisualFlow):
                 if detail.hit:
                     raise FlowStopped('竞技场菜单出现弹窗或邀请，未操作。')
             return detail
-        self.recognize=recognize;self.cache.clear();self.details.clear()
-        self.capture=lambda:self._arena_capture(original_capture,original)
-        try:return operation()
-        finally:
-            self.capture=original_capture;self.recognize=original;self.cache.clear();self.details.clear()
+        with RecognizerScope(
+            self,
+            recognize=recognize,
+            capture=lambda:self._arena_capture(original_capture,original),
+            clear_cache=True,
+        ):
+            return operation()
 
     def _arena_capture(self,capture,recognize):
         # Menu captures may dismiss the proved previous-week information panel
@@ -245,10 +245,8 @@ class GameplayFlow(GuardedVisualFlow):
         self._arena_invite_epoch=getattr(self,'_arena_invite_epoch',0)+1
         if getattr(self,'_arena_invite_attempts',0)>=2:
             raise FlowStopped('竞技场邀请反复出现，收起次数已达上限。')
-        original=getattr(self.session,'deadline',None)
-        end=min(self.now()+6,original if original is not None else float('inf'))
-        self.session.deadline=end
-        try:
+        end=clamp_local_deadline(self,self.now()+6)
+        with local_deadline(self,end,'竞技场邀请收起达到有界时限。'):
             # Re-prove on an independent frame; never click a stale tab or a
             # different dialog that replaced the invitation.
             self._arena_menu_ready(end);capture()
@@ -267,7 +265,6 @@ class GameplayFlow(GuardedVisualFlow):
                 if not invited():return self.image
                 self.pause()
             raise FlowStopped('悬赏邀请收起后未消失，未重复点击。')
-        finally:self.session.deadline=original
 
     def _dismiss_previous_arena_result(self,capture,trophy=False,downgrade=False,coins=False):
         latch=('_arena_previous_coins_attempted' if coins else '_arena_downgrade_attempted' if downgrade else
@@ -276,16 +273,14 @@ class GameplayFlow(GuardedVisualFlow):
                 'arena_trophy_summary' if trophy else 'arena_previous_result')
         if getattr(self,latch,False):
             raise FlowStopped('上次成绩提示已经尝试关闭，未重复点击。')
-        original=getattr(self.session,'deadline',None)
-        end=min(self.now()+12,original if original is not None else float('inf'))
-        self.session.deadline=end
+        end=clamp_local_deadline(self,self.now()+12)
         def safe():
             self._arena_menu_ready(end)
             for name in ('arena_menu_dialog_guard','pve_navigation_friend_overlay'):
                 self.box(name)
                 if self.details[name].hit:
                     raise FlowStopped('上次成绩提示被其他弹窗遮挡，未确认。')
-        try:
+        with local_deadline(self,end,'上次成绩提示关闭达到有界时限。'):
             capture();safe();self.require(target)
             if coins:
                 import re
@@ -322,11 +317,12 @@ class GameplayFlow(GuardedVisualFlow):
                     return
                 self.pause()
             raise FlowStopped('上次成绩确认后未证明返回竞技场，未重复点击。')
-        finally:self.session.deadline=original
 
     def _arena_menu_ready(self,end):
         self.session.ready()
-        if self.now()>=end:raise FlowStopped('竞技场菜单到达有界时限，未继续。')
+        if self.now()>=end:
+            self.session.ready()
+            raise FlowStopped('竞技场菜单到达有界时限，未继续。')
 
     def _arena_menu_safe(self):
         for name in ('friend_overlay','arena_menu_dialog_guard'):
@@ -339,9 +335,7 @@ class GameplayFlow(GuardedVisualFlow):
     def _arena_action(self,target,authorizers=(),condition=None,end=None,**kwargs):
         # Only a missing/stale pre-action frame may be replaced. Reservation
         # callbacks and consumed dispatch frames never authorize another attempt.
-        original=getattr(self.session,'deadline',None)
-        limit=min(self.now()+6,original if original is not None else float('inf'),
-                  end if end is not None else float('inf'))
+        limit=clamp_local_deadline(self,min(self.now()+6,end if end is not None else float('inf')))
         reserve=kwargs.pop('reserve',None);commit_started=False
         def safe():
             self._arena_menu_safe()
@@ -353,8 +347,7 @@ class GameplayFlow(GuardedVisualFlow):
             self._arena_menu_ready(limit)
             commit_started=True
             if reserve is not None:reserve()
-        self.session.deadline=limit
-        try:
+        with local_deadline(self,limit,'竞技场菜单操作达到有界时限。'):
             for attempt in range(3):
                 self._arena_menu_ready(limit)
                 try:
@@ -363,15 +356,12 @@ class GameplayFlow(GuardedVisualFlow):
                     if commit_started or self.frame_consumed or attempt==2:raise
                     self._arena_menu_ready(limit)
                     self.pause()
-        finally:self.session.deadline=original
 
     def _arena_wait(self,names,seconds,allowed=(),unknown_seconds=3):
         names=(names,) if isinstance(names,str) else names
-        original=getattr(self.session,'deadline',None)
-        end=min(self.now()+seconds,original if original is not None else float('inf'))
+        end=clamp_local_deadline(self,self.now()+seconds)
         unknown_end=None
-        self.session.deadline=end
-        try:
+        with local_deadline(self,end,'竞技场页面等待达到有界时限。'):
             for _ in range(int(seconds/.35)+2):
                 self._arena_menu_ready(end);self.capture();self._arena_menu_safe()
                 arrived=any(self.hit(name) for name in names)
@@ -385,7 +375,6 @@ class GameplayFlow(GuardedVisualFlow):
                     if self.now()>=unknown_end:raise FlowStopped('竞技场页面过渡后仍未知，未继续。')
                 self.pause()
             raise FlowStopped('竞技场页面等待达到轮询上限。')
-        finally:self.session.deadline=original
 
     def _enter_arena(self):
         self._arena_wait(('home','duel','arena','arena_prep','plan_dialog'),8,unknown_seconds=8)
@@ -405,15 +394,13 @@ class GameplayFlow(GuardedVisualFlow):
         self._arena_wait('arena',12,allowed=('duel',))
 
     def _arena_open_classic(self):
-        original=getattr(self.session,'deadline',None)
         # Stable observations, up to two non-spending entry clicks and their
         # arrival share this bound. Device captures can lag the acknowledged
         # entry; keep waiting without relaxing the age of any click proof.
-        end=min(self.now()+25,original if original is not None else float('inf'))
+        end=clamp_local_deadline(self,self.now()+25)
         attempts=0;stable=0;previous=None;first_box=None;retry_at=None;unknown_end=None
         observed_invites=getattr(self,'_arena_invite_epoch',0)
-        self.session.deadline=end
-        try:
+        with local_deadline(self,end,'经典入口等待达到有界时限。'):
             for _ in range(72):
                 self._arena_menu_ready(end);self.capture();self._arena_menu_safe()
                 current_invites=getattr(self,'_arena_invite_epoch',0)
@@ -452,18 +439,15 @@ class GameplayFlow(GuardedVisualFlow):
                     if self.now()>=unknown_end:raise FlowStopped('经典入口过渡后仍未知，未继续。')
                 self._arena_menu_ready(end);self.pause()
             raise FlowStopped('经典入口等待达到轮询上限，未重复开始。')
-        finally:self.session.deadline=original
 
     def _home_arena(self):
         if getattr(self,'_arena_home_started',False):
             raise FlowStopped('竞技场返回已经尝试，未重新发出返回动作。')
         self._arena_home_started=True
-        original=getattr(self.session,'deadline',None)
-        end=min(self.now()+30,original if original is not None else float('inf'))
+        end=clamp_local_deadline(self,self.now()+30)
         destinations={'arena_prep':'arena','arena':'duel','duel':'home','quiz_page':'arena',
                       'gathering_page':'home','shop_mystery_page':'home','shop_page':'home'}
-        self.session.deadline=end
-        try:
+        with local_deadline(self,end,'竞技场返回主页达到有界时限。'):
             self._arena_menu_ready(end);self.capture();self._arena_menu_safe()
             state=next((name for name in ('home',*destinations) if self.hit(name)),None)
             self._arena_menu_ready(end)
@@ -476,7 +460,6 @@ class GameplayFlow(GuardedVisualFlow):
                 self._arena_wait(destinations[state],8,allowed=(state,))
                 state=destinations[state]
             raise FlowStopped('竞技场返回主页达到步骤上限。')
-        finally:self.session.deadline=original
 
     def enter(self,task):
         if task=='arena':return self._arena_menu_call(self._enter_arena)
@@ -549,8 +532,7 @@ class GameplayFlow(GuardedVisualFlow):
     def _wait_arena_start(self):
         # An acknowledged start can show a text-free background for several
         # seconds. Every frame is read-only until a complete surface arrives.
-        original=getattr(self.session,'deadline',None)
-        end=min(self.now()+45,original if original is not None else float('inf'))
+        end=clamp_local_deadline(self,self.now()+45)
         def ready():
             self.session.ready()
             if self.now()>=end:raise FlowStopped('竞技场开始后等待战斗画面超时，未重复开始。')
@@ -599,8 +581,7 @@ class GameplayFlow(GuardedVisualFlow):
         other='difficult' if difficulty=='beginner' else 'beginner'
         queued_name='3v3_queue_'+difficulty
         legacy_name='3v3_queue_legacy_'+difficulty
-        original=getattr(self.session,'deadline',None)
-        end=min(self.now()+wait,original if original is not None else float('inf'))
+        end=clamp_local_deadline(self,self.now()+wait)
         initial_end=min(end,self.now()+3);transition_end=None;confirmed=False;confirmation_end=None
         def safe():self._three_v_three_safe();self.session.ready();return 'safe'
         def check_end():
@@ -610,7 +591,7 @@ class GameplayFlow(GuardedVisualFlow):
             if self.now()>=limit:raise FlowStopped('3v3匹配过渡未在时限内到达，未重新匹配。')
         def timeout():
             self.session.ready()
-            if original is not None and self.now()>=original:
+            if self.now()>=clamp_local_deadline(self,float('inf')):
                 raise FlowStopped('本次运行时限已到，未继续取消匹配。')
             current_name='3v3_queue_cancel_estimate_'+difficulty
             legacy=self.hit(legacy_name) and self.hit('queue_cancel')
@@ -621,7 +602,7 @@ class GameplayFlow(GuardedVisualFlow):
             authorizers=(legacy_name,) if legacy else ()
             def cancel_safe():
                 safe()
-                if original is not None and self.now()>=original:
+                if self.now()>=clamp_local_deadline(self,float('inf')):
                     raise FlowStopped('本次运行时限已到，未继续取消匹配。')
                 if self.hit('3v3_queue_'+other):raise FlowStopped('取消前匹配难度已变化。')
                 if any(self.hit(name) for name in ('3v3_ready','3v3_map_page','hud','3v3_intro')):
@@ -633,7 +614,7 @@ class GameplayFlow(GuardedVisualFlow):
                 raise FlowStopped('取消匹配未获确认，未重试。')
             # This separate bound begins only after the one acknowledged cancel.
             # Session's original deadline is never replaced or extended.
-            cancel_end=min(self.now()+8,original if original is not None else float('inf'))
+            cancel_end=clamp_local_deadline(self,self.now()+8)
             def solo_ready():
                 cancel_safe()
                 if self.now()>=cancel_end:raise FlowStopped('取消后等待单人队伍达到有界时限。')
@@ -725,8 +706,7 @@ class GameplayFlow(GuardedVisualFlow):
         raise FlowStopped('匹配达到轮询上限。')
 
     def _wait_three_v_three_solo(self):
-        original=getattr(self.session,'deadline',None)
-        end=min(self.now()+12,original if original is not None else float('inf'))
+        end=clamp_local_deadline(self,self.now()+12)
         unknown_since=None
         def ready():
             self.session.ready()
@@ -782,8 +762,7 @@ class GameplayFlow(GuardedVisualFlow):
         return maps[0]
 
     def _wait_three_v_three_map(self):
-        original=getattr(self.session,'deadline',None)
-        end=min(self.now()+20,original if original is not None else float('inf'))
+        end=clamp_local_deadline(self,self.now()+20)
         unknown_since=None
         def ready():
             self.session.ready()
@@ -810,13 +789,12 @@ class GameplayFlow(GuardedVisualFlow):
                     raise FlowStopped('狭路初始天赋页面出现弹窗，未继续。')
             self.session.ready()
             return 'safe'
-        original=getattr(self.session,'deadline',None)
-        try:
+        with contextlib.ExitStack() as stack:
             if self.hit('narrow_talents'):
                 self.act('narrow_talents',('narrow_lobby',),priority_guard=(safe,'safe'))
                 selected=set();unknown_since=None
-                end=min(self.now()+45,original if original is not None else float('inf'))
-                self.session.deadline=end
+                end=clamp_local_deadline(self,self.now()+45)
+                stack.enter_context(local_deadline(self,end,'等待新天赋卡组或开始按钮超时。'))
                 for _ in range(100):
                     if self.now()>=end:raise FlowStopped('等待新天赋卡组或开始按钮超时。')
                     self.capture();safe()
@@ -859,7 +837,6 @@ class GameplayFlow(GuardedVisualFlow):
                     self.pause()
                 else: raise FlowStopped('初始天赋选择达到轮询上限。')
             self.act('narrow_start',('narrow_lobby',),priority_guard=(safe,'safe')); self.starts+=1
-        finally:self.session.deadline=original
         self.queue('narrow',params['room_wait_seconds'])
 
     def _run_arena_objectives(self,params):

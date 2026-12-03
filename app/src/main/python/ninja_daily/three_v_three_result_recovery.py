@@ -6,7 +6,7 @@ import json
 import os
 import re
 
-from .visual_flow import FlowStopped
+from .visual_flow import FlowStopped,RecognizerScope,clamp_local_deadline,local_deadline
 from . import three_v_three_results
 
 STEPS=('3v3_notice_continue','3v3_progress_continue','3v3_personal_continue','3v3_dismiss')
@@ -106,17 +106,12 @@ def recover_navigation(flow):
         if done:
             record['acknowledged'].append(name);_write(path,record)
         return done
-    flow.act=act
-    original=getattr(flow.session,'deadline',None)
-    end=min(flow.now()+45,original if original is not None else float('inf'))
-    flow.session.deadline=end
-    try:
-        three_v_three_results.advance(flow,end,battle_seen=True,navigation_only=True)
-        three_v_three_results.finish(flow)
-        flow.act=original_act
+    end=clamp_local_deadline(flow,flow.now()+45)
+    with local_deadline(flow,end,'3v3结果恢复达到有界时限。'):
+        with RecognizerScope(flow,act=act,clear_cache=False):
+            three_v_three_results.advance(flow,end,battle_seen=True,navigation_only=True)
+            three_v_three_results.finish(flow)
         flow.home('3v3');flow.capture();flow.require('home');flow.session.ready()
-    finally:
-        flow.act=original_act;flow.session.deadline=original
     record['status']='completed';_write(path,record)
     flow.evidence.append(dict(name='玩法_3v3_result_recovery',kind='navigation',success=True,
         source_run=source,new_battle=False,completed_runs=0,reward_claimed=False,

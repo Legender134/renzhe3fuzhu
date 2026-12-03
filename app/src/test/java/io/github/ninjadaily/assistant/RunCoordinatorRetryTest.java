@@ -2,10 +2,14 @@ package io.github.ninjadaily.assistant;
 
 import org.junit.Test;
 import static org.junit.Assert.*;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class RunCoordinatorRetryTest {
@@ -34,5 +38,73 @@ public class RunCoordinatorRetryTest {
             assertNull(result.get()); release.countDown(); assertTrue(done.await(2,TimeUnit.SECONDS));
             assertEquals("ready",result.get()); assertNotEquals(caller,workerThread.get());
         } finally { worker.shutdownNow(); }
+    }
+
+    @Test public void stopBeforeDelayedMainDeliveryBlocksRetryLaunchAndGestureToken() throws Exception {
+        ExecutorService worker=Executors.newSingleThreadExecutor();
+        BlockingQueue<Runnable> mainQueue=new LinkedBlockingQueue<>();
+        RunCoordinator.RetryGate gate=new RunCoordinator.RetryGate();
+        AtomicBoolean busy=new AtomicBoolean(true);
+        AtomicInteger launches=new AtomicInteger();
+        GestureGate gestureGate=new GestureGate();
+        long token=gate.issue();
+        try {
+            RunCoordinator.dispatchGuardedRetry(worker,gate,token,() -> "{\"state\":\"ready\"}",
+                mainQueue::add,() -> busy.set(false),
+                (t,raw) -> {
+                    if (gate.consume(t)) {
+                        gestureGate.begin();
+                        launches.incrementAndGet();
+                    }
+                });
+            Runnable posted=mainQueue.poll(2,TimeUnit.SECONDS);
+            assertNotNull(posted);
+            assertFalse(busy.get());
+
+            // User taps Stop after worker cleared busy but before main queue runs the callback.
+            gate.cancel();
+            gestureGate.stop();
+
+            posted.run();
+            assertEquals(0,launches.get());
+            assertFalse(gate.consume(token));
+            assertTrue(gestureGate.stopped());
+
+            // Subsequent explicit start still obtains a fresh token normally.
+            long manualToken=gestureGate.begin();
+            assertFalse(gestureGate.stopped());
+            assertTrue(gestureGate.active(manualToken));
+        } finally { worker.shutdownNow(); }
+    }
+
+    @Test public void nonReadyOrThrowingRetryDeliveryStillClearsPendingToken() throws Exception {
+        ExecutorService worker=Executors.newSingleThreadExecutor();
+        BlockingQueue<Runnable> mainQueue=new LinkedBlockingQueue<>();
+        RunCoordinator.RetryGate gate=new RunCoordinator.RetryGate();
+        long token=gate.issue();
+        try {
+            RunCoordinator.dispatchGuardedRetry(worker,gate,token,() -> "{\"state\":\"empty\"}",
+                mainQueue::add,null,(t,raw) -> { /* non-ready does not call startRetry */ });
+            Runnable posted=mainQueue.poll(2,TimeUnit.SECONDS);
+            assertNotNull(posted);
+            posted.run();
+            assertFalse(gate.isValid(token));
+            assertFalse(gate.consume(token));
+        } finally { worker.shutdownNow(); }
+    }
+
+    @Test public void retryTokenIsConsumedAtMostOnceAndInvalidatedByNewStart() {
+        RunCoordinator.RetryGate gate=new RunCoordinator.RetryGate();
+        long first=gate.issue();
+        assertTrue(gate.isValid(first));
+        assertTrue(gate.consume(first));
+        assertFalse(gate.isValid(first));
+        assertFalse(gate.consume(first));
+
+        long second=gate.issue();
+        assertTrue(gate.isValid(second));
+        gate.cancel();
+        assertFalse(gate.isValid(second));
+        assertFalse(gate.consume(second));
     }
 }

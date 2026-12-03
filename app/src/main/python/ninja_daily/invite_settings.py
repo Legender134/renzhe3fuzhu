@@ -2,7 +2,8 @@
 import json
 import os
 from pathlib import Path
-from .visual_flow import FlowStopped, StalePreAction
+from .recovery_registry import default_recovery_registry
+from .visual_flow import FlowStopped, StalePreAction, clamp_local_deadline, local_deadline
 
 FILE='invitation-settings.json'
 
@@ -77,7 +78,9 @@ def checkbox(image,box):
 
 
 class InvitationUI:
-    def __init__(self,flow):self.f=flow;self.opened=False
+    def __init__(self,flow,*,recovery_registry=None):
+        self.f=flow;self.opened=False
+        self.recovery_registry=recovery_registry if recovery_registry is not None else default_recovery_registry()
 
     def clear_overlay(self):
         f=self.f
@@ -123,112 +126,7 @@ class InvitationUI:
         if self.opened:return
         f=self.f;f.capture()
         if not f.hit('dnd_page'):
-            from . import arena_daily,arena_rank
-            journal=getattr(f,'journal',None)
-            active=getattr(journal,'data',{}).get('active_run') or {}
-            if (journal is not None and '3v3' in active.get('request',{}).get('tasks',[])
-                    and any(f.hit(name) for name in ('3v3_result_notice','3v3_result_progress',
-                                                    '3v3_result_personal','3v3_settlement'))):
-                from .three_v_three_result_recovery import recover_navigation
-                recover_navigation(f)
-                f.capture();f.require('home')
-            challenge_recovered=False
-            if (journal is not None
-                    and (f.hit('arena_daily_reward_title') or f.hit('arena_daily_page'))
-                    and 'arena' in active.get('request',{}).get('tasks',[])
-                    and arena_daily.has_pending(f)):
-                # The visible challenge modal owns this recovery. An older
-                # retained battle-loot marker must not intercept its route.
-                if arena_rank.has_pending(f):
-                    raise FlowStopped('竞技场同时有两种待确认奖励，未操作邀请设置。')
-                f._arena_menu_call(lambda:arena_daily.claim(f))
-                f.home('arena');f.capture();f.require('home')
-                challenge_recovered=True
-            if 'arena' in active.get('request',{}).get('tasks',[]) and not challenge_recovered:
-                from . import arena_result_recovery
-                ration = arena_result_recovery.has_pending(f, True) or f.hit('arena_result_classic_ration1_chest')
-                if ration or arena_result_recovery.has_pending(f) or f.hit('arena_result_best_pair_chest'):
-                    # Existing failed-run loot only. The durable source and
-                    # single-confirm marker precede generic final navigation.
-                    arena_result_recovery.recover(f, classic_ration=True) if ration else arena_result_recovery.recover(f)
-                    f.home('arena');f.capture();f.require('home')
-            if (f.hit('arena_result_score') or f.hit('arena_result_classic_score')
-                    or self.observe_arena_score()):
-                # A complete final score can remain after a stopped return.
-                # Navigation only: never create a receipt or count this as a
-                # new battle. The shared dismiss re-proves every field/guard.
-                from .combat import BattleFlow
-                BattleFlow(f).finish_arena_result()
-                f.home('arena');f.capture();f.require('home')
-                f.evidence.append(dict(name='竞技场结算页恢复',kind='navigation',
-                                       success=True,new_battle=False))
-            journal=getattr(f,'journal',None)
-            if (journal is not None and f.hit('quiz_weekly_reward')
-                    and 'quiz' in (journal.data.get('active_run') or {}).get('request',{}).get('tasks',[])):
-                # A stopped quiz claim can leave its fully proved modal ahead
-                # of invitation restoration. Recovery only confirms that
-                # existing modal; QuizWeeklyFlow never opens another chest
-                # or creates a fresh-claim receipt in its recovery branch.
-                from .quiz_weekly import QuizWeeklyFlow
-                recovery=QuizWeeklyFlow(f.session,f.recognize,pause=f.pause,now=f.now,journal=journal)
-                try:recovery.run()
-                finally:f.evidence.extend(recovery.evidence)
-                f.capture();f.require('home')
-            rank_recovery=f.hit('arena_rank_modal_title') or f.hit('arena_rank_reward')
-            if not rank_recovery and journal is not None and f.hit('arena_rank_page'):
-                active=journal.data.get('active_run') or {}
-                if 'arena' in active.get('request',{}).get('tasks',[]):
-                    rank_recovery=arena_rank.has_pending(f)
-            if rank_recovery:
-                # A ranking claim can stop before invitation restoration. Its
-                # durable marker owns recovery; never infer or replay a claim
-                # just because a modal remains visible.
-                if not arena_rank.has_pending(f) or arena_daily.has_pending(f):
-                    raise FlowStopped('排名奖励缺少唯一待确认记录，未操作邀请设置。')
-                f._arena_menu_call(lambda:arena_rank.claim(f))
-                f.home('arena');f.capture();f.require('home')
-            if f.hit('3v3_daily_participation_reward'):
-                from .three_v_three_daily_rewards import confirm_participation_reward,reward_safe
-                confirm_participation_reward(f,recovering=True)
-                f.act('3v3_daily_close',priority_guard=(lambda:reward_safe(f),'safe'))
-                f.wait('3v3_daily_lobby',8)
-                f.home('3v3');f.capture();f.require('home')
-            if f.hit('village_reward'):
-                # A failed sweep can leave its reward ahead of invitation
-                # restoration. Reuse the full guarded recovery, which neither
-                # reserves resources nor creates a new reward receipt.
-                from .resource_actions import ResourceFlow
-                recovery=ResourceFlow(f.session,None,f.recognize,
-                                      pause=f.pause,journal=f.journal)
-                try:
-                    recovery._recover_village_reward()
-                finally:
-                    f.evidence.extend(recovery.evidence)
-                f.capture();f.require('home')
-            if (f.hit('weekly_prepare_settlement') or any(f.hit(n) for n in
-                    ('prepare_lobby','family_main','family_adventure','family_home'))):
-                from .pve_modes import PveFlow
-                recovery=PveFlow(f.session,f.recognize,pause=f.pause,now=f.now,journal=f.journal)
-                try:
-                    recovery.capture()
-                    if recovery.hit('weekly_prepare_settlement'):
-                        recovery.recover_prepare_settlement()
-                    else:recovery.home()
-                finally:f.evidence.extend(recovery.evidence)
-                f.capture();f.require('home')
-            if f.hit('3v3_solo_team'):
-                # A stopped, unqueued solo captain room has an existing full
-                # return route. It re-proves the room before every gesture.
-                f.home('3v3');f.capture();f.require('home')
-            if f.hit('3v3_lobby'):
-                # Retry may start on the idle lobby after a daily-panel read
-                # failed. Never use this path for a team or a reward overlay.
-                from .daily_objectives import _season_reward_blocks_lobby
-                if (f.hit('3v3_daily_lobby') and (f.hit('3v3_mode') or f.hit('3v3_daily_closed'))
-                        and not f.hit('3v3_return_team')
-                        and not _season_reward_blocks_lobby(f)):
-                    f.home('3v3')
-                    f.capture();f.require('home')
+            self.recovery_registry.run_all(f,ui=self)
             if not f.hit('home'):
                 f.home('arena')  # Only known menus with proved HOME destinations.
             f._preproof(lambda:f.act('dnd_open',('home',),
@@ -325,14 +223,12 @@ class InvitationUI:
         # dnd_close already contains the complete settings page. Repeating
         # that OCR in safe() aged the current device frame before dispatch.
         # Only the shared pre-action retry may recapture; ACK is never replayed.
-        original=getattr(f.session,'deadline',None)
-        end=min(f.now()+6,original if original is not None else float('inf'))
+        end=clamp_local_deadline(f,f.now()+6)
         def safe_close():
             self.clear_overlay()
             if f.now()>=end:raise FlowStopped('邀请设置关闭前校验超时。')
             return 'safe'
-        f.session.deadline=end
-        try:
+        with local_deadline(f,end,'邀请设置关闭前校验超时。'):
             for attempt in range(3):
                 try:
                     f.act('dnd_close',priority_guard=(safe_close,'safe'))
@@ -340,6 +236,5 @@ class InvitationUI:
                 except StalePreAction:
                     if attempt==2 or f.now()>=end:raise
                     f.pause()
-        finally:f.session.deadline=original
         f._arena_menu_call(lambda:f.wait(('home',),seconds=6,allowed=('dnd_page',)))
         self.opened=False

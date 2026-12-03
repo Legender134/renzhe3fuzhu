@@ -1,0 +1,8 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["app/src/main/python", "tests"]
+markers = [
+    "unit: pure hermetic Python tests requiring no MaaFramework native binaries",
+    "native: tests exercising MaaFramework native libraries (require MAA_NATIVE_DIR)",
+    "slow: long-running replay or stress tests",
+]

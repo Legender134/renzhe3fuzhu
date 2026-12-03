@@ -29,6 +29,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class AssistantAccessibilityService extends AccessibilityService {
     static final String GAME="com.pandadastudio.ninjamustdie3";
@@ -41,12 +42,13 @@ public final class AssistantAccessibilityService extends AccessibilityService {
     private long overlayToken;
     private final Rect overlayBounds=new Rect();
     private final AtomicBoolean capturePending=new AtomicBoolean();
+    private final AtomicLong captureSeq=new AtomicLong();
     private long lastCaptureRequest;
     private final LosslessFrame losslessFrame=new LosslessFrame();
     volatile int frameWidth,frameHeight;
     volatile String failure="";
     volatile String gestureFailure="";
-    volatile long screenshotCallbackMs, imageEncodeMs, captureTotalMs;
+    volatile long lastFrameId, screenshotCallbackMs, imageEncodeMs, captureTotalMs;
 
     @Override protected void onServiceConnected() { connected=true; current=this; }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -230,6 +232,7 @@ public final class AssistantAccessibilityService extends AccessibilityService {
     byte[] capture(ControlBridge b) {
         if(Looper.myLooper()==Looper.getMainLooper() || !targetAllowed(b) || !capturePending.compareAndSet(false,true)) return null;
         long started=SystemClock.uptimeMillis();
+        lastFrameId=captureSeq.incrementAndGet();
         failure="";screenshotCallbackMs=-1;imageEncodeMs=-1;captureTotalMs=-1;
         CaptureOperation operation;
         try { operation=new CaptureOperation(b,started,geometry(),captureWindow()); }

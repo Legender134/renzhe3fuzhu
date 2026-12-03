@@ -50,6 +50,15 @@ def duel_daily_graphs():
     both('season_reward', 'lobby_title', 'season_reward_title', 'season_reward_rank',
          'season_reward_quantity', 'season_reward_jade', 'season_reward_button', 'season_reward_claim',
          'season_reward_surface', box=6)
+    # Cross-season (S29+) generalized beginner/tier reward keeping all 8 independent proofs.
+    ocr('season_reward_title_any', [455,218,350,65], r'^S(?:29|[3-9]\d|[1-9]\d{2})\s*赛季奖励$')
+    ocr('season_reward_rank_any', [540,295,220,38], r'^(?:初心|新锐|精英|豪杰|宗师|影忍|极忍|无双)奖励$')
+    ocr('season_reward_quantity_any', [635,411,80,38], r'^[1-9]\d{1,3}$')
+    for name in ('season_reward_title_any','season_reward_rank_any','season_reward_quantity_any'):
+        graph['玩法_3v3_daily_'+name]['recognition']['param'].update(model='pve_navigation',only_rec=True)
+    both('season_reward_any', 'lobby_title', 'season_reward_title_any', 'season_reward_rank_any',
+         'season_reward_quantity_any', 'season_reward_jade', 'season_reward_button', 'season_reward_claim',
+         'season_reward_surface', box=6)
     ocr('season_reward_received', [530,75,230,75], r'^恭喜获得$')
     ocr('closed_text', [910,449,175,40], r'^下次开启时间$')
     graph['玩法_3v3_daily_closed_text']['recognition']['param']['only_rec'] = True
@@ -153,6 +162,10 @@ def narrow_daily_nodes():
         # The full icon binds the pictured x1 badge; the independent digit ROI
         # avoids the multiplication glyph depressing OCR confidence.
         ocr(slot+'_quantity', [quantity_x,273,15,25], r'^1$')
+        # Positive dark-chest proof from pinned upstream MR3A so an unreadable
+        # bright chest is never silently classified as an empty slot.
+        add(slot+'_dark_icon', {'type':'TemplateMatch','param':{'roi':[x,208,103,102],
+            'template':['决胜狭路暗色宝箱.png'],'threshold':.85}})
     both('panel', 'title', 'rule_1', 'rule_2', 'close_x',
          'left_icon', 'left_quantity', 'middle_icon', 'middle_quantity', 'right_icon', 'right_quantity')
     # Full rules and quantities belong to the two independent read_panel()
@@ -160,4 +173,7 @@ def narrow_daily_nodes():
     # it never claims a chest or infers new reward/quantity evidence.
     both('close_identity', 'title', 'close_x', 'left_icon', 'middle_icon', 'right_icon')
     both('close', 'close_identity', 'close_x', box=1)
+    # Generalized narrow rewards modal anchors for 0..3 bright chests.
+    both('panel_frame', 'title', 'rule_1', 'rule_2', 'close_x')
+    both('close_frame', 'panel_frame', 'close_x', box=1)
     return graph

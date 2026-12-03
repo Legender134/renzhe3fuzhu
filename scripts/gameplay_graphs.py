@@ -23,13 +23,16 @@ def gameplay_graphs(source):
 
     # Menu-only clones retain the pinned invitation's four proofs and box.
     # Keep the original OCR model for both recorded invitation layouts.
-    # Build scripts also run without the Android Python package on sys.path.
-    import ast
+    # Import stdlib-only shared policy data directly (no sys.path mutation or AST scraping).
+    import importlib.util
     from pathlib import Path
-    policy=Path(__file__).resolve().parents[1]/'app/src/main/python/ninja_daily/policy.py'
-    fixed=next(node.value for node in ast.parse(policy.read_text('utf8')).body
-               if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='FIXED' for t in node.targets))
-    FIXED=ast.literal_eval(fixed)
+    policy_fixed_path=Path(__file__).resolve().parents[1]/'app/src/main/python/ninja_daily/policy_fixed.py'
+    spec=importlib.util.spec_from_file_location('_ninja_daily_policy_fixed',policy_fixed_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError('Unable to load shared policy_fixed module: '+str(policy_fixed_path))
+    policy_fixed=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(policy_fixed)
+    FIXED=policy_fixed.FIXED
     invite_parts=('标题','来自好友','白色收起标签','黑色上箭头')
     for index,part in enumerate(invite_parts):
         reco=deepcopy(FIXED['悬赏邀请'+part]['recognition'])

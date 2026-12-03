@@ -208,11 +208,11 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         if (selectedPlan!=null) selectedPlan.setText(plan.selected().isEmpty()?"执行顺序：尚未选择":"已选 "+plan.selected().size()+" 项（聚合领奖算1项）\n执行顺序："+TodayPlan.orderLabel(plan.selected(),taskNames));
     }
     private void retryLastRun() {
-        if (!coordinator.prepareRetryAsync(raw -> { try {
+        if (!coordinator.prepareRetryAsync((token,raw) -> { try {
             JSONObject prepared=new JSONObject(raw);
             String message=prepared.optString("message","无法准备重试");
             if (!prepared.optString("state").equals("ready")) { state.setText(message); return; }
-            if (!coordinator.startRetry(prepared.getJSONObject("request").toString(),message)) updated();
+            if (!coordinator.startRetry(token,prepared.getJSONObject("request").toString(),message)) updated();
         } catch (Exception e) { state.setText(String.format(java.util.Locale.ROOT,"重试记录格式异常：%s",e.getMessage())); } })) state.setText("已有任务或停止操作正在处理");
     }
     private String request() throws Exception {
@@ -328,16 +328,17 @@ public final class MainActivity extends Activity implements RunCoordinator.Liste
         coordinator.listener=null; super.onPause();
     }
     @Override public void onBackPressed() {
-        if (showingTest) { if (coordinator.busy()) coordinator.stop("用户停止自检"); showMain(); } else super.onBackPressed();
+        if (showingTest) { coordinator.cancelPendingRetry(); if (coordinator.busy()) coordinator.stop("用户停止自检"); showMain(); } else super.onBackPressed();
     }
     private void showTest() {
+        coordinator.cancelPendingRetry();
         save(); showingTest=true; selfTestVisible=true;
         LinearLayout body=base(); setContentView(body); text(body,"应用内安全自检",23);
         text(body,"仅点击下方测试画布，不操作游戏。检查两点坐标、滑动、截图和停止。",14);
         state=text(body,coordinator.status,15);
         TestSurface surface=new TestSurface(this); body.addView(surface,new LinearLayout.LayoutParams(-1,0,1));
         button(body,"开始应用内自检",v -> { coordinator.selfTest(surface); });
-        button(body,"停止并返回",v -> { if (coordinator.busy()) coordinator.stop("用户停止自检"); showMain(); });
+        button(body,"停止并返回",v -> { coordinator.cancelPendingRetry(); if (coordinator.busy()) coordinator.stop("用户停止自检"); showMain(); });
     }
     static final class TestSurface extends View {
         private final List<float[]> touches=new ArrayList<>(); private final Paint paint=new Paint(3);

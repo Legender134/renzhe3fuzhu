@@ -60,8 +60,23 @@ tasks.register('verifyOfflineInputs') {
             }
         if (payloadDigest.digest().encodeHex().toString() != rootProject.file('app/src/main/assets/mr3a-payload.sha256').text.trim())
             throw new GradleException('Resource tree changed: run scripts/prepare_vendor.py to refresh payload identity')
-        manifest.releases.each { abi, release ->
-            release.libraries.each { name, expected ->
+        def expectedAbis = ['arm64-v8a', 'x86_64'] as Set
+        def expectedLibs = ['libMaaFramework.so', 'libMaaUtils.so', 'libMaaCustomControlUnit.so',
+            'libopencv_world4.so', 'libonnxruntime.so', 'libfastdeploy_ppocr.so', 'libc++_shared.so'] as Set
+        def manifestReleases = manifest.releases instanceof Map ? manifest.releases : [:]
+        if ((manifestReleases.keySet() as Set) != expectedAbis)
+            throw new GradleException('native-provenance.json ABIs must be exactly ' + expectedAbis + ', got ' + manifestReleases.keySet())
+        expectedAbis.each { abi ->
+            def release = manifestReleases[abi]
+            def libs = release?.libraries instanceof Map ? release.libraries : [:]
+            if ((libs.keySet() as Set) != expectedLibs)
+                throw new GradleException('native-provenance.json libraries for ' + abi + ' must be exactly ' + expectedLibs + ', got ' + libs.keySet())
+            def abiDir = rootProject.file('app/src/main/jniLibs/' + abi)
+            def actualLibs = abiDir.isDirectory() ? (abiDir.listFiles()?.findAll { it.isFile() }?.collect { it.name } as Set) : ([] as Set)
+            if (actualLibs != expectedLibs)
+                throw new GradleException('jniLibs/' + abi + ' files must be exactly ' + expectedLibs + ', got ' + actualLibs)
+            expectedLibs.each { name ->
+                def expected = libs[name]
                 def file = rootProject.file('app/src/main/jniLibs/' + abi + '/' + name)
                 if (!file.isFile() || java.security.MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString() != expected)
                     throw new GradleException('Missing or changed native input: ' + abi + '/' + name)

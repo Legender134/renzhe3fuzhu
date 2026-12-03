@@ -214,11 +214,20 @@ def test_stale_recognition_cannot_reserve_or_start():
  s,f,p,j,l=make(); original=s.recognize
  def recognize(name,image):
   value=original(name,image)
-  if name=='玩法_arena_start': s.clock+=2.1
+  if name=='玩法_arena_start': s.clock+=1.72
   return value
  f.recognize=recognize
  with pytest.raises(RuntimeError,match='过期'): f.run(p)
  assert l.snapshot()['actions']==[]
+
+ s2,f2,p2,j2,l2=make(); original2=s2.recognize
+ def recognize_slow(name,image):
+  value=original2(name,image)
+  if name=='玩法_arena_start': s2.clock+=2.1
+  return value
+ f2.recognize=recognize_slow
+ result=f2.run(p2)
+ assert result['state']=='checked_unverified' and l2.snapshot()['actions']==[] and not s2.failure
 
 def test_journal_accepts_settlement_without_calling_it_reward(tmp_path):
  from ninja_daily.journal import Journal

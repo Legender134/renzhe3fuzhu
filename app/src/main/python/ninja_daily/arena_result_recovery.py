@@ -7,8 +7,13 @@ import json
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from .visual_flow import FlowStopped
+from .visual_flow import FlowStopped, clamp_local_deadline, local_deadline
 from .arena_daily import _context
+from .reason_codes import (
+    ARENA_RESULT_CONFLICT_STOP,
+    ARENA_UNKNOWN_BATTLE_STOP,
+    matches_reason,
+)
 
 FILE = 'arena-result-recovery-pending.json'
 RATION_FILE = 'arena-classic-ration-recovery-pending.json'
@@ -54,6 +59,14 @@ def _write(flow, data, classic_ration=False):
     writer.path = Path(flow.journal.root) / (RATION_FILE if classic_ration else FILE)
     writer.write(data)
 
+def _is_explicit_nonexecution(row):
+    return (
+        isinstance(row, dict)
+        and row.get('state') == 'skipped'
+        and (row.get('unstarted') is True or row.get('journal_completed') is True)
+    )
+
+
 def _source(flow, source_id=None, classic_ration=False):
     day, run_id = _context(flow)
     active = flow.journal.data['active_run']
@@ -73,15 +86,32 @@ def _source(flow, source_id=None, classic_ration=False):
         start, finish, current = [date_of(v) for v in (source['started_at'], source['finished_at'], active['started_at'])]
         source_day = (finish.astimezone(timezone(timedelta(hours=8))) - timedelta(hours=5)).date().isoformat()
     except (KeyError, TypeError, ValueError):raise FlowStopped('遗留宝箱来源时间无效。')
+    req = source.get('request')
+    req_tasks = req.get('tasks') if isinstance(req, dict) else None
     if (source.get('state') != 'failed' or source.get('day') != day or source_day != day
             or not start < finish <= current or source.get('run_id') == run_id
             or not re.fullmatch('[a-f0-9]{32}', str(source.get('run_id')))
-            or not isinstance(source.get('request'), dict) or source['request'].get('tasks') != ['arena']):
+            or not isinstance(req_tasks, list) or 'arena' not in req_tasks
+            or len(req_tasks) != len(set(req_tasks))):
         raise FlowStopped('遗留宝箱不属于本日先前唯一失败竞技场运行。')
     if not isinstance(source.get('results'), list):raise FlowStopped('遗留宝箱来源结果无效。')
+    arena_idx = req_tasks.index('arena')
+    trailing_tasks = req_tasks[arena_idx + 1:]
+    if any(not isinstance(r, dict) for r in source['results']):
+        raise FlowStopped('遗留宝箱来源结果无效。')
+    results_by_id = {}
+    for row in source['results']:
+        tid = row.get('id')
+        if tid in results_by_id:
+            raise FlowStopped('遗留宝箱来源结果重复。')
+        results_by_id[tid] = row
+    if any(not _is_explicit_nonexecution(results_by_id.get(tid)) for tid in trailing_tasks):
+        raise FlowStopped('竞技场失败后仍有后续任务已启动或缺少未执行证明，未恢复遗留宝箱。')
     results = [r for r in source.get('results', []) if isinstance(r, dict) and r.get('id') == 'arena']
     reason = '竞技场结果与死亡或接力冲突，未继续。' if classic_ration else '战斗页面未知，已停止后续动作。'
-    if len(results) != 1 or results[0].get('state') != 'failed' or results[0].get('reason') != reason:
+    expected_code = ARENA_RESULT_CONFLICT_STOP if classic_ration else ARENA_UNKNOWN_BATTLE_STOP
+    if (len(results) != 1 or results[0].get('state') != 'failed'
+            or not matches_reason(results[0], expected_code=expected_code, legacy_reason=reason)):
         raise FlowStopped('遗留宝箱来源不是已记录的未知战斗停止。')
     evidence = results[0].get('evidence', [])
     if not isinstance(evidence, list) or any(not isinstance(r, dict) for r in evidence):
@@ -151,11 +181,28 @@ def _ration_home_source(flow, marker, day):
                       and source_end <= start <= receipt_at <= finish <= current and start < finish
                       and (finish.astimezone(timezone(timedelta(hours=8))) - timedelta(hours=5)).date().isoformat() == day)
     except (KeyError, TypeError, ValueError):valid_time = False
+    prior_req = prior.get('request')
+    prior_tasks = prior_req.get('tasks') if isinstance(prior_req, dict) else None
+    prior_results = prior.get('results')
+    valid_prior_results = False
+    if (isinstance(prior_tasks, list) and 'arena' in prior_tasks
+            and len(prior_tasks) == len(set(prior_tasks))
+            and isinstance(prior_results, list)
+            and all(isinstance(r, dict) and r.get('id') in prior_tasks for r in prior_results)
+            and len({r.get('id') for r in prior_results}) == len(prior_results)):
+        arena_idx = prior_tasks.index('arena')
+        trailing = prior_tasks[arena_idx + 1:]
+        prior_by_id = {r.get('id'): r for r in prior_results}
+        arena_rows = [r for r in prior_results if r.get('id') == 'arena']
+        valid_prior_results = (
+            len(arena_rows) == 1
+            and arena_rows[0] == dict(id='arena', name='竞技场', state='skipped',
+                                      reason='运行已中断，未开始此项。', evidence=[], unstarted=True)
+            and all(_is_explicit_nonexecution(prior_by_id.get(tid)) for tid in trailing)
+        )
     if (not valid_time or prior.get('state') != 'failed' or prior.get('day') != day
-            or not isinstance(prior.get('request'), dict) or prior['request'].get('tasks') != ['arena']
-            or prior.get('receipts') != [marker['receipt']]
-            or prior.get('results') != [dict(id='arena', name='竞技场', state='skipped',
-                reason='运行已中断，未开始此项。', evidence=[], unstarted=True)]):
+            or not valid_prior_results
+            or prior.get('receipts') != [marker['receipt']]):
         raise FlowStopped('兵粮丸旧确认后恢复来源未证明任务尚未开始。')
 
 
@@ -171,8 +218,7 @@ def recover(flow, classic_ration=False):
                    or marker.get('receipt') not in f.journal.data.get('receipts', [])):
         raise FlowStopped('遗留宝箱恢复记录与当前账本不一致。')
     battle = BattleFlow(f)
-    original_deadline = getattr(f.session, 'deadline', None)
-    end = min(f.now() + 60, original_deadline if original_deadline is not None else float('inf'))
+    end = clamp_local_deadline(f, f.now() + 60)
     row = dict(name='竞技场遗留宝箱恢复', kind='navigation', success=False,
                source_run=source, run_id=run_id, new_battle=False, passive_prior_result=True)
     f.evidence.append(row)
@@ -184,7 +230,6 @@ def recover(flow, classic_ration=False):
         battle.arena_result_safe();ready();return 'safe'
     def step():
         nonlocal marker
-        f.session.deadline = end
         unknown_end = None; home_frames = 0
         for _ in range(100):
             ready();f.capture();safe()
@@ -260,5 +305,5 @@ def recover(flow, classic_ration=False):
                 if f.now() >= unknown_end:raise FlowStopped('遗留竞技场结果过渡未知。')
             f.pause()
         raise FlowStopped('遗留竞技场结果达到轮询上限。')
-    try:battle.arena_result_call(step)
-    finally:f.session.deadline = original_deadline
+    with local_deadline(f, end, '遗留竞技场结果恢复达到有界时限。'):
+        battle.arena_result_call(step)

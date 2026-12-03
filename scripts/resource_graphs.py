@@ -233,6 +233,25 @@ def resource_graphs(source):
     both('village_after_reward_exhausted','village_page','village_reward_level','village_exhausted')
     add('village_after_reward',{'type':'Or','param':{'any_of':[
         '预算_village_after_reward_one','预算_village_after_reward_exhausted']}})
+    # Generalized cross-account village stage & reward readers (stages 1..999).
+    # Keep all original stage-50 predicates untouched above; runtime verifies
+    # pre-sweep stage consistency and structured runestone items on the same frame.
+    ocr('village_stage_any',[1100,209,130,49],r'^第[1-9]\d{0,2}关$')
+    both('village_after_reward_any_one','village_page','village_stage_any',
+         'sweep_remaining_label','village_reward_remaining_one')
+    both('village_after_reward_any_exhausted','village_page','village_stage_any','village_exhausted')
+    add('village_after_reward_any',{'type':'Or','param':{'any_of':[
+        '预算_village_after_reward_any_one','预算_village_after_reward_any_exhausted']}})
+    both('village_reward_generic_frame','trial_title','village_stage_any',
+         'village_reward_title','village_reward_confirm',target=3)
+    for size,positions in ((1,(587,)),(2,(465,710)),(3,(342,587,832)),(4,(220,465,710,955))):
+        for slot,x in enumerate(positions):
+            n_key=f'village_any_{size}_name_{slot}'
+            c_key=f'village_any_{size}_count_{slot}'
+            ocr(n_key,[x,419,116,42],r'^(?:风|火|水|雷)纹石$')
+            nodes['预算_'+n_key]['recognition']['param'].update(model='pve_navigation',only_rec=True)
+            ocr(c_key,[x+74,348,50,40],r'^[xX×][1-9]\d?$')
+            nodes['预算_'+c_key]['recognition']['param'].update(only_rec=True)
     for name,page in [('house_back','house_page'),('village_back','village_page'),('hall_back','hall_page'),('spirit_back','spirit_page')]:
         both(name,page,'back_icon',target=1)
     return {'预算资源':nodes, '日常试炼':daily_trial_nodes(source)}

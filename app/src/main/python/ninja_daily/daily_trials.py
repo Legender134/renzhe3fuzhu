@@ -10,14 +10,18 @@ class DailyTrialFlow:
         self.session.ready(); image=self.session.capture()
         if image is None: self._fail('日常试炼截图失败')
         return image
-    def _result(self,name,image): return self.recognize('日常试炼_'+name,image)
+    def _result(self,name,image):
+        value=self.recognize('日常试炼_'+name,image)
+        if type(getattr(value,'hit',None)) is not bool:
+            self._fail('日常试炼识别未能执行：'+name)
+        return value
     def _hit(self,name,image):
-        value=self._result(name,image); return bool(value and value.hit)
+        return self._result(name,image).hit
     def _box(self,name,image):
         value=self._result(name,image)
-        if not value or not value.hit or value.box is None: return None
+        if not value.hit or value.box is None: return None
         box=[int(x) for x in value.box]
-        return box if len(box)==4 and box[2]>0 and box[3]>0 else None
+        return box if len(box)==4 and box[0]>=0 and box[1]>=0 and box[2]>0 and box[3]>0 and box[0]+box[2]<=1280 and box[1]+box[3]<=720 else None
     def _image(self):
         for _ in range(2):
             image=self._raw()
@@ -187,15 +191,15 @@ class DailyTrialFlow:
         return dict(state='completed',reason='已保存逐局奖励帧，并确认排行与奖励次数逐局减少。',evidence=self.evidence,
                     remaining=remaining,completed_runs=completed,skill_activation=activation)
     def run_treasure(self):
-        gathering=self._enter_gathering(self._home()); found=False
-        image=gathering
+        gathering=self._enter_gathering(self._home())
+        image=gathering; found=self._hit('treasure_entry',image)
         for endpoint,args in [('right_endpoint',(1080,360,260,360,600)),('left_endpoint',(260,360,1080,360,600))]:
-            for _ in range(3):
-                found=found or self._hit('treasure_entry',image)
-                if self._hit(endpoint,image): break
-                self._swipe('gathering',*args); image=self._image()
-                if self._hit(endpoint,image): break
-            else: self._fail('藏宝图扫描未确认'+endpoint)
+            if not self._hit(endpoint,image):
+                for _ in range(3):
+                    self._swipe('gathering',*args); image=self._image()
+                    found=found or self._hit('treasure_entry',image)
+                    if self._hit(endpoint,image): break
+                else: self._fail('藏宝图扫描未确认'+endpoint)
         final=image
         self._act_on(final,'back',('gathering',)); self._wait('home',8,'藏宝图检查返回主页')
         return dict(state='checked_unverified',reason=('检测到藏宝图入口，请人工继续；不使用自有地图。' if found else '已完成集会所两端六入口有限检查，未识别藏宝图；请人工确认。'),evidence=[],available=found)

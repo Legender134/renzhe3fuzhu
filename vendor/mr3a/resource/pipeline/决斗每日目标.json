@@ -418,6 +418,113 @@
     "pre_delay": 0,
     "post_delay": 0
   },
+  "玩法_3v3_daily_season_reward_title_any": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          455,
+          218,
+          350,
+          65
+        ],
+        "expected": [
+          "^S(?:29|[3-9]\\d|[1-9]\\d{2})\\s*赛季奖励$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_rank_any": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          540,
+          295,
+          220,
+          38
+        ],
+        "expected": [
+          "^(?:初心|新锐|精英|豪杰|宗师|影忍|极忍|无双)奖励$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_quantity_any": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [
+          635,
+          411,
+          80,
+          38
+        ],
+        "expected": [
+          "^[1-9]\\d{1,3}$"
+        ],
+        "threshold": 0.8,
+        "model": "pve_navigation",
+        "only_rec": true
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_3v3_daily_season_reward_any": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_3v3_daily_lobby_title",
+          "玩法_3v3_daily_season_reward_title_any",
+          "玩法_3v3_daily_season_reward_rank_any",
+          "玩法_3v3_daily_season_reward_quantity_any",
+          "玩法_3v3_daily_season_reward_jade",
+          "玩法_3v3_daily_season_reward_button",
+          "玩法_3v3_daily_season_reward_claim",
+          "玩法_3v3_daily_season_reward_surface"
+        ],
+        "box_index": 6
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
   "玩法_3v3_daily_season_reward_received": {
     "recognition": {
       "type": "OCR",
@@ -2439,6 +2546,31 @@
     "pre_delay": 0,
     "post_delay": 0
   },
+  "玩法_narrow_daily_left_dark_icon": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          407,
+          208,
+          103,
+          102
+        ],
+        "template": [
+          "决胜狭路暗色宝箱.png"
+        ],
+        "threshold": 0.85
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
   "玩法_narrow_daily_middle_icon": {
     "recognition": {
       "type": "TemplateMatch",
@@ -2489,6 +2621,31 @@
     "pre_delay": 0,
     "post_delay": 0
   },
+  "玩法_narrow_daily_middle_dark_icon": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          588,
+          208,
+          103,
+          102
+        ],
+        "template": [
+          "决胜狭路暗色宝箱.png"
+        ],
+        "threshold": 0.85
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
   "玩法_narrow_daily_right_icon": {
     "recognition": {
       "type": "TemplateMatch",
@@ -2528,6 +2685,31 @@
           "^1$"
         ],
         "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_right_dark_icon": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "roi": [
+          768,
+          208,
+          103,
+          102
+        ],
+        "template": [
+          "决胜狭路暗色宝箱.png"
+        ],
+        "threshold": 0.85
       }
     },
     "action": {
@@ -2596,6 +2778,48 @@
       "param": {
         "all_of": [
           "玩法_narrow_daily_close_identity",
+          "玩法_narrow_daily_close_x"
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_panel_frame": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_narrow_daily_title",
+          "玩法_narrow_daily_rule_1",
+          "玩法_narrow_daily_rule_2",
+          "玩法_narrow_daily_close_x"
+        ],
+        "box_index": 0
+      }
+    },
+    "action": {
+      "type": "DoNothing"
+    },
+    "next": [],
+    "on_error": [],
+    "timeout": 1000,
+    "pre_delay": 0,
+    "post_delay": 0
+  },
+  "玩法_narrow_daily_close_frame": {
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          "玩法_narrow_daily_panel_frame",
           "玩法_narrow_daily_close_x"
         ],
         "box_index": 1

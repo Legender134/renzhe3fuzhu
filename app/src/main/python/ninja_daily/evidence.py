@@ -6,6 +6,36 @@ RUN_SCOPED_TASKS = frozenset(('arena', '3v3', 'narrow', 'treasure', 'bounty',
 _FINAL_COUNTERS = {'bounty': 'bounty_count', 'weekly_summon': 'summon_S_count',
                    'weekly_summon_ssplus': 'summon_SS+_count'}
 _PARTIAL_REASON = '所选局数已结算；每日或周常全部目标与奖励尚未确认完成。'
+_ARENA_ROW_IDS = frozenset(('coins', 'weapon', 'boss', 'monsters', 'ninjutsu', 'score'))
+
+UNVERIFIED_SUBSTATES = frozenset((
+    'action_uncertain_blocked',
+    'reward_recovered_no_new_spend',
+    'already_exhausted_or_soldout',
+    'partial_runs_completed',
+    'no_reward_evidence',
+))
+
+
+def classify_unverified_substate(result):
+    """Return a fine-grained UI/reporting sub-state for checked_unverified items."""
+    if not isinstance(result, dict) or result.get('state') != 'checked_unverified':
+        return None
+    reason = str(result.get('reason', '') or '')
+    rows = result.get('evidence', [])
+    kinds = {row.get('kind') for row in rows if isinstance(row, dict)} if isinstance(rows, list) else set()
+    if result.get('continuation_blocked') is True or any(
+        token in reason for token in ('预算预留保留', '不自动重试', '未稳定确认')
+    ):
+        return 'action_uncertain_blocked'
+    if 'reward_recovery' in kinds or '收尾' in reason:
+        return 'reward_recovered_no_new_spend'
+    if ('exhaustion_check' in kinds or 'active_check' in kinds
+            or any(token in reason for token in ('已售罄', '已为0', '已在修炼', '已在巡逻'))):
+        return 'already_exhausted_or_soldout'
+    if _PARTIAL_REASON in reason or '所选局数已结算' in reason:
+        return 'partial_runs_completed'
+    return 'no_reward_evidence'
 
 
 def daily_result(result):
@@ -40,9 +70,10 @@ def daily_result(result):
                     and check.get('kind') == 'objective_check' and check.get('success') is True
                     and check.get('all_terminal') is True and check.get('claimable_ids') == []
                     and isinstance(objectives, list) and all(isinstance(row, dict) for row in objectives)
-                    and [row.get('id') for row in objectives] in (
-                        ['coins', 'weapon', 'boss'], ['coins', 'weapon', 'monsters'],
-                        ['ninjutsu', 'score', 'monsters'], ['coins', 'score', 'boss'])
+                    and len(objectives) == 3
+                    and objectives[0].get('id') in ('coins', 'ninjutsu')
+                    and objectives[1].get('id') in ('weapon', 'score')
+                    and objectives[2].get('id') in ('boss', 'monsters')
                     and all(row.get('state') == 'terminal' for row in objectives)
                     and paired):
                 return result

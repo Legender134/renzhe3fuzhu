@@ -1,5 +1,5 @@
 """Bounded 3v3 result acknowledgments; only the final score is a receipt."""
-from .visual_flow import FlowStopped
+from .visual_flow import FlowStopped, clamp_local_deadline, local_deadline
 
 
 def safe(flow):
@@ -16,8 +16,7 @@ def advance(flow, end, *, battle_seen, navigation_only=False):
     if not battle_seen:
         raise FlowStopped('3v3结果前缺少本局战斗HUD证明，未计完成。')
     flow.battle_active = False
-    original = getattr(flow.session, 'deadline', None)
-    deadline = min(end, flow.now() + 45, original if original is not None else end)
+    deadline = clamp_local_deadline(flow, min(end, flow.now() + 45))
     transition_end = min(deadline, flow.now() + 15)
     unknown_end = None
     attempted = set()
@@ -77,12 +76,9 @@ def advance(flow, end, *, battle_seen, navigation_only=False):
                     safe(flow)
                     ready()
                     return 'safe'
-                flow.session.deadline = min(deadline, transition_end)
-                try:
+                with local_deadline(flow, min(deadline, transition_end), '3v3结果单步确认达到有界时限。'):
                     if not flow.act('3v3_' + state + '_continue', priority_guard=(guard, 'safe')):
                         raise FlowStopped('3v3结果新截图未授权继续。')
-                finally:
-                    flow.session.deadline = original
                 evidence['acknowledged'].append(state)
                 transition_end = min(deadline, flow.now() + 15)
                 unknown_end = None
