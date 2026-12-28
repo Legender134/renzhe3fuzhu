@@ -9,3 +9,9 @@ Android 免 Root 助手。手机运行不依赖电脑；本仓库用于本地开
 - [当前验证状态与本地整合记录](docs/validation/current.md)
 
 日常、周常及战斗目标尚未全部通过真实设备验证。构建和单元测试通过不代表游戏目标已经完成。
+
+## 许可
+
+本项目有权许可的原创代码和文档允许非商业使用、修改和再分发。商用须事先取得相关权利人的书面授权，详见[非商业使用许可](LICENSE)。
+
+[MR3A](vendor/mr3a/LICENSE)、[MaaFramework](docs/android-build.md) 和游戏素材沿用各自的许可或使用条款。
